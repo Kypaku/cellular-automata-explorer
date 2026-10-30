@@ -142,6 +142,7 @@ documented at the top of each file in `src/utils/analysis/`.
 - [Vue 3](https://vuejs.org/) (`<script setup lang="ts">`, Composition API)
 - TypeScript (strict mode, `noUnusedLocals`)
 - [Vite](https://vitejs.dev/) 6 + `vue-tsc`
+- [UnoCSS](https://unocss.dev/) (Tailwind v3 compatible utility classes)
 - Diagram rendering on `<canvas>` (no third-party visualization libraries)
 
 ## Getting started
@@ -152,7 +153,7 @@ npm run dev        # local dev server (Vite)
 npm run build      # type-check (vue-tsc -b) + production build
 npm run preview    # preview the production build
 npm run type-check # type-check only (vue-tsc --noEmit)
-npm test           # unit tests for the automaton core (vitest)
+npm test           # unit tests (vitest): automaton core, release script, SEO, theme CSS
 npm run demo-gif   # render images/demo.gif headless (options: see scripts/demo-gif.ts)
 npm run release -- --dry-run   # show what would be published to ../kypaku.github.io/pages/ca2026
 npm run release    # build + copy dist/ into the site folder (no commit/push; --target <dir> to override)
@@ -172,7 +173,7 @@ The demo is served from the GitHub Pages repo `kypaku.github.io`, folder `pages/
 Step-by-step checklist for a release (version, checks, commands, manual steps): [RELEASE.md](RELEASE.md).
 
 ```bash
-npm test                              # core unit tests (vitest, tests/*.test.ts)
+npm test                              # unit tests (vitest, tests/*.test.ts / *.test.mjs)
 npm run type-check
 npm run release -- --dry-run          # no build, no writes: diff of dist/ vs the site folder (+ add, ~ update, - delete, = same)
 npm run release                       # npm run build, then sync dist/ into ../kypaku.github.io/pages/ca2026
@@ -207,24 +208,55 @@ need a token with write access to it. To automate it later:
 ## Project structure
 
 ```
+index.html                      — page shell: meta/Open Graph/JSON-LD and a static (no-JS) first screen
+vite.config.ts                  — base '/pages/ca2026/', Vue + UnoCSS plugins, app version into index.html
+uno.config.ts                   — UnoCSS (Tailwind v3 compatible preset)
+public/                         — copied into dist/ as is: sitemap.xml, vite.svg (favicon)
+images/                         — README images: demo.gif, screen1.jpg, screen2.jpg
 src/
-  App.vue                       — root component
   main.ts                       — entry point
+  App.vue                       — root component
+  style.css                     — global styles, light/dark theme
+  assets/cellular-automaton.css — shared styles of the explorer panels
   components/
     CellularAutomatonExplorer.vue — main screen, wires composables and panels together
     ca/                          — panels and controls
-      RuleControls.vue, InitControls.vue, LegendPanel.vue, ViewPanel.vue, TagsPanel.vue
+      RuleControls.vue, InitControls.vue, LegendPanel.vue, ViewPanel.vue, RenderPanel.vue,
+      RuleJsonPanel.vue, ComplexConditionsPanel.vue          — automaton, rule and view
       AnalysisPanel.vue, FieldsAnalysisPanel.vue, GlidersAnalysisPanel.vue,
       CustomSearchPanel.vue, LinesAnalysisPanel.vue, ChaosAnalysisPanel.vue,
-      SubAnalysisPanel.vue, AnalysisRunControls.vue
-  composables/                  — reactive logic (one per feature/analysis)
+      Chaos2AnalysisPanel.vue, AllStatesAnalysisPanel.vue, AgentAnalysisPanel.vue,
+      AgentEvolutionPanel.vue, AgentTreeSearchPanel.vue, SubAnalysisPanel.vue — one per analysis
+      AnalysisRunControls.vue, TagTargetSelector.vue, TagFoundActions.vue — shared by the analysis panels
+      TagsPanel.vue                                           — tags and saved rules
+  composables/                  — reactive logic
+    useCellularAutomaton.ts     — automaton state; uses useCaCanvasRender, useCaStatusText,
+                                  useCaSizeControls, useCaDescendantsRule
+    useRule*Analysis.ts, useAgentEvolution.ts, useAgentTreeSearch.ts
+                                — one per analysis
+    useAnalysisRunners.ts       — shared run bookkeeping ("undo found" and the like)
+    useRuleTags.ts (+ .helpers.ts), useTagInteractions.ts — tags and saved rules, localStorage
+    useComplexConditions.ts, useTheme.ts, useStorageWarning.ts
   constants/ca.ts                — constants (palette, tags, analysis defaults)
   types/ca.ts                    — shared TypeScript types
-  utils/
-    caMath.ts, caRender.ts, caAnalysis.ts (barrel)
-    analysis/                    — pure analysis functions: evolve, classify, fields,
-                                    gliders, customSearch, lines, chaos, subAnalysis,
-                                    patternMap, patches, shared
+  utils/                        — pure code, no Vue or DOM dependency (runs in Node)
+    caMath.ts                    — rule codes and tables, base-k strings
+    caRender.ts, caRenderEnergy.ts — evolution and canvas drawing (classic and descendants "energy")
+    caLargeRender.ts             — streaming PNG export of large diagrams (RenderPanel)
+    caRuleJson.ts                — JSON (templates) view of a local rule
+    caConservation.ts            — check/build rules that conserve a state ("particle"); not used by the UI yet
+    caAnalysis.ts                — barrel re-exporting analysis/*
+    analysis/                    — one file per test: classify, fields, gliders, customSearch,
+                                   lines, chaos, chaos2, allStates, agentSurvival, evolution
+                                   (genetic / tree search), subAnalysis, tagTest (all tests on
+                                   one rule); helpers evolve, patternMap, patches, shared
+scripts/
+  demo-gif.ts                    — npm run demo-gif: headless animated GIF of a rule
+  release.mjs                    — npm run release: build and sync dist/ into the site folder
+release.ps1                     — one-run release on Windows (checks, release, tag, push), see RELEASE.md
+tests/                          — vitest: caCore*.test.ts (automaton core), release, seo and
+                                  themeCss *.test.mjs
+.github/workflows/ci.yml        — CI (see above)
 ```
 
 ## Development
