@@ -36,6 +36,8 @@ git tag -a v0.1.0 -m "ca2026 v0.1.0"   # local annotated tag on the release comm
 
 Check the dry-run list: only `index.html`, `assets/*` and public files should change;
 `google*.html`, `CNAME` and `.nojekyll` must never be in the delete list.
+`sitemap.xml` comes from `public/`; `robots.txt` is not part of the build: crawlers read it only at
+the site root, so it is kept in the root of the kypaku.github.io repo and is never touched by the release.
 
 ## 3. Left for the owner (manual steps)
 

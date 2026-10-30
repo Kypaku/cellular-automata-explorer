@@ -1,0 +1,103 @@
+// Search and link-preview metadata of the published page (index.html, public/).
+// The page lives at https://kypaku.github.io/pages/ca2026/ and the same URL is
+// written in several places: canonical link, og:url, JSON-LD "url" and the
+// sitemap. These tests keep them in agreement and make sure the files that
+// `npm run release` publishes next to index.html are really in public/.
+//
+// robots.txt is not here: crawlers read it only at the site root, so it lives
+// in the kypaku.github.io repo and points to pages/ca2026/sitemap.xml.
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')
+const html = read('index.html')
+const pkg = JSON.parse(read('package.json'))
+const PAGE = 'https://kypaku.github.io/pages/ca2026/'
+
+/** content="..." of the first <meta> with the given property/name. */
+function meta(key) {
+  const re = new RegExp(`<meta\\s+(?:property|name)="${key}"\\s+content="([^"]*)"`)
+  const m = html.match(re)
+  if (!m) throw new Error(`no <meta ${key}> in index.html`)
+  return m[1]
+}
+
+function jsonLd() {
+  const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+  if (!m) throw new Error('no JSON-LD block in index.html')
+  return JSON.parse(m[1])
+}
+
+/** Path inside public/ for an absolute URL under the page, e.g. .../screen1.jpg -> screen1.jpg */
+function publicFile(url) {
+  expect(url.startsWith(PAGE)).toBe(true)
+  return `public/${url.slice(PAGE.length)}`
+}
+
+describe('page URL', () => {
+  it('canonical, og:url, JSON-LD url and sitemap agree', () => {
+    expect(html).toContain(`<link rel="canonical" href="${PAGE}" />`)
+    expect(meta('og:url')).toBe(PAGE)
+    expect(jsonLd().url).toBe(PAGE)
+    const locs = [...read('public/sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
+    expect(locs).toEqual([PAGE])
+  })
+})
+
+describe('JSON-LD', () => {
+  it('is a WebApplication with a version placeholder filled at build time', () => {
+    const data = jsonLd()
+    expect(data['@context']).toBe('https://schema.org')
+    expect(data['@type']).toBe('WebApplication')
+    expect(data.softwareVersion).toBe('__APP_VERSION__')
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+
+  it('has no ratings or reviews (nothing to back them up)', () => {
+    const data = jsonLd()
+    expect(data.aggregateRating).toBeUndefined()
+    expect(data.review).toBeUndefined()
+  })
+
+  it('screenshot and image are files from public/', () => {
+    const data = jsonLd()
+    for (const url of [data.screenshot, data.image]) expect(existsSync(new URL(`../${publicFile(url)}`, import.meta.url))).toBe(true)
+  })
+})
+
+describe('Open Graph and Twitter cards', () => {
+  it('og:image and twitter:image are the same existing file with its real size', () => {
+    const url = meta('og:image')
+    expect(meta('twitter:image')).toBe(url)
+    const jpg = readFileSync(new URL(`../${publicFile(url)}`, import.meta.url))
+    // JPEG: find the SOF0..SOF3 marker, it holds height and width.
+    let size = null
+    for (let i = 2; i + 9 < jpg.length; ) {
+      if (jpg[i] !== 0xff) { i++; continue }
+      const marker = jpg[i + 1]
+      if (marker >= 0xc0 && marker <= 0xc3) {
+        size = { height: jpg.readUInt16BE(i + 5), width: jpg.readUInt16BE(i + 7) }
+        break
+      }
+      i += 2 + jpg.readUInt16BE(i + 2)
+    }
+    expect(size).not.toBeNull()
+    expect(meta('og:image:width')).toBe(String(size.width))
+    expect(meta('og:image:height')).toBe(String(size.height))
+  })
+
+  it('has title, description and a large-image card', () => {
+    for (const key of ['og:title', 'og:description', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image:alt']) {
+      expect(meta(key).length).toBeGreaterThan(10)
+    }
+    expect(meta('twitter:card')).toBe('summary_large_image')
+  })
+})
+
+describe('content without JavaScript', () => {
+  it('index.html has the static description of the simulator', () => {
+    expect(html).toContain('<h1>Cellular Automaton Simulator</h1>')
+    expect(html).toContain('About this simulator')
+    expect(html).toContain('<noscript>')
+  })
+})

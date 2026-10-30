@@ -6,6 +6,10 @@
 - `npm run demo-gif`: renders a rule's space-time diagram into an animated GIF without a browser (`scripts/demo-gif.ts`); `images/demo.gif` in the README is made with it.
 - README: animated demo, a "For researchers" section (exact rule encodings, classifier thresholds, how to reproduce results headless), links to `CONTRIBUTING.md` and `CITATION.cff`.
 - `CITATION.cff` (CFF 1.2.0) and `CONTRIBUTING.md`.
+- `public/sitemap.xml`, published as `/pages/ca2026/sitemap.xml`; the site's `robots.txt` (in the kypaku.github.io repo root) points to it.
+- Open Graph / Twitter: image size, type and alt text, `og:locale`.
+- JSON-LD: `softwareVersion` (filled from `package.json` at build time), `featureList`, `screenshot`, `license`, link to the source repo.
+- `tests/seo.test.mjs`: canonical URL, `og:url`, JSON-LD and sitemap agree; the preview image exists and its declared size is real.
 
 ## 0.1.0 — 2026-10-23
 
