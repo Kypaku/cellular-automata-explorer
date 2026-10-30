@@ -1,6 +1,6 @@
 # Release checklist 2026
 
-Current release: **v0.1.0** (2026-10-23). Changes: [CHANGELOG.md](CHANGELOG.md).
+Current release: **v0.1.1** (2026-10-30). Changes: [CHANGELOG.md](CHANGELOG.md).
 How the publishing works in general: README, section *Release*.
 
 ## 1. Before the release
@@ -31,7 +31,7 @@ The same steps by hand:
 ```bash
 npm run release -- --dry-run     # preview: what will be added (+), updated (~), deleted (-)
 npm run release                  # build + sync dist/ into ../kypaku.github.io/pages/ca2026
-git tag -a v0.1.0 -m "ca2026 v0.1.0"   # local annotated tag on the release commit
+git tag -a v0.1.1 -m "ca2026 v0.1.1"   # local annotated tag on the release commit
 ```
 
 Check the dry-run list: only `index.html`, `assets/*` and public files should change;
@@ -46,7 +46,7 @@ These are not done by `npm run release` or by agents (`release.ps1` does steps 1
 1. Push this repo and the tag:
    ```bash
    git push origin master
-   git push origin v0.1.0        # CI runs the checks and uploads dist/ as ca2026-dist-v0.1.0
+   git push origin v0.1.1        # CI runs the checks and uploads dist/ as ca2026-dist-v0.1.1
    ```
 2. Check the CI run for the tag on GitHub (Actions → CI) — both jobs green.
 3. Publish the site: in `../kypaku.github.io` review `git status`, open

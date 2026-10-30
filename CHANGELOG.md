@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-10-30
 
 ### Added
 - `npm run demo-gif`: renders a rule's space-time diagram into an animated GIF without a browser (`scripts/demo-gif.ts`); `images/demo.gif` in the README is made with it.
