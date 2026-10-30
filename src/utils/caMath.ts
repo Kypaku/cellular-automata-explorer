@@ -230,7 +230,12 @@ export function localRuleToCode(rule: string, states: number, neighborhood: numb
  */
 export function cycleLocalRuleDigit(rule: string, states: number, index: number, neighborhood: number = 3, depth: number = 1, direction: 1 | -1 = 1): string {
   const config = getConfig(states, neighborhood, depth)
-  const clean = padRight(sanitizeStateString(rule, config.localDigits, states), config.localDigits)
+  const sanitized = sanitizeStateString(rule, config.localDigits, states)
+  // A table too large to materialize is padded only up to the edited digit.
+  const length = canMaterializeLocal(config)
+    ? config.localDigits
+    : Math.min(config.localDigits, Math.max(sanitized.length, index + 1))
+  const clean = padRight(sanitized, length)
   if (index < 0 || index >= clean.length) {
     return clean
   }

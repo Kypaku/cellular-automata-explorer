@@ -34,4 +34,15 @@ describe('explorer with a local rule table too large to materialize', () => {
     expect(ca.ruleInputValue.value.length).toBe(LOCAL_MATERIALIZE_LIMIT)
     expect(ca.ruleInputValue.value).toMatch(/^[012]+$/)
   })
+
+  it('a legend click edits one template without expanding the whole table', () => {
+    const ca = largeLocalExplorer()
+    ca.applyRuleJson('12')
+    ca.onLegendCellClick(5)
+    // It used to pad the rule to all 3^14 digits (4 states, 7 cells, 2 rows: 4^14, out of memory).
+    expect(ca.ruleInputValue.value.length).toBeLessThanOrEqual(LOCAL_MATERIALIZE_LIMIT)
+    expect(ca.ruleInputValue.value.slice(0, 6)).toBe('120001')
+    ca.onLegendCellClick(0, -1)
+    expect(ca.ruleInputValue.value.slice(0, 6)).toBe('020001')
+  })
 })
