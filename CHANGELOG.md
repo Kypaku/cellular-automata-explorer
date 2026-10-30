@@ -2,12 +2,15 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-10-30
+
 ### Added
 - Link to a rule: the rule and initial conditions live in the URL hash (`#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220`), applied on load and on back/forward, updated with `history.replaceState` (debounced) as the rule changes; **copy link** button in Rule Controls (clipboard, or a selected text field as a fallback). Huge template rules go as `rule=<digits>` instead of a code; malformed, out-of-range or unknown-version links are ignored with a console warning and a short note under the rule buttons. Encoding/parsing: `utils/caShareLink.ts`, tests in `tests/shareLink.test.ts`.
 - Particle conservation panel (Tags & analysis tab): checks whether the current totalistic or template rule conserves the number of cells in a chosen state k, shows a template that breaks the balance, and "make it conserve k" replaces the rule with a conserving one (one-step undo). Uses `utils/caConservation.ts`; rules that read several previous rows or have too large a table are not checked.
 - "Famous rules" side tab: a gallery of 15 well-known rules (elementary rules 30, 45, 90, 150, 18, 22, 126, 110, 54, 184, 73, 232, 254 and the 3-colour totalistic codes 1599 and 588), each with a one-line note, Wolfram's class (filterable) and a small preview drawn when the tab is first opened. Clicking a card makes it the current rule the same way a tagged rule is opened; initial conditions are kept. Data: `src/constants/famousRules.ts`; tests: `tests/famousRules.test.ts` (Wolfram numbers match the app's codes, known pictures and formulas, applying through the explorer).
 - CD: CI job `deploy-site` publishes the build of a pushed `v*` tag into `Kypaku/kypaku.github.io` (`pages/ca2026`, branch `main`) and pushes it, so GitHub Pages deploys it. It runs only when the repo secret `SITE_DEPLOY_TOKEN` is set; without it the job prints a notice and succeeds. Setup: RELEASE.md, *Automatic site deploy*.
 - `release.ps1 -SkipSite`: release without touching the site repo (for when `deploy-site` publishes the site); the default behaviour is unchanged.
+- `tests/caRuleJson.test.ts`: the JSON view of local rules (build/parse round trips, wildcards, row separators, options, truncation).
 - `tests/release.test.mjs`: `npm run release` with an absolute `--target` outside `../` (POSIX and Windows paths), sync into a temp folder keeps `google*.html`/`CNAME`/`.nojekyll` and prunes empty folders.
 
 ### Fixed
@@ -16,6 +19,8 @@
 - Explorer: clicking a legend square of a local rule too large to materialize expanded the whole table (same freeze / out of memory); only the digits up to the edited one are filled now.
 - Totalistic rules with a code past 2^53 (e.g. 2 states, 7 cells, 8 previous rows; 3 states, 7 cells, 4 rows; 10+ states) lost the low digits of the code: "Random" and random scans always gave state 0 for the smallest neighbor sums, and the code field showed `1.57e+27`, which read back as rule 1. Such rules are now kept as a digit table (`totalisticRule` in saved rules), the code field shows and accepts the exact decimal code, tag signatures use the exact code, and a link to such a rule carries its digit table as `rule=<digits>` (an exact decimal `r=` is read too). Rules whose code fits are stored as before.
 - Analysis panels: with a rule space past 2^53 (same shapes, also big template rules) "code from"/"code to" showed `1.57e+27` and in-order scans walked rounded codes. The bounds are now exact integer text capped at 2^53 - 1 (`9007199254740991`), with a note that in-order scans stop there; in "random, N rules" they are hidden, since such scans draw from the whole rule space. Clamping: `clampRangeCode` in `utils/caMath.ts`, tests in `tests/analysisRange.test.ts`.
+- Link to a rule: links that would hang the page or not read back are refused with the usual note: diagrams over 2M cells (`w` × `h`), a decimal code longer than the largest code of the rule space, a random-template index past 2^53, a local `rule` longer than its table.
+- CI `deploy-site`: the site token was saved in `.git/config` of the checkout, where install scripts and build plugins could read it. Checkouts no longer keep credentials; only the push step gets the token.
 - Tree search: after a height raise the re-measured rules were added to the best list again, so it showed the same rule several times and "tag best N" tagged fewer than N distinct rules.
 
 ## 0.1.1 — 2026-10-30
