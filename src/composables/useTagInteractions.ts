@@ -9,6 +9,8 @@ export interface TagInteractionsDeps {
   mode: Ref<RuleMode>
   stateCount: Ref<number>
   codeValue: Ref<number>
+  /** Totalistic digit table when codes exceed 2^53 (it then replaces `codeValue`), else undefined. */
+  totalisticRule?: () => string | undefined
   ruleInputValue: Ref<string>
   captureRuleSnapshot: () => RuleSnapshot
   applyRuleSnapshot: (snapshot: RuleSnapshot | null | undefined) => void
@@ -39,6 +41,10 @@ export function useTagInteractions(deps: TagInteractionsDeps) {
 
   /** Fields that identify "the same rule" for tagging, independent of init/seed/height. */
   function currentRuleParts(): RuleParts {
+    const totalisticRule = mode.value === 'totalistic' ? deps.totalisticRule?.() : undefined
+    if (totalisticRule) {
+      return { stateCount: stateCount.value, mode: 'totalistic', code: 0, localRule: '', totalisticRule }
+    }
     return mode.value === 'totalistic'
       ? { stateCount: stateCount.value, mode: 'totalistic', code: codeValue.value, localRule: '' }
       : { stateCount: stateCount.value, mode: 'local', code: 0, localRule: ruleInputValue.value }

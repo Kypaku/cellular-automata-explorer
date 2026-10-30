@@ -99,7 +99,8 @@ describe('rule codes (caMath)', () => {
       expect(ruleCodeExceedsSafeInteger('descendants', states)).toBe(exceeds)
       expect(exceeds).toBe(states >= 8)
     }
-    expect(ruleCodeExceedsSafeInteger('totalistic', 36)).toBe(false)
+    expect(ruleCodeExceedsSafeInteger('totalistic', 5)).toBe(false) // 5^13 codes
+    expect(ruleCodeExceedsSafeInteger('totalistic', 36)).toBe(true) // 36^106 codes, kept as digit tables
     expect(ruleCodeExceedsSafeInteger('local', 4)).toBe(true)
   })
 

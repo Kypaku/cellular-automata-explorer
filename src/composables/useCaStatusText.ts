@@ -15,6 +15,8 @@ export interface CaStatusTextDeps {
   localRules: Record<number, string>
   seedValues: Record<number, string>
   totalisticCodes: Record<number, number>
+  /** Totalistic digit table when codes exceed 2^53 (it then replaces `totalisticCodes`), else undefined. */
+  currentTotalisticRule?: () => string | undefined
   activeConfig: () => CaConfig
   currentLocalRule: () => string
   currentEmissionTable: () => number[]
@@ -76,7 +78,13 @@ export function useCaStatusText(deps: CaStatusTextDeps) {
     const items: LegendItem[] = []
     if (mode.value === 'totalistic') {
       keyText.value = depth > 1 ? `neighbor sum map (over last ${depth} rows) -> new state` : 'neighbor sum map -> new state'
-      const sums = totalisticTable(totalisticCodes[stateCount.value], stateCount.value, config.neighborhood, config.depth)
+      const sums = totalisticTable(
+        totalisticCodes[stateCount.value],
+        stateCount.value,
+        config.neighborhood,
+        config.depth,
+        deps.currentTotalisticRule?.()
+      )
       for (let sum = 0; sum < config.totalisticDigits; sum++) {
         items.push({ color: stateColor(sums[sum]), caption: `S=${sum}` })
       }

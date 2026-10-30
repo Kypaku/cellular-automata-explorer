@@ -27,6 +27,8 @@ export interface CaCanvasRenderDeps {
   seedInputValue: Ref<string>
   depth: Ref<number>
   totalisticCodes: Record<number, number>
+  /** Totalistic digit table when codes exceed 2^53 (it then replaces `totalisticCodes`), else undefined. */
+  currentTotalisticRule?: () => string | undefined
   collisionMode: Ref<CollisionMode>
   energyEnabled: Ref<boolean>
   initialEnergy: Ref<number>
@@ -79,7 +81,13 @@ export function useCaCanvasRender(deps: CaCanvasRenderDeps) {
 
   function currentSums(config: CaConfig): number[] | null {
     return mode.value === 'totalistic'
-      ? totalisticTable(totalisticCodes[stateCount.value], stateCount.value, config.neighborhood, config.depth)
+      ? totalisticTable(
+          totalisticCodes[stateCount.value],
+          stateCount.value,
+          config.neighborhood,
+          config.depth,
+          deps.currentTotalisticRule?.()
+        )
       : null
   }
 

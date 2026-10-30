@@ -43,7 +43,8 @@ export function conservationRuleTable(
   neighborhood: number,
   depth: number,
   totalisticCode: number,
-  ruleInput: string
+  ruleInput: string,
+  totalisticRule?: string
 ): string | null {
   if (mode === 'descendants') {
     return null
@@ -53,7 +54,7 @@ export function conservationRuleTable(
     return null
   }
   if (mode === 'totalistic') {
-    return buildLocalRuleFromTotalistic(totalisticCode, stateCount, neighborhood, depth) || null
+    return buildLocalRuleFromTotalistic(totalisticCode, stateCount, neighborhood, depth, totalisticRule) || null
   }
   return padRight(sanitizeStateString(ruleInput, config.localDigits, stateCount), config.localDigits)
 }
@@ -97,6 +98,8 @@ export interface RuleConservationOptions {
   depth: Ref<number>
   /** The explorer's code value: in totalistic mode this is the totalistic code. */
   codeValue: Ref<number>
+  /** Totalistic digit table when codes exceed 2^53 (it then replaces `codeValue`), else undefined. */
+  totalisticRule?: () => string | undefined
   /** The local rule string as typed in the rule input. */
   ruleInputValue: Ref<string>
   /** Applies a template rule as the current rule (switches to "by templates"). */
@@ -152,7 +155,8 @@ export function useRuleConservation(options: RuleConservationOptions) {
           options.neighborhood.value,
           options.depth.value,
           options.codeValue.value,
-          options.ruleInputValue.value
+          options.ruleInputValue.value,
+          options.totalisticRule?.()
         )
       : null
   )

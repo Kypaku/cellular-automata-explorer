@@ -74,6 +74,12 @@ export interface RuleParts {
   mode: RuleMode
   code: number
   localRule: string
+  /**
+   * Totalistic mode, only when codes exceed 2^53 (see caMath
+   * `totalisticCodeExceedsSafeInteger`): the rule as a digit table, index =
+   * neighbor sum (least-significant code digit first); `code` is then 0.
+   */
+  totalisticRule?: string
   /** Totalistic/local mode: how many cells of the previous row the rule reads (3, 5 or 7; default 3). */
   neighborhood?: number
   /** Totalistic/local mode: how many previous rows the rule depends on (default 1). */
@@ -92,6 +98,12 @@ export interface RuleSnapshot {
   mode: RuleMode
   code: number
   localRule: string
+  /**
+   * Totalistic mode, only when codes exceed 2^53 (see caMath
+   * `totalisticCodeExceedsSafeInteger`): the rule as a digit table, index =
+   * neighbor sum (least-significant code digit first); `code` is then 0.
+   */
+  totalisticRule?: string
   /** Totalistic/local mode: how many cells of the previous row the rule reads (3, 5 or 7; default 3). */
   neighborhood?: number
   /** Totalistic/local mode: how many previous rows the rule depends on (default 1). */

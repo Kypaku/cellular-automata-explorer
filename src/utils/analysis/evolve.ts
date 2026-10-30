@@ -58,7 +58,7 @@ export function createEvolver(parts: RuleParts, options: EvolverOptions): Evolve
   const radius = config.radius
   const depth = config.depth
 
-  const sums = parts.mode === 'totalistic' ? totalisticTable(parts.code, states, config.neighborhood, config.depth) : null
+  const sums = parts.mode === 'totalistic' ? totalisticTable(parts.code, states, config.neighborhood, config.depth, parts.totalisticRule) : null
   // Tables too large to materialize are left un-padded (like the interactive
   // renderer): neighbourhoods past the end of the string read as state 0.
   const localDigits = parts.mode === 'local' ? sanitizeStateString(parts.localRule, config.localDigits, states) : null
@@ -72,7 +72,9 @@ export function createEvolver(parts: RuleParts, options: EvolverOptions): Evolve
 
   const seedSource =
     parts.mode === 'totalistic'
-      ? parts.code >>> 0
+      ? parts.totalisticRule
+        ? hashString(parts.totalisticRule)
+        : parts.code >>> 0
       : parts.mode === 'descendants'
         ? hashString(`${parts.emissionRule || ''}|${collisionMode}|${collisionFixed}`)
         : hashString(parts.localRule || '')

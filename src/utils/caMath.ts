@@ -98,9 +98,14 @@ export function partsFromSnapshot(snapshot: RuleSnapshot): RuleParts {
   }
   const neighborhood = normalizeNeighborhood(snapshot.neighborhood)
   const depth = normalizeDepth(snapshot.depth)
-  return snapshot.mode === 'totalistic'
-    ? { stateCount, mode: 'totalistic', code: snapshot.code || 0, localRule: '', neighborhood, depth }
-    : { stateCount, mode: 'local', code: 0, localRule: snapshot.localRule || '', neighborhood, depth }
+  if (snapshot.mode === 'totalistic') {
+    const parts: RuleParts = { stateCount, mode: 'totalistic', code: snapshot.code || 0, localRule: '', neighborhood, depth }
+    if (snapshot.totalisticRule) {
+      parts.totalisticRule = snapshot.totalisticRule
+    }
+    return parts
+  }
+  return { stateCount, mode: 'local', code: 0, localRule: snapshot.localRule || '', neighborhood, depth }
 }
 
 /**
@@ -155,14 +160,144 @@ export function padRight(text: string, len: number): string {
   return result
 }
 
-/** Expands a totalistic rule code into a lookup table indexed by neighbor sum. */
-export function totalisticTable(code: number, states: number, neighborhood: number = 3, depth: number = 1): number[] {
+/**
+ * Expands a totalistic rule code into a lookup table indexed by neighbor sum.
+ * When `rule` (a totalistic digit table, see {@link totalisticCodeExceedsSafeInteger})
+ * is non-empty it is the rule and `code` is ignored.
+ */
+export function totalisticTable(code: number, states: number, neighborhood: number = 3, depth: number = 1, rule?: string): number[] {
   const config = getConfig(states, neighborhood, depth)
   const table: number[] = []
+  if (rule) {
+    const clean = normalizeTotalisticRule(rule, config.states, config.neighborhood, config.depth)
+    for (let sum = 0; sum < config.totalisticDigits; sum++) {
+      table.push(stateDigitAt(clean, sum))
+    }
+    return table
+  }
   for (let sum = 0; sum < config.totalisticDigits; sum++) {
     table.push(Math.floor(code / Math.pow(config.states, sum)) % config.states)
   }
   return table
+}
+
+/**
+ * True when the totalistic code space (`states ^ totalisticDigits`) is larger
+ * than what a JS number (double) represents exactly, e.g. 2 states with
+ * 7 cells x 8 rows or 3 states with 7 cells x 4 rows. A numeric code then
+ * loses its low-order digits (the outputs for the smallest neighbor sums), so
+ * such rules are kept as a digit table string instead (`totalisticRule`): the
+ * character at index `sum` is the output for that neighbor sum, i.e. the
+ * least-significant digit of the code comes first, as in local rule strings.
+ */
+export function totalisticCodeExceedsSafeInteger(states: number, neighborhood: number = 3, depth: number = 1): boolean {
+  const config = getConfig(states, neighborhood, depth)
+  return config.totalisticDigits * Math.log2(config.states) > 53
+}
+
+/**
+ * Sanitizes a totalistic digit table to exactly `totalisticDigits` digits.
+ * Missing digits read as 0; a table whose value exceeds the code range (a
+ * non-zero digit past the end) is clamped to the largest code, the same way
+ * numeric codes are clamped to `totalisticMax`.
+ */
+export function normalizeTotalisticRule(rule: string, states: number, neighborhood: number = 3, depth: number = 1): string {
+  const config = getConfig(states, neighborhood, depth)
+  const clean = sanitizeStateString(rule, undefined, config.states)
+  if (/[^0]/.test(clean.slice(config.totalisticDigits))) {
+    return stateChar(config.maxDigit).repeat(config.totalisticDigits)
+  }
+  return padRight(clean.slice(0, config.totalisticDigits), config.totalisticDigits)
+}
+
+/** The digit table (see {@link totalisticCodeExceedsSafeInteger}) of a numeric totalistic code. */
+export function totalisticCodeToRule(code: number, states: number, neighborhood: number = 3, depth: number = 1): string {
+  return totalisticTable(code, states, neighborhood, depth)
+    .map((digit) => stateChar(digit))
+    .join('')
+}
+
+/** Exact value of a digit table (least-significant digit first) in base `states`. */
+function digitTableValue(digits: string, states: number): bigint {
+  const base = BigInt(states)
+  let value = 0n
+  for (let i = digits.length - 1; i >= 0; i--) {
+    value = value * base + BigInt(stateDigitAt(digits, i))
+  }
+  return value
+}
+
+/** Exact decimal code of a totalistic digit table (no rounding, no `e+`), clamped to the shape's range. */
+export function totalisticRuleToCodeString(rule: string, states: number, neighborhood: number = 3, depth: number = 1): string {
+  return digitTableValue(normalizeTotalisticRule(rule, states, neighborhood, depth), states).toString()
+}
+
+/** Exact decimal string of the largest totalistic code (`states ^ totalisticDigits - 1`). */
+export function totalisticMaxString(states: number, neighborhood: number = 3, depth: number = 1): string {
+  const config = getConfig(states, neighborhood, depth)
+  return (BigInt(config.states) ** BigInt(config.totalisticDigits) - 1n).toString()
+}
+
+/**
+ * Parses an exact decimal totalistic code (any length) into its digit table,
+ * clamped to the code range. Returns null when `text` is not a plain
+ * non-negative integer.
+ */
+export function totalisticCodeStringToRule(text: string, states: number, neighborhood: number = 3, depth: number = 1): string | null {
+  const trimmed = String(text).trim()
+  if (!/^\d+$/.test(trimmed)) {
+    return null
+  }
+  const config = getConfig(states, neighborhood, depth)
+  const base = BigInt(config.states)
+  const max = BigInt(totalisticMaxString(config.states, config.neighborhood, config.depth))
+  let value = BigInt(trimmed)
+  if (value > max) {
+    value = max
+  }
+  let rule = ''
+  for (let i = 0; i < config.totalisticDigits; i++) {
+    rule += stateChar(Number(value % base))
+    value /= base
+  }
+  return rule
+}
+
+/** A uniformly random totalistic digit table (every neighbor sum gets a random output). */
+export function randomTotalisticRule(states: number, neighborhood: number = 3, depth: number = 1): string {
+  const config = getConfig(states, neighborhood, depth)
+  let rule = ''
+  for (let i = 0; i < config.totalisticDigits; i++) {
+    rule += stateChar(Math.floor(Math.random() * config.states))
+  }
+  return rule
+}
+
+/** {@link cycleTotalisticDigit} for a totalistic digit table: returns the new table. */
+export function cycleTotalisticRuleDigit(
+  rule: string,
+  states: number,
+  sumIndex: number,
+  neighborhood: number = 3,
+  depth: number = 1,
+  direction: 1 | -1 = 1
+): string {
+  const clean = normalizeTotalisticRule(rule, states, neighborhood, depth)
+  if (sumIndex < 0 || sumIndex >= clean.length) {
+    return clean
+  }
+  const next = (stateDigitAt(clean, sumIndex) + direction + states) % states
+  return clean.slice(0, sumIndex) + stateChar(next) + clean.slice(sumIndex + 1)
+}
+
+/**
+ * Exact decimal code of a totalistic rule: computed from its digit table when
+ * it has one (as stored, without clamping to a cells/rows shape), otherwise
+ * the numeric code as is (unchanged for codes that fit).
+ */
+export function totalisticCodeText(code: number, rule: string | undefined, states: number): string {
+  const count = normalizeStateCount(states)
+  return rule ? digitTableValue(sanitizeStateString(rule, undefined, count), count).toString() : String(code)
 }
 
 /** Converts `value` to a base-`base` string zero-padded to `width` characters. */
@@ -182,14 +317,21 @@ export function toBaseN(value: number, width: number, base: number): string {
  * for the neighborhood whose cells (most-significant = leftmost) encode `v` in
  * base `states`; since a totalistic rule only depends on the neighbor sum, that
  * output is `sums[sum of the cells]`. Returns '' when the string would be too
- * large to materialize (see {@link LOCAL_MATERIALIZE_LIMIT}).
+ * large to materialize (see {@link LOCAL_MATERIALIZE_LIMIT}). A non-empty
+ * `totalisticRule` (digit table) takes precedence over `code`.
  */
-export function buildLocalRuleFromTotalistic(code: number, states: number, neighborhood: number = 3, depth: number = 1): string {
+export function buildLocalRuleFromTotalistic(
+  code: number,
+  states: number,
+  neighborhood: number = 3,
+  depth: number = 1,
+  totalisticRule?: string
+): string {
   const config = getConfig(states, neighborhood, depth)
   if (!canMaterializeLocal(config)) {
     return ''
   }
-  const sums = totalisticTable(code, config.states, config.neighborhood, config.depth)
+  const sums = totalisticTable(code, config.states, config.neighborhood, config.depth, totalisticRule)
   let rule = ''
   for (let index = 0; index < config.localDigits; index++) {
     let remaining = index
@@ -480,7 +622,7 @@ export function descendantsCodeExceedsSafeInteger(states: number): boolean {
 /**
  * True when the numeric code space of a rule in `mode` is too large to be
  * sampled precisely as doubles (local rules with big tables, descendants rules
- * with 8+ states). Totalistic codes always fit.
+ * with 8+ states, totalistic rules with many cells/rows/states).
  */
 export function ruleCodeExceedsSafeInteger(mode: RuleMode, states: number, neighborhood: number = 3, depth: number = 1): boolean {
   if (mode === 'local') {
@@ -489,12 +631,13 @@ export function ruleCodeExceedsSafeInteger(mode: RuleMode, states: number, neigh
   if (mode === 'descendants') {
     return descendantsCodeExceedsSafeInteger(states)
   }
-  return false
+  return totalisticCodeExceedsSafeInteger(states, neighborhood, depth)
 }
 
 /**
  * Picks `count` uniformly random rule digit strings for `mode`: emission rules
- * for descendants mode, local-rule tables otherwise. Used by random scans when
+ * for descendants mode, totalistic digit tables for totalistic mode, local-rule
+ * tables otherwise. Used by random scans when
  * {@link ruleCodeExceedsSafeInteger} says numeric codes would lose digits.
  */
 export function pickRandomRuleStrings(
@@ -504,8 +647,16 @@ export function pickRandomRuleStrings(
   neighborhood: number = 3,
   depth: number = 1
 ): string[] {
-  if (mode !== 'descendants') {
+  if (mode === 'local') {
     return pickRandomLocalRules(states, count, neighborhood, depth)
+  }
+  if (mode === 'totalistic') {
+    const n = Math.max(1, Math.floor(count))
+    const rules: string[] = []
+    for (let i = 0; i < n; i++) {
+      rules.push(randomTotalisticRule(states, neighborhood, depth))
+    }
+    return rules
   }
   const n = Math.max(1, Math.floor(count))
   const rules: string[] = []

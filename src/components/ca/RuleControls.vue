@@ -8,6 +8,10 @@ const props = defineProps<{
   neighborhood: number
   depth: number
   codeValue: number
+  /** Exact decimal code text; shown instead of `codeValue` when `bigCode`. */
+  codeText?: string
+  /** Totalistic code past 2^53: edited as exact decimal text, without the slider. */
+  bigCode?: boolean
   codeMax: number
   showCodeControl: boolean
   canConvertToTemplate: boolean
@@ -203,7 +207,18 @@ const emit = defineEmits([
     <div class="ca-panel mt-2">
       <div class="ca-control" v-if="showCodeControl">
         <label class="ca-label">{{ sliderLabelText }}</label>
-        <div class="ca-inline">
+        <div class="ca-inline" v-if="bigCode">
+          <input
+            class="ca-input"
+            type="text"
+            inputmode="numeric"
+            :value="codeText"
+            title="exact rule code (too large for the slider)"
+            @input="emit('code-number-input', $event)"
+            @change="emit('code-number-change')"
+          />
+        </div>
+        <div class="ca-inline" v-else>
           <input
             class="ca-slider"
             type="range"

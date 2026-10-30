@@ -15,6 +15,15 @@ import {
   randomLocalRule,
   cycleLocalRuleDigit,
   cycleTotalisticDigit,
+  totalisticCodeExceedsSafeInteger,
+  totalisticCodeToRule,
+  normalizeTotalisticRule,
+  totalisticRuleToCodeString,
+  totalisticCodeStringToRule,
+  totalisticCodeText,
+  totalisticMaxString,
+  randomTotalisticRule,
+  cycleTotalisticRuleDigit,
   stateChar,
   defaultEmissionRule,
   sanitizeEmissionRule,
@@ -52,6 +61,10 @@ export function useCellularAutomaton() {
   const noise = ref(0) // 0-100, % of cells on each step get a random value against the rule
 
   const totalisticCodes = reactive<Record<number, number>>({ 2: 6, 3: 1155, 4: 0, 5: 0 })
+  // Totalistic rules whose code exceeds 2^53 (many cells/rows/states) are kept
+  // here as a digit table (index = neighbor sum) instead of a lossy number; a
+  // non-empty entry overrides `totalisticCodes` for that state count.
+  const totalisticRules = reactive<Record<number, string>>({})
   const localRules = reactive<Record<number, string>>({ 2: '', 3: '', 4: '', 5: '' })
   const localRuleDirty = reactive<Record<number, boolean>>({ 2: false, 3: false, 4: false, 5: false })
   const seedValues = reactive<Record<number, string>>({ 2: '', 3: '', 4: '', 5: '' })
@@ -59,6 +72,8 @@ export function useCellularAutomaton() {
   const ruleInputValue = ref('')
   const seedInputValue = ref('')
   const codeValue = ref(1155)
+  /** The code as exact decimal text (a totalistic code past 2^53 is not a safe number). */
+  const codeText = ref('1155')
 
   /**
    * Templates whose output is drawn at random from several states (written as
@@ -118,6 +133,54 @@ export function useCellularAutomaton() {
   )
 
   /**
+   * Totalistic codes past 2^53 (e.g. 2 states with 7 cells x 8 rows): the code
+   * field then edits the exact decimal text and has no slider.
+   */
+  const bigCode = computed(
+    () => mode.value === 'totalistic' && totalisticCodeExceedsSafeInteger(stateCount.value, neighborhood.value, depth.value)
+  )
+
+  /** The totalistic digit table while codes exceed 2^53; undefined when the numeric code is the rule. */
+  function currentTotalisticRule(): string | undefined {
+    if (!totalisticCodeExceedsSafeInteger(stateCount.value, neighborhood.value, depth.value)) {
+      return undefined
+    }
+    return (
+      totalisticRules[stateCount.value] ||
+      totalisticCodeToRule(totalisticCodes[stateCount.value] || 0, stateCount.value, neighborhood.value, depth.value)
+    )
+  }
+
+  /** Stores a totalistic rule given as a digit table (the representation for codes past 2^53). */
+  function setTotalisticRule(rule: string): void {
+    totalisticRules[stateCount.value] = normalizeTotalisticRule(rule, stateCount.value, neighborhood.value, depth.value)
+    totalisticCodes[stateCount.value] = 0
+  }
+
+  /**
+   * After the shape (states, cells, rows) changed: clamps the totalistic rule
+   * into the new code range and switches it between the numeric code and the
+   * digit table, depending on whether the new codes still fit in a double.
+   */
+  function fitTotalisticToShape(): void {
+    const count = stateCount.value
+    const stored = totalisticRules[count]
+    if (stored) {
+      if (totalisticCodeExceedsSafeInteger(count, neighborhood.value, depth.value)) {
+        totalisticRules[count] = normalizeTotalisticRule(stored, count, neighborhood.value, depth.value)
+      } else {
+        totalisticCodes[count] = Number(totalisticRuleToCodeString(stored, count, neighborhood.value, depth.value))
+        totalisticRules[count] = ''
+      }
+      return
+    }
+    const config = activeConfig()
+    if (totalisticCodes[count] > config.totalisticMax) {
+      totalisticCodes[count] = config.totalisticMax
+    }
+  }
+
+  /**
    * A totalistic rule can always be rewritten as an equivalent "by templates"
    * (local) rule — as long as the template table is small enough to be
    * materialized (see {@link canMaterializeLocal}).
@@ -166,7 +229,8 @@ export function useCellularAutomaton() {
   function currentRuleLabel(): string {
     const states = stateCount.value
     if (mode.value === 'totalistic') {
-      return `${states}s-totalistic-${totalisticCodes[states]}`
+      const code = totalisticCodeText(totalisticCodes[states], currentTotalisticRule(), states)
+      return `${states}s-totalistic-${code.length > 40 ? `${code.slice(0, 40)}-${code.length}d` : code}`
     }
     if (mode.value === 'descendants') {
       const collision = collisionMode.value === 'fixed' ? `fixed${currentCollisionFixed()}` : collisionMode.value
@@ -187,7 +251,8 @@ export function useCellularAutomaton() {
 
   function activeCodeValue(): number {
     if (mode.value === 'totalistic') {
-      return totalisticCodes[stateCount.value]
+      // Past 2^53 the number would be rounded: the exact code is `codeText`.
+      return bigCode.value ? 0 : totalisticCodes[stateCount.value]
     }
     // No code control to show (descendants, or a local code past 2^53): skip the
     // conversion, which pads the rule to all `states^(cells*depth)` digits.
@@ -201,6 +266,7 @@ export function useCellularAutomaton() {
     const nextValue = Math.max(0, Math.min(activeCodeMax(), Math.floor(value)))
     if (mode.value === 'totalistic') {
       totalisticCodes[stateCount.value] = nextValue
+      totalisticRules[stateCount.value] = ''
       syncLocalRule(false)
       return
     }
@@ -219,7 +285,7 @@ export function useCellularAutomaton() {
 
   // Derived label/status text for the rule editor, seed editor and legend.
   const statusText = useCaStatusText({
-    mode, stateCount, W, ruleInputValue, seedInputValue, localRules, seedValues, totalisticCodes,
+    mode, stateCount, W, ruleInputValue, seedInputValue, localRules, seedValues, totalisticCodes, currentTotalisticRule,
     activeConfig, currentLocalRule, currentEmissionTable,
   })
   const { ruleLabelText, ruleStatusText, seedLabelText, seedStatusText, legendItems, keyText, updateRuleStatus, updateSeedStatus, drawLegend } =
@@ -228,7 +294,7 @@ export function useCellularAutomaton() {
   // The on-screen canvas: rendered grid, run/continue-simulating actions and
   // the large-image export context builder.
   const canvasRender = useCaCanvasRender({
-    W, H, mode, stateCount, noise, init, seedInputValue, depth, totalisticCodes,
+    W, H, mode, stateCount, noise, init, seedInputValue, depth, totalisticCodes, currentTotalisticRule,
     collisionMode, energyEnabled, initialEnergy,
     activeConfig, currentLocalRule, currentStochastic, currentEmissionTable, currentCollisionFixed, currentRuleLabel,
   })
@@ -248,7 +314,8 @@ export function useCellularAutomaton() {
         totalisticCodes[stateCount.value],
         stateCount.value,
         neighborhood.value,
-        depth.value
+        depth.value,
+        currentTotalisticRule()
       )
     }
     ruleInputValue.value = localRules[stateCount.value]
@@ -260,7 +327,7 @@ export function useCellularAutomaton() {
     codeMax.value = activeCodeMax()
     sliderLabelText.value =
       mode.value === 'totalistic'
-        ? `Code totalistic (0-${config.totalisticMax})`
+        ? `Code totalistic (0-${bigCode.value ? totalisticMaxString(config.states, config.neighborhood, config.depth) : config.totalisticMax})`
         : `Local rule code (0-${codeMax.value})`
   }
 
@@ -269,6 +336,10 @@ export function useCellularAutomaton() {
     updateRuleStatus()
     updateDescendantsStatus()
     codeValue.value = activeCodeValue()
+    codeText.value =
+      mode.value === 'totalistic'
+        ? totalisticCodeText(totalisticCodes[stateCount.value], currentTotalisticRule(), stateCount.value)
+        : String(codeValue.value)
     updateSeedStatus()
     drawLegend(depth.value)
     run()
@@ -282,6 +353,18 @@ export function useCellularAutomaton() {
   function onCodeNumberInput(event: Event): void {
     const raw = inputValue(event)
     if (raw === '') {
+      return
+    }
+    if (bigCode.value) {
+      // The exact decimal code, parsed as a BigInt: parseInt would round it
+      // (or read "1.57e+27" as 1).
+      const rule = totalisticCodeStringToRule(raw, stateCount.value, neighborhood.value, depth.value)
+      if (rule === null) {
+        return
+      }
+      setTotalisticRule(rule)
+      syncLocalRule(false)
+      refresh()
       return
     }
     const nextValue = parseInt(raw, 10)
@@ -339,7 +422,11 @@ export function useCellularAutomaton() {
    * Right-clicking steps to the previous state instead (direction -1).
    */
   function onLegendCellClick(index: number, direction: 1 | -1 = 1): void {
-    if (mode.value === 'totalistic') {
+    const bigRule = mode.value === 'totalistic' ? currentTotalisticRule() : undefined
+    if (bigRule !== undefined) {
+      setTotalisticRule(cycleTotalisticRuleDigit(bigRule, stateCount.value, index, neighborhood.value, depth.value, direction))
+      syncLocalRule(false)
+    } else if (mode.value === 'totalistic') {
       totalisticCodes[stateCount.value] = cycleTotalisticDigit(
         totalisticCodes[stateCount.value],
         stateCount.value,
@@ -363,7 +450,11 @@ export function useCellularAutomaton() {
 
   function onRandomRule(): void {
     const config = activeConfig()
-    if (mode.value === 'totalistic') {
+    if (bigCode.value) {
+      // A random double past 2^53 has its low digits (smallest sums) always 0.
+      setTotalisticRule(randomTotalisticRule(config.states, config.neighborhood, config.depth))
+      syncLocalRule(false)
+    } else if (mode.value === 'totalistic') {
       totalisticCodes[stateCount.value] = Math.floor(Math.random() * (config.totalisticMax + 1))
       syncLocalRule(false)
     } else if (mode.value === 'descendants') {
@@ -410,10 +501,7 @@ export function useCellularAutomaton() {
     }
     storeCurrentRule()
     neighborhood.value = n
-    const config = activeConfig()
-    if (totalisticCodes[stateCount.value] > config.totalisticMax) {
-      totalisticCodes[stateCount.value] = config.totalisticMax
-    }
+    fitTotalisticToShape()
     syncLocalRule(false)
     refresh()
   }
@@ -431,10 +519,7 @@ export function useCellularAutomaton() {
     }
     storeCurrentRule()
     depth.value = d
-    const config = activeConfig()
-    if (totalisticCodes[stateCount.value] > config.totalisticMax) {
-      totalisticCodes[stateCount.value] = config.totalisticMax
-    }
+    fitTotalisticToShape()
     syncLocalRule(false)
     refresh()
   }
@@ -472,6 +557,10 @@ export function useCellularAutomaton() {
     storeCurrentEmission()
     ensureStateEntries(count)
     stateCount.value = count
+    if (totalisticRules[count]) {
+      // The digit table may have been stored under another cells/rows shape.
+      fitTotalisticToShape()
+    }
     ruleInputValue.value = localRules[count]
     seedInputValue.value = seedValues[count]
     syncDescendantsInputs()
@@ -493,10 +582,12 @@ export function useCellularAutomaton() {
     storeCurrentRule()
     storeCurrentSeed()
     storeCurrentEmission()
+    const totalisticRule = currentTotalisticRule()
     return {
       stateCount: stateCount.value,
       mode: mode.value,
-      code: totalisticCodes[stateCount.value],
+      code: totalisticRule === undefined ? totalisticCodes[stateCount.value] : 0,
+      ...(totalisticRule === undefined ? {} : { totalisticRule }),
       localRule: localRules[stateCount.value],
       neighborhood: neighborhood.value,
       depth: depth.value,
@@ -532,8 +623,19 @@ export function useCellularAutomaton() {
     neighborhood.value = normalizeNeighborhood(snapshot.neighborhood)
     depth.value = normalizeDepth(snapshot.depth)
     totalisticCodes[nextStateCount] = snapshot.code || 0
+    totalisticRules[nextStateCount] = snapshot.totalisticRule || ''
+    if (totalisticRules[nextStateCount]) {
+      fitTotalisticToShape()
+    }
     localRules[nextStateCount] =
-      snapshot.localRule || buildLocalRuleFromTotalistic(totalisticCodes[nextStateCount], nextStateCount, neighborhood.value, depth.value)
+      snapshot.localRule ||
+      buildLocalRuleFromTotalistic(
+        totalisticCodes[nextStateCount],
+        nextStateCount,
+        neighborhood.value,
+        depth.value,
+        currentTotalisticRule()
+      )
     localRuleDirty[nextStateCount] = true
     emissionRules[nextStateCount] = sanitizeEmissionRule(
       snapshot.emissionRule || defaultEmissionRule(nextStateCount),
@@ -635,6 +737,8 @@ export function useCellularAutomaton() {
     noise,
     extraRows,
     codeValue,
+    codeText,
+    bigCode,
     codeMax,
     showCodeControl,
     canConvertToTemplate,
@@ -696,6 +800,7 @@ export function useCellularAutomaton() {
     applyRuleSnapshot,
     shareState,
     applyShareState,
+    currentTotalisticRule,
     getRenderContext,
   }
 }

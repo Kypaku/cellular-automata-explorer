@@ -57,6 +57,8 @@ const {
   noise,
   extraRows,
   codeValue,
+  codeText,
+  bigCode,
   codeMax,
   showCodeControl,
   canConvertToTemplate,
@@ -116,6 +118,7 @@ const {
   applyRuleSnapshot,
   shareState,
   applyShareState,
+  currentTotalisticRule,
   getRenderContext,
 } = ca
 
@@ -213,6 +216,7 @@ const conservationApi = useRuleConservation({
   neighborhood,
   depth,
   codeValue,
+  totalisticRule: currentTotalisticRule,
   ruleInputValue,
   applyRule: (rule) => applyRuleJson(rule),
   captureRuleSnapshot,
@@ -297,6 +301,8 @@ const ruleControlsProps = computed(() => ({
   neighborhood: unref(neighborhood),
   depth: unref(depth),
   codeValue: unref(codeValue),
+  codeText: unref(codeText),
+  bigCode: unref(bigCode),
   codeMax: unref(codeMax),
   showCodeControl: unref(showCodeControl),
   canConvertToTemplate: unref(canConvertToTemplate),
@@ -375,7 +381,7 @@ const {
   onPrevTaggedRule,
   onJumpToTaggedRule,
   onImportFile,
-} = useTagInteractions({ mode, stateCount, codeValue, ruleInputValue, captureRuleSnapshot, applyRuleSnapshot, tags: tagsApi })
+} = useTagInteractions({ mode, stateCount, codeValue, totalisticRule: currentTotalisticRule, ruleInputValue, captureRuleSnapshot, applyRuleSnapshot, tags: tagsApi })
 
 const {
   onRunAnalysis,

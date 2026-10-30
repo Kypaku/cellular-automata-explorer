@@ -1,6 +1,7 @@
 // Pure, non-reactive helpers backing useRuleTags: localStorage (de)serialization,
 // id generation, record normalization and rule identity/name derivation.
 import type { RuleParts, TaggedRule } from '../types/ca'
+import { totalisticCodeText } from '../utils/caMath'
 import { trySetItem } from './useStorageWarning'
 
 export const TAGS_STORAGE_KEY = 'ca-rule-tags'
@@ -62,8 +63,17 @@ export function signatureOf(parts: RuleParts): string {
   // existed stay valid.
   const shape = shapeSuffix(parts)
   return parts.mode === 'totalistic'
-    ? `${parts.stateCount}|totalistic|${parts.code}${shape}`
+    ? `${parts.stateCount}|totalistic|${totalisticPartsCode(parts)}${shape}`
     : `${parts.stateCount}|local|${parts.localRule}${shape}`
+}
+
+/**
+ * Exact decimal totalistic code: the plain `code` for codes that fit a double
+ * (so existing signatures stay the same), computed from the digit table for
+ * rules stored as `totalisticRule`.
+ */
+function totalisticPartsCode(parts: RuleParts): string {
+  return totalisticCodeText(parts.code, parts.totalisticRule, parts.stateCount)
 }
 
 /** `|neighborhood|depth` suffix, empty for the default 3-cell / 1-row shape. */
@@ -82,6 +92,6 @@ export function defaultRuleName(parts: RuleParts): string {
   const depth = parts.depth ?? 1
   const shape = neighborhood === 3 && depth === 1 ? '' : `, ${neighborhood} cells x ${depth} rows`
   return parts.mode === 'totalistic'
-    ? `${parts.stateCount} states, totalistic ${parts.code}${shape}`
+    ? `${parts.stateCount} states, totalistic ${totalisticPartsCode(parts)}${shape}`
     : `${parts.stateCount} states, local ${parts.localRule}${shape}`
 }

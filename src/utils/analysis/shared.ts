@@ -62,7 +62,7 @@ export interface RuleDescriptor {
   stateCount: number
   mode: RuleMode
   code: number
-  /** Rule digit string overriding `code`: local table, or the emission rule in descendants mode. */
+  /** Rule digit string overriding `code`: local table, totalistic digit table, or the emission rule in descendants mode. */
   localRule?: string
   /** Totalistic/local mode: cells read from the previous row (3, 5 or 7; default 3). */
   neighborhood?: number
@@ -87,16 +87,19 @@ export function buildAnalysisParts(d: RuleDescriptor): RuleParts {
   }
   const neighborhood = d.neighborhood ?? 3
   const depth = d.depth ?? 1
-  return d.mode === 'totalistic'
-    ? { stateCount: d.stateCount, mode: 'totalistic', code: d.code, localRule: '', neighborhood, depth }
-    : {
-        stateCount: d.stateCount,
-        mode: 'local',
-        code: 0,
-        localRule: d.localRule ?? codeToLocalRule(d.code, d.stateCount, neighborhood, depth),
-        neighborhood,
-        depth,
-      }
+  if (d.mode === 'totalistic') {
+    return d.localRule
+      ? { stateCount: d.stateCount, mode: 'totalistic', code: 0, localRule: '', totalisticRule: d.localRule, neighborhood, depth }
+      : { stateCount: d.stateCount, mode: 'totalistic', code: d.code, localRule: '', neighborhood, depth }
+  }
+  return {
+    stateCount: d.stateCount,
+    mode: 'local',
+    code: 0,
+    localRule: d.localRule ?? codeToLocalRule(d.code, d.stateCount, neighborhood, depth),
+    neighborhood,
+    depth,
+  }
 }
 
 /** Builds the reusable `RuleSnapshot` for one scanned candidate rule. */
@@ -121,11 +124,11 @@ export function buildAnalysisSnapshot(d: RuleDescriptor, init: AnalysisInitMode,
   const localRule =
     d.mode === 'local'
       ? d.localRule ?? codeToLocalRule(d.code, d.stateCount, neighborhood, depth)
-      : buildLocalRuleFromTotalistic(d.code, d.stateCount, neighborhood, depth)
-  return {
+      : buildLocalRuleFromTotalistic(d.code, d.stateCount, neighborhood, depth, d.localRule)
+  const snapshot: RuleSnapshot = {
     stateCount: d.stateCount,
     mode: d.mode,
-    code: d.mode === 'totalistic' ? d.code : 0,
+    code: d.mode === 'totalistic' && !d.localRule ? d.code : 0,
     localRule,
     neighborhood,
     depth,
@@ -133,4 +136,8 @@ export function buildAnalysisSnapshot(d: RuleDescriptor, init: AnalysisInitMode,
     seed: '',
     height,
   }
+  if (d.mode === 'totalistic' && d.localRule) {
+    snapshot.totalisticRule = d.localRule
+  }
+  return snapshot
 }

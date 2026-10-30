@@ -32,6 +32,7 @@ import {
   sanitizeStateString,
   stateChar,
   stateDigitAt,
+  totalisticCodeExceedsSafeInteger,
   totalisticTable,
 } from '../caMath'
 
@@ -300,6 +301,10 @@ export function genomeToParts(genome: string, ctx: RuleGenomeContext): RuleParts
   }
   const neighborhood = normalizeNeighborhood(ctx.neighborhood)
   const depth = normalizeDepth(ctx.depth)
+  if (ctx.mode === 'totalistic' && totalisticCodeExceedsSafeInteger(stateCount, neighborhood, depth)) {
+    // A numeric code would lose the genes of the smallest neighbor sums.
+    return { stateCount, mode: 'totalistic', code: 0, localRule: '', totalisticRule: genome, neighborhood, depth }
+  }
   return ctx.mode === 'totalistic'
     ? {
         stateCount,
@@ -337,18 +342,25 @@ export function genomeToSnapshot(
   }
   const neighborhood = normalizeNeighborhood(ctx.neighborhood)
   const depth = normalizeDepth(ctx.depth)
-  const code = ctx.mode === 'totalistic' ? genomeToTotalisticCode(genome, stateCount) : 0
-  return {
+  const bigTotalistic = ctx.mode === 'totalistic' && totalisticCodeExceedsSafeInteger(stateCount, neighborhood, depth)
+  const totalisticRule = bigTotalistic ? genome : undefined
+  const code = ctx.mode === 'totalistic' && !bigTotalistic ? genomeToTotalisticCode(genome, stateCount) : 0
+  const snapshot: RuleSnapshot = {
     stateCount,
     mode: ctx.mode,
     code,
-    localRule: ctx.mode === 'totalistic' ? buildLocalRuleFromTotalistic(code, stateCount, neighborhood, depth) : genome,
+    localRule:
+      ctx.mode === 'totalistic' ? buildLocalRuleFromTotalistic(code, stateCount, neighborhood, depth, totalisticRule) : genome,
     neighborhood,
     depth,
     init: normInit,
     seed: '',
     height,
   }
+  if (totalisticRule) {
+    snapshot.totalisticRule = totalisticRule
+  }
+  return snapshot
 }
 
 /** Reads the genome (one gene per rule condition) out of a saved rule snapshot. */
@@ -358,7 +370,7 @@ export function snapshotToGenome(snapshot: RuleSnapshot, ctx: RuleGenomeContext)
     return sanitizeGenome(snapshot.emissionRule || '', ctx)
   }
   if (ctx.mode === 'totalistic') {
-    const table = totalisticTable(snapshot.code || 0, states, ctx.neighborhood, ctx.depth)
+    const table = totalisticTable(snapshot.code || 0, states, ctx.neighborhood, ctx.depth, snapshot.totalisticRule)
     return table.map((digit) => stateChar(digit)).join('')
   }
   return sanitizeGenome(snapshot.localRule || '', ctx)

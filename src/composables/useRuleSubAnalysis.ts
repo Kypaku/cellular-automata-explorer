@@ -137,7 +137,7 @@ export function useRuleSubAnalysis() {
         parts = buildAnalysisParts(descriptor)
         snapshot = buildAnalysisSnapshot(descriptor, init, height)
         name = localRuleOverride
-          ? `${mode === 'descendants' ? 'desc.' : 'loc.'} rand ${index + 1}`
+          ? `${mode === 'descendants' ? 'desc.' : mode === 'totalistic' ? 'tot.' : 'loc.'} rand ${index + 1}`
           : mode === 'totalistic'
             ? `tot. ${code}`
             : mode === 'descendants'
