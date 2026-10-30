@@ -8,6 +8,12 @@
 - `release.ps1 -SkipSite`: release without touching the site repo (for when `deploy-site` publishes the site); the default behaviour is unchanged.
 - `tests/release.test.mjs`: `npm run release` with an absolute `--target` outside `../` (POSIX and Windows paths), sync into a temp folder keeps `google*.html`/`CNAME`/`.nojekyll` and prunes empty folders.
 
+### Fixed
+- Explorer: with a local rule table past 2^53 (e.g. 4 states, 7 cells, 2 previous rows) every refresh padded the rule to its full `states^(cells*depth)` length to compute a code that is never shown; the tab froze and ran out of memory.
+- Explorer: "Random" in local mode drew the full `states^(cells*depth)` table, ignoring the materialize limit (a 4.8M-digit rule for 3 states, 7 cells, 2 previous rows; out of memory for 4 states). It now draws at most 200000 digits, like the analysis scans.
+- Explorer: clicking a legend square of a local rule too large to materialize expanded the whole table (same freeze / out of memory); only the digits up to the edited one are filled now.
+- Tree search: after a height raise the re-measured rules were added to the best list again, so it showed the same rule several times and "tag best N" tagged fewer than N distinct rules.
+
 ## 0.1.1 — 2026-10-30
 
 ### Added
