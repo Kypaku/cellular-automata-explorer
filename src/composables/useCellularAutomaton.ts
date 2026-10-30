@@ -184,9 +184,15 @@ export function useCellularAutomaton() {
   }
 
   function activeCodeValue(): number {
-    return mode.value === 'totalistic'
-      ? totalisticCodes[stateCount.value]
-      : localRuleToCode(currentLocalRule(), stateCount.value, neighborhood.value, depth.value)
+    if (mode.value === 'totalistic') {
+      return totalisticCodes[stateCount.value]
+    }
+    // No code control to show (descendants, or a local code past 2^53): skip the
+    // conversion, which pads the rule to all `states^(cells*depth)` digits.
+    if (!showCodeControl.value) {
+      return 0
+    }
+    return localRuleToCode(currentLocalRule(), stateCount.value, neighborhood.value, depth.value)
   }
 
   function setActiveCode(value: number): void {
