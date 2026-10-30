@@ -34,6 +34,13 @@ headless from the same evolution core the analyses use: `npm run demo-gif` (see
 - Totalistic and local rules can read 3, 5 or 7 cells per row and up to 8 previous rows.
 - Configurable diagram width/height, initial state (single center cell or random noise with a
   given density), random rule generation, manual code/seed entry.
+- Link to a rule: the URL hash holds the rule and initial conditions, kept up to date as you
+  edit (no reload, no new history entries); **copy link** next to the rule buttons copies it.
+  Opening the link restores the same diagram, e.g. elementary rule 110:
+  [`…/pages/ca2026/#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220`](https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220).
+  Keys: `s` states, `m` mode, `r` code (or `rule` digits for huge template tables), `n`/`d`
+  neighborhood and previous rows, `e`/`c`/`f`/`energy` for descendants, `init`/`seed`, `w`/`h`,
+  `noise`; a broken or unknown-version link is ignored with a short note (`src/utils/caShareLink.ts`).
 - Particle conservation: checks from the rule table alone whether the current rule keeps the
   number of cells in a chosen state constant (like rule 184), shows a template that breaks it, and
   can turn the rule into a nearby conserving one (single previous row only).
@@ -243,6 +250,7 @@ src/
     useAnalysisRunners.ts       — shared run bookkeeping ("undo found" and the like)
     useRuleTags.ts (+ .helpers.ts), useTagInteractions.ts — tags and saved rules, localStorage
     useRuleConservation.ts      — conservation check / "make it conserve" for the current rule
+    useCaShareLink.ts           — rule link in the URL hash (apply on load/hashchange, replaceState)
     useComplexConditions.ts, useTheme.ts, useStorageWarning.ts
   constants/ca.ts                — constants (palette, tags, analysis defaults)
   constants/famousRules.ts       — data of the "Famous rules" gallery
@@ -254,6 +262,7 @@ src/
     caRuleJson.ts                — JSON (templates) view of a local rule
     famousRules.ts               — gallery entries as evolver parts / rule snapshots
     caConservation.ts            — check/build rules that conserve a state ("particle"); ConservationPanel
+    caShareLink.ts               — encode/parse the rule link (URL hash, format v=1)
     caAnalysis.ts                — barrel re-exporting analysis/*
     analysis/                    — one file per test: classify, fields, gliders, customSearch,
                                    lines, chaos, chaos2, allStates, agentSurvival, evolution
@@ -264,7 +273,8 @@ scripts/
   release.mjs                    — npm run release: build and sync dist/ into the site folder
 release.ps1                     — one-run release on Windows (checks, release, tag, push), see RELEASE.md
 tests/                          — vitest: caCore*.test.ts (automaton core), conservation.test.ts
-                                  (conservation panel glue), famousRules.test.ts, release, seo and
+                                  (conservation panel glue), famousRules.test.ts, shareLink.test.ts (rule link),
+                                  release, seo and
                                   themeCss *.test.mjs
 .github/workflows/ci.yml        — CI (see above)
 ```

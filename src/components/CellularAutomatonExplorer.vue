@@ -19,6 +19,7 @@ import { useRuleSubAnalysis } from '../composables/useRuleSubAnalysis'
 import { useRuleConservation } from '../composables/useRuleConservation'
 import { useTagInteractions } from '../composables/useTagInteractions'
 import { useAnalysisRunners } from '../composables/useAnalysisRunners'
+import { useCaShareLink } from '../composables/useCaShareLink'
 import RuleControls from './ca/RuleControls.vue'
 import InitControls from './ca/InitControls.vue'
 import LegendPanel from './ca/LegendPanel.vue'
@@ -113,8 +114,13 @@ const {
   initialize,
   captureRuleSnapshot,
   applyRuleSnapshot,
+  shareState,
+  applyShareState,
   getRenderContext,
 } = ca
+
+// Link to the current rule in the URL hash (applied on load / hashchange, kept up to date).
+const { shareUrl, linkWarning, start: startShareLink } = useCaShareLink({ shareState, applyShareState })
 
 const tagsApi = useRuleTags()
 const { tags, rules, activeTag, activeIndex, rulesForActiveTag, navStatusText, tagCounts, addTag, renameTag, deleteTag, closeBrowse, deleteRule, exportToFile } = tagsApi
@@ -224,7 +230,11 @@ const {
   undo: undoConserving,
 } = conservationApi
 
-onMounted(initialize)
+onMounted(() => {
+  initialize()
+  // A rule link in the address wins over the defaults (rules themselves are not kept in localStorage).
+  startShareLink()
+})
 
 type SideTab = 'controls' | 'tags' | 'famous'
 
@@ -302,6 +312,8 @@ const ruleControlsProps = computed(() => ({
   collisionFixed: unref(collisionFixed),
   energyEnabled: unref(energyEnabled),
   initialEnergy: unref(initialEnergy),
+  shareUrl: unref(shareUrl),
+  shareWarning: unref(linkWarning),
 }))
 
 const ruleControlsHandlers = {

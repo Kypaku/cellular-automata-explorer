@@ -1028,3 +1028,12 @@ html.dark .ca-count-chip.ca-sub-ok {
   line-height: 16px;
   color: var(--ca-text-secondary);
 }
+/* "copy link" next to the rule actions: short status ("copied") and the
+   note shown when a rule link in the address bar was ignored. */
+.ca-copy-status {
+  align-self: center;
+}
+.ca-share-warning {
+  margin-top: 6px;
+  color: var(--ca-text);
+}

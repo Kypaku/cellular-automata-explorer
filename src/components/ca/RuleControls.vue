@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { MAX_STATE_COUNT, SAFE_STATE_COUNT } from '../../utils/caMath'
 
 const props = defineProps<{
@@ -24,6 +24,10 @@ const props = defineProps<{
   collisionFixed: number
   energyEnabled: boolean
   initialEnergy: number
+  /** Full link to the current diagram (rule + initial conditions) for sharing. */
+  shareUrl: string
+  /** Why a rule link in the address bar was ignored ('' = nothing to report). */
+  shareWarning: string
 }>()
 
 const ruleMaxLength = computed(() => Math.pow(props.stateCount, props.neighborhood * Math.max(1, props.depth)))
@@ -58,6 +62,52 @@ function onCustomStateCount(event: Event): void {
   }
   emit('set-state-count', Math.max(2, Math.min(MAX_STATE_COUNT, value)))
 }
+
+// "copy link": the clipboard when the browser allows it, otherwise the link is
+// shown in a read-only field and selected so it can be copied by hand.
+const copyStatus = ref('')
+const linkFieldOpen = ref(false)
+const linkField = ref<HTMLInputElement | null>(null)
+let copyStatusTimer: ReturnType<typeof setTimeout> | null = null
+
+function showCopyStatus(text: string): void {
+  copyStatus.value = text
+  if (copyStatusTimer !== null) {
+    clearTimeout(copyStatusTimer)
+  }
+  copyStatusTimer = setTimeout(() => {
+    copyStatus.value = ''
+    copyStatusTimer = null
+  }, 2000)
+}
+
+async function selectLinkField(): Promise<void> {
+  linkFieldOpen.value = true
+  await nextTick()
+  linkField.value?.focus()
+  linkField.value?.select()
+}
+
+async function onCopyLink(): Promise<void> {
+  const url = props.shareUrl
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('clipboard unavailable')
+    }
+    await navigator.clipboard.writeText(url)
+    linkFieldOpen.value = false
+    showCopyStatus('copied')
+  } catch {
+    await selectLinkField()
+    showCopyStatus('press Ctrl+C to copy')
+  }
+}
+
+onBeforeUnmount(() => {
+  if (copyStatusTimer !== null) {
+    clearTimeout(copyStatusTimer)
+  }
+})
 
 const emit = defineEmits([
   'set-state-count',
@@ -273,6 +323,23 @@ const emit = defineEmits([
     <div class="ca-actions">
       <button type="button" @click="emit('random-rule')">random rule</button>
       <button type="button" @click="emit('regen')">reset</button>
+      <button
+        type="button"
+        title="copy a link that opens this exact rule and initial conditions"
+        @click="onCopyLink"
+      >copy link</button>
+      <span class="ca-meter ca-copy-status" role="status" aria-live="polite">{{ copyStatus }}</span>
     </div>
+    <input
+      v-if="linkFieldOpen"
+      ref="linkField"
+      class="ca-input mt-2"
+      type="text"
+      readonly
+      aria-label="link to this rule"
+      :value="shareUrl"
+      @focus="($event.target as HTMLInputElement).select()"
+    />
+    <div v-if="shareWarning" class="ca-meter ca-share-warning">{{ shareWarning }}</div>
   </div>
 </template>

@@ -25,6 +25,7 @@ import {
 } from '../utils/caMath'
 import type { CaConfig, InitMode, RuleMode, RuleSnapshot, StochasticRule } from '../types/ca'
 import { stochasticTable, type StochasticTable } from '../utils/caRuleJson'
+import type { ShareLinkState } from '../utils/caShareLink'
 import { useCaDescendantsRule } from './useCaDescendantsRule'
 import { useCaCanvasRender } from './useCaCanvasRender'
 import { useCaStatusText } from './useCaStatusText'
@@ -549,6 +550,75 @@ export function useCellularAutomaton() {
     refresh()
   }
 
+  /**
+   * Everything that defines the diagram, in the shape a share link carries
+   * (see utils/caShareLink). Reads only, so it can back a watcher.
+   */
+  const shareState = computed<ShareLinkState>(() => {
+    const states = stateCount.value
+    const isLocal = mode.value === 'local'
+    const isDescendants = mode.value === 'descendants'
+    return {
+      stateCount: states,
+      mode: mode.value,
+      neighborhood: neighborhood.value,
+      depth: depth.value,
+      code: mode.value === 'totalistic' ? totalisticCodes[states] ?? 0 : 0,
+      localRule: isLocal ? currentLocalRule() : '',
+      stochastic: isLocal ? currentStochasticOptions.value : null,
+      emissionRule: isDescendants ? currentEmissionRule() : '',
+      collisionMode: collisionMode.value,
+      collisionFixed: currentCollisionFixed(),
+      energy: isDescendants && energyEnabled.value ? initialEnergy.value : null,
+      init: init.value,
+      seed: init.value === 'custom' ? sanitizeStateString(seedInputValue.value, W.value, states) : '',
+      width: W.value,
+      height: H.value,
+      noise: noise.value,
+    }
+  })
+
+  /**
+   * Applies a validated share-link state as if it had been entered by hand:
+   * the view settings (init, seed, size, noise, energy) are set first, then the
+   * rule goes through {@link applyRuleSnapshot}, which re-renders once.
+   */
+  function applyShareState(state: ShareLinkState): void {
+    const states = normalizeStateCount(state.stateCount)
+    ensureStateEntries(states)
+    init.value = state.init
+    if (state.init === 'custom') {
+      // applyRuleSnapshot copies seedValues[states] into the seed input.
+      seedValues[states] = sanitizeStateString(state.seed, state.width, states)
+    }
+    W.value = state.width
+    H.value = state.height
+    noise.value = state.noise
+    if (state.mode === 'descendants') {
+      energyEnabled.value = state.energy !== null
+      if (state.energy !== null) {
+        setInitialEnergy(state.energy)
+      }
+    }
+    applyRuleSnapshot({
+      stateCount: states,
+      mode: state.mode,
+      code: state.mode === 'totalistic' ? state.code : totalisticCodes[states] ?? 0,
+      localRule: state.mode === 'local' ? state.localRule : '',
+      neighborhood: state.neighborhood,
+      depth: state.depth,
+      emissionRule: state.mode === 'descendants' ? state.emissionRule : emissionRules[states],
+      collisionMode: state.collisionMode,
+      collisionFixed: state.collisionFixed,
+      init: state.init,
+      seed: seedValues[states],
+      height: state.height,
+      width: state.width,
+      noise: state.noise,
+      stochastic: state.mode === 'local' && state.stochastic ? { rule: state.localRule, options: state.stochastic } : undefined,
+    })
+  }
+
   return {
     // constants re-exported for template use
     COL: palette,
@@ -624,6 +694,8 @@ export function useCellularAutomaton() {
     initialize: init3AndRefresh,
     captureRuleSnapshot,
     applyRuleSnapshot,
+    shareState,
+    applyShareState,
     getRenderContext,
   }
 }
