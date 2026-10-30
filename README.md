@@ -169,7 +169,8 @@ npm run release    # build + copy dist/ into the site folder (no commit/push; --
 ## Release
 
 The demo is served from the GitHub Pages repo `kypaku.github.io`, folder `pages/ca2026`
-(the build uses `base: '/pages/ca2026/'`). Publishing is a local, semi-manual step.
+(the build uses `base: '/pages/ca2026/'`). Publishing is a local, semi-manual step, or done
+by CI on a `v*` tag once the `SITE_DEPLOY_TOKEN` secret is set (see *CI* below).
 Step-by-step checklist for a release (version, checks, commands, manual steps): [RELEASE.md](RELEASE.md).
 
 ```bash
@@ -194,16 +195,13 @@ npm run release                       # npm run build, then sync dist/ into ../k
   release build after the checks and uploads `dist/` as the workflow artifact
   `ca2026-dist-<tag>` (kept 90 days; download it from the run page).
 
-Deployment to the site is **not** automated: the site is a different repository, so CI would
-need a token with write access to it. To automate it later:
-1. Create a fine-grained personal access token limited to `kypaku.github.io` with
-   *Contents: read and write*, and store it in this repo as the secret `SITE_DEPLOY_TOKEN`.
-2. In the `release-build` job add steps after the build: check out
-   `kypaku/kypaku.github.io` with `token: ${{ secrets.SITE_DEPLOY_TOKEN }}` into `site/`; run
-   `npm run release -- --skip-build --target site/pages/ca2026`; then in `site/` set a bot
-   `git config user.name/user.email`, `git add -A`, commit `ca2026: publish build <tag>` and
-   `git push`.
-3. Never print the token in logs; keep the job limited to `v*` tags.
+- a pushed tag `v*` also runs `deploy-site` (CD): it builds, syncs `dist/` into
+  `Kypaku/kypaku.github.io` `pages/ca2026`, commits `ca2026: publish build <tag> <date> UTC` as
+  `github-actions[bot]` and pushes to `main`, which deploys GitHub Pages. It needs the repo
+  secret `SITE_DEPLOY_TOKEN` (a fine-grained token with *Contents: read and write* on
+  `kypaku.github.io` only); without it the job prints a "Site deploy skipped" notice and the site
+  is published by hand as before. Setup steps: [RELEASE.md](RELEASE.md), *Automatic site deploy*.
+  With the secret set, release with `.\release.ps1 -SkipSite` (it then leaves the site repo alone).
 
 ## Project structure
 

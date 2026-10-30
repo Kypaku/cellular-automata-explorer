@@ -11,12 +11,20 @@
     powershell -ExecutionPolicy Bypass -File .\release.ps1 -DryRun    # только проверки и печать команд
     powershell -ExecutionPolicy Bypass -File .\release.ps1 -Version 0.2.0
 
+    powershell -ExecutionPolicy Bypass -File .\release.ps1 -SkipSite  # сайт публикует CI (deploy-site)
+
   -DryRun ничего не пишет, не тегает и не пушит: выполняет только проверки
   (git status, npm run type-check, npm test, npm run release -- --dry-run) и печатает остальные команды.
+
+  -SkipSite — когда в ca2026 задан секрет SITE_DEPLOY_TOKEN (RELEASE.md, «Automatic site deploy»):
+  репо сайта не проверяется и не трогается, вместо npm run release — только npm run build (проверка),
+  шаги 13–14 пропускаются; сайт по тегу публикует job deploy-site в CI.
+  Без -SkipSite всё как раньше. Без -SkipSite при включённом CD сайт пушат оба — push может не пройти.
 #>
 param(
   [string]$Version = '',
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$SkipSite
 )
 
 $repo = $PSScriptRoot
@@ -73,6 +81,9 @@ function Get-Dirty([string]$dir) {
 Set-Location $repo
 if ($DryRun) {
   Write-Host 'Режим DryRun: только проверки, ничего не пишется, не тегается и не пушится.' -ForegroundColor Yellow
+}
+if ($SkipSite) {
+  Write-Host 'Режим SkipSite: репо сайта не трогается, сайт по тегу опубликует CI (job deploy-site).' -ForegroundColor Yellow
 }
 
 # --- 1. Ветка и чистота ca2026 ---
@@ -131,17 +142,21 @@ if ($LASTEXITCODE -ne 0) {
 
 # --- 4. Репо сайта ---
 Step 4 "Проверяю репо сайта $site"
-if (-not (Test-Path (Join-Path $site '.git'))) { Fail "репо сайта не найдено: $site (оно должно лежать рядом с ca2026)" }
-$siteDirty = Get-Dirty $site
-if ($siteDirty.Count -gt 0) {
-  $siteDirty | ForEach-Object { Write-Host "  $_" }
-  Fail 'в репо сайта есть незакоммиченные изменения (список выше). Разберитесь с ними до выпуска.'
+if ($SkipSite) {
+  Write-Host '  пропущено (-SkipSite): сайт публикует CI'
+} else {
+  if (-not (Test-Path (Join-Path $site '.git'))) { Fail "репо сайта не найдено: $site (оно должно лежать рядом с ca2026)" }
+  $siteDirty = Get-Dirty $site
+  if ($siteDirty.Count -gt 0) {
+    $siteDirty | ForEach-Object { Write-Host "  $_" }
+    Fail 'в репо сайта есть незакоммиченные изменения (список выше). Разберитесь с ними до выпуска.'
+  }
+  $global:LASTEXITCODE = 0
+  $siteBranch = (git -C $site rev-parse --abbrev-ref HEAD)
+  $siteUpstream = (git -C $site rev-parse --abbrev-ref '@{u}')
+  if ($LASTEXITCODE -ne 0) { Fail "у ветки '$siteBranch' репо сайта нет upstream — git push не будет знать, куда пушить" }
+  Write-Host "  чистое, ветка $siteBranch -> $siteUpstream"
 }
-$global:LASTEXITCODE = 0
-$siteBranch = (git -C $site rev-parse --abbrev-ref HEAD)
-$siteUpstream = (git -C $site rev-parse --abbrev-ref '@{u}')
-if ($LASTEXITCODE -ne 0) { Fail "у ветки '$siteBranch' репо сайта нет upstream — git push не будет знать, куда пушить" }
-Write-Host "  чистое, ветка $siteBranch -> $siteUpstream"
 
 # --- 5. type-check ---
 Step 5 'Проверка типов (npm run type-check)'
@@ -152,16 +167,21 @@ Step 6 'Тесты (npm test)'
 Run-Check 'npm test' { npm.cmd test } 'тесты не прошли'
 
 # --- 7. build + sync ---
-Step 7 "Сборка и синхронизация dist/ в $siteFolder (npm run release)"
-if ($DryRun) {
-  if (Test-Path (Join-Path $repo 'dist\index.html')) {
-    Run-Check 'npm run release -- --dry-run' { npm.cmd run release -- --dry-run } 'npm run release -- --dry-run завершился с ошибкой'
-    Write-Host '  (список выше — по старой dist/; настоящий запуск сначала пересоберёт)' -ForegroundColor DarkGray
-  } else {
-    Write-Host '  dist/ ещё нет — сравнение пропущено' -ForegroundColor DarkGray
+if ($SkipSite) {
+  Step 7 'Сборка (npm run build) — только проверка, сайт соберёт и опубликует CI'
+  Run-Write 'npm run build' { npm.cmd run build } 'npm run build не удался'
+} else {
+  Step 7 "Сборка и синхронизация dist/ в $siteFolder (npm run release)"
+  if ($DryRun) {
+    if (Test-Path (Join-Path $repo 'dist\index.html')) {
+      Run-Check 'npm run release -- --dry-run' { npm.cmd run release -- --dry-run } 'npm run release -- --dry-run завершился с ошибкой'
+      Write-Host '  (список выше — по старой dist/; настоящий запуск сначала пересоберёт)' -ForegroundColor DarkGray
+    } else {
+      Write-Host '  dist/ ещё нет — сравнение пропущено' -ForegroundColor DarkGray
+    }
   }
+  Run-Write 'npm run release' { npm.cmd run release } 'npm run release (сборка или копирование в сайт) не удался'
 }
-Run-Write 'npm run release' { npm.cmd run release } 'npm run release (сборка или копирование в сайт) не удался'
 
 # --- 8. ca2026 после сборки ---
 Step 8 'Проверяю, что сборка не оставила изменений в ca2026'
@@ -178,6 +198,7 @@ if ($DryRun) {
   $after = Get-Dirty $repo
   if ($after.Count -gt 0) {
     $after | ForEach-Object { Write-Host "  $_" }
+    if ($SkipSite) { Fail 'после сборки в ca2026 появились изменения (список выше). Ничего не тегнуто и не запушено.' }
     Fail 'после сборки в ca2026 появились изменения (список выше). Сайт уже обновлён, но ничего не тегнуто и не запушено.'
   }
   Write-Host '  ca2026 чистое'
@@ -186,14 +207,18 @@ if ($DryRun) {
 # --- 9. подтверждение ---
 Step 9 'Подтверждение'
 $siteChanges = @()
-if (-not $DryRun) {
+if ((-not $DryRun) -and (-not $SkipSite)) {
   $siteChanges = Get-Dirty $site
   Write-Host "  изменения в репо сайта ($($siteChanges.Count)):"
   $siteChanges | ForEach-Object { Write-Host "    $_" }
   $outside = @($siteChanges | Where-Object { $_.Substring(3).Trim('"') -notlike "$siteFolder/*" })
   if ($outside.Count -gt 0) { Fail "в репо сайта изменено что-то вне $siteFolder — проверьте вручную, ничего не запушено." }
 }
-Write-Host "  будет: тег $tag, git push origin master, git push origin $tag, коммит и push репо сайта"
+if ($SkipSite) {
+  Write-Host "  будет: тег $tag, git push origin master, git push origin $tag; сайт опубликует CI (deploy-site)"
+} else {
+  Write-Host "  будет: тег $tag, git push origin master, git push origin $tag, коммит и push репо сайта"
+}
 if ($DryRun) {
   Write-Host "  (DryRun, не выполняется) вопрос: Выпустить ${tag}? (да/нет)" -ForegroundColor Yellow
 } else {
@@ -202,7 +227,9 @@ if ($DryRun) {
   if (@('да', 'д', 'yes', 'y') -notcontains $answer) {
     Write-Host ''
     Write-Host 'Отменено. Тег не создан, ничего не запушено.' -ForegroundColor Yellow
-    Write-Host "Папка $siteFolder в репо сайта уже обновлена сборкой. Откатить: git -C `"$site`" checkout -- $siteFolder; git -C `"$site`" clean -fd -- $siteFolder"
+    if (-not $SkipSite) {
+      Write-Host "Папка $siteFolder в репо сайта уже обновлена сборкой. Откатить: git -C `"$site`" checkout -- $siteFolder; git -C `"$site`" clean -fd -- $siteFolder"
+    }
     exit 1
   }
 }
@@ -223,7 +250,9 @@ Run-Write "git push origin $tag" { git -C $repo push origin $tag } "git push ori
 $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $siteMsg = "ca2026: publish build $tag $stamp"
 Step 13 'Коммит репо сайта'
-if ((-not $DryRun) -and $siteChanges.Count -eq 0) {
+if ($SkipSite) {
+  Write-Host '  пропущено (-SkipSite): коммит в сайт сделает CI (deploy-site)'
+} elseif ((-not $DryRun) -and $siteChanges.Count -eq 0) {
   Write-Host '  сборка не изменила сайт — коммитить нечего'
 } else {
   Run-Write "git -C `"$site`" add -A -- $siteFolder" { git -C $site add -A -- $siteFolder } 'git add в репо сайта не удался'
@@ -232,7 +261,9 @@ if ((-not $DryRun) -and $siteChanges.Count -eq 0) {
 
 # --- 14. push сайта ---
 Step 14 'Push репо сайта'
-if ((-not $DryRun) -and $siteChanges.Count -eq 0) {
+if ($SkipSite) {
+  Write-Host '  пропущено (-SkipSite): push сайта сделает CI (deploy-site); без секрета SITE_DEPLOY_TOKEN — нет, см. RELEASE.md'
+} elseif ((-not $DryRun) -and $siteChanges.Count -eq 0) {
   Write-Host '  пропущено — нечего пушить'
 } else {
   Run-Write "git -C `"$site`" push" { git -C $site push } "push репо сайта не удался. ca2026 и тег уже на GitHub; повторите: git -C `"$site`" push"
@@ -245,6 +276,10 @@ if ($DryRun) {
   Write-Host "Готово: $tag выпущен." -ForegroundColor Green
 }
 Write-Host "CI для тега:      $ciUrl"
-Write-Host "Живая страница:   $liveUrl  (GitHub Pages обновляется 1-2 минуты)"
+if ($SkipSite) {
+  Write-Host "Живая страница:   $liveUrl  (после job deploy-site и GitHub Pages, ~3-5 минут; проверьте, что deploy-site не пропущен)"
+} else {
+  Write-Host "Живая страница:   $liveUrl  (GitHub Pages обновляется 1-2 минуты)"
+}
 Write-Host 'Дальше: добавьте ## Unreleased в начало CHANGELOG.md.'
 exit 0

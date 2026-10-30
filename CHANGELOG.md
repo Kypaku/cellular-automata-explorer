@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- CD: CI job `deploy-site` publishes the build of a pushed `v*` tag into `Kypaku/kypaku.github.io` (`pages/ca2026`, branch `main`) and pushes it, so GitHub Pages deploys it. It runs only when the repo secret `SITE_DEPLOY_TOKEN` is set; without it the job prints a notice and succeeds. Setup: RELEASE.md, *Automatic site deploy*.
+- `release.ps1 -SkipSite`: release without touching the site repo (for when `deploy-site` publishes the site); the default behaviour is unchanged.
+- `tests/release.test.mjs`: `npm run release` with an absolute `--target` outside `../` (POSIX and Windows paths), sync into a temp folder keeps `google*.html`/`CNAME`/`.nojekyll` and prunes empty folders.
+
 ## 0.1.1 — 2026-10-30
 
 ### Added

@@ -41,7 +41,8 @@ the site root, so it is kept in the root of the kypaku.github.io repo and is nev
 
 ## 3. Left for the owner (manual steps)
 
-These are not done by `npm run release` or by agents (`release.ps1` does steps 1 and 3 after the confirmation):
+These are not done by `npm run release` or by agents (`release.ps1` does steps 1 and 3 after the confirmation;
+with the `SITE_DEPLOY_TOKEN` secret set, CI does step 3 — see *Automatic site deploy* below):
 
 1. Push this repo and the tag:
    ```bash
@@ -53,6 +54,37 @@ These are not done by `npm run release` or by agents (`release.ps1` does steps 1
    `pages/ca2026/index.html` locally, then commit with the command the release script printed
    (`ca2026: publish build ...`) and `git push`.
 4. Open the live page (`/pages/ca2026/`) after GitHub Pages finishes and do a quick smoke test.
+
+## Automatic site deploy (CD)
+
+The CI job `deploy-site` (`.github/workflows/ci.yml`) can do step 3 above for you: on a pushed
+`v*` tag, after the checks, it checks out `Kypaku/kypaku.github.io` (branch `main` — Pages deploys
+from it; the old `master` there is not used), runs
+`node scripts/release.mjs --target <site>/pages/ca2026` (build + sync; `google*.html`, `CNAME`,
+`.nojekyll` are kept), and if anything changed commits `ca2026: publish build <tag> <date> UTC`
+as `github-actions[bot]` and pushes to `main`. That push starts the site's Pages workflow
+(`static.yml`), so the page updates a few minutes after the tag. If nothing changed it stops.
+Without the secret the job only prints the notice "Site deploy skipped" and stays green.
+
+One-time setup by the owner (GitHub web UI):
+
+1. GitHub → avatar → **Settings** → **Developer settings** → **Personal access tokens** →
+   **Fine-grained tokens** → **Generate new token**.
+2. Name `ca2026 site deploy`; expiration as you like (e.g. 1 year — note the date, the job
+   fails with an auth error after it); **Resource owner**: `Kypaku`.
+3. **Repository access** → **Only select repositories** → `Kypaku/kypaku.github.io` (only this one).
+4. **Permissions** → **Repository permissions** → **Contents**: *Read and write*
+   (Metadata: read-only is added by itself). Nothing else. **Generate token**, copy it.
+5. Repo `Kypaku/ca2026` → **Settings** → **Secrets and variables** → **Actions** →
+   **New repository secret**: name `SITE_DEPLOY_TOKEN`, value — the token. **Add secret**.
+
+After that, release with `powershell -ExecutionPolicy Bypass -File .\release.ps1 -SkipSite`:
+it does the checks, a local `npm run build` (only as a check), the tag and both pushes, but does not
+touch `../kypaku.github.io` (steps 4, 13, 14 are skipped; the site repo is not even needed locally).
+Then in Actions → CI for the tag check that `Deploy site` ran (not the "skipped" notice) and open
+the live page. Without `-SkipSite` `release.ps1` still publishes the site itself, as before; with the
+secret set that means two publishers, and the local site push may be rejected — use `-SkipSite`.
+To turn CD off, delete the secret. A token that leaks: revoke it in the same token list.
 
 ## After the release
 
