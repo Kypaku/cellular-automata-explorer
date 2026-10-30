@@ -2,13 +2,20 @@
 
 An interactive explorer for one-dimensional cellular automata (CA), built with Vue 3 +
 TypeScript + Vite. It lets you run automata with an arbitrary number of states, define a rule
-(totalistic or local), visualize the space-time diagram, and batch-run various automated
-analyses over many rules (behavior classification, field/glider/custom-pattern/line/chaos
+(totalistic, local or "descendants"), visualize the space-time diagram, and batch-run various
+automated analyses over many rules (behavior classification, field/glider/custom-pattern/line/chaos
 detection, and more), tagging rules along the way.
 
 ### Demo
 
-[Demo](https://kypaku.github.io/pages/ca2026)
+**Live:** [kypaku.github.io/pages/ca2026](https://kypaku.github.io/pages/ca2026/) — runs in the
+browser, nothing to install.
+
+<img src="images/demo.gif" width="600" alt="Animated space-time diagram of the 3-state totalistic rule with code 1599 growing from a single cell">
+
+3-state totalistic code 1599 from a single cell, 300 cells × 200 generations. The GIF is rendered
+headless from the same evolution core the analyses use: `npm run demo-gif` (see
+[For researchers](#for-researchers)).
 
 <img src="images/screen1.jpg" width="500" alt="Space-time diagram of a 3-state totalistic cellular automata rule showing gliders on a periodic background">
 <img src="images/screen2.jpg" width="500" alt="Space-time diagram of a 3-state totalistic cellular automata rule showing gliders on a periodic background">
@@ -16,11 +23,15 @@ detection, and more), tagging rules along the way.
 ## Features
 
 ### Core automaton
-- Configurable number of cell states (2–5), with a color per state.
-- Two ways to define a rule:
+- Configurable number of cell states, with a color per state: 2–5 by default, up to 36 as an
+  experimental option.
+- Three ways to define a rule:
   - **Totalistic** — transition table keyed by the sum of neighbor states.
   - **Local** — full transition table for a specific neighbor triple (or wider window),
-    encoded as a single rule code.
+    encoded as a single rule code; it can also be edited as a JSON dictionary of templates.
+  - **Descendants** — every live cell emits children to the left, center and right; colliding
+    children are merged by sum, at random or into a fixed state.
+- Totalistic and local rules can read 3, 5 or 7 cells per row and up to 8 previous rows.
 - Configurable diagram width/height, initial state (single center cell or random noise with a
   given density), random rule generation, manual code/seed entry.
 
@@ -36,7 +47,11 @@ sample of them, or already-tagged rules) and tags the results:
 | Custom search | `customSearch` | The user draws one or more templates (specific states, an "any" wildcard, and equality variables); a rule passes when none of the templates ever occur. |
 | Absence of lines | `NoLines` | Checks for full-height vertical/diagonal (any slope) solid-pattern lines; the tag marks the **absence** of lines. |
 | Chaos | `NoChaos` | Reduces the diagram to a pattern map; chaos is judged by whether the dominant pattern fails to stand out from the distribution; the tag marks the **absence** of chaos. |
-| Sub-analysis | — | An extra pass with its own parameters (width/range/K/N%/R%/etc.) over selected rules, with the ability to apply a found rule back to the main automaton. |
+| Chaos 2 | `NoChaos2` | Counts the share of distinct M×M blocks; the tag marks rules whose share stays at or below a threshold (**absence** of chaos). |
+| All states | `AllStates` | Every state value appears in the bottom part (settled rows) of the diagram. |
+| Agent survival | `AgentSurvives` | An observer in the middle column remembers a few short sequences of its own cell and loses health on each unknown one; the tag marks rules it survives. |
+| Evolutionary / tree search | `AgentHunted` / `AgentTracked` | Searches rule space (genetic population or a tree of single mutations) for rules the agent does not survive but that keep it alive as long as possible. |
+| Sub-analysis | `LargeStructures` | An extra pass with its own parameters (width/range/K/N%/R%/etc.) over selected rules, with the ability to apply a found rule back to the main automaton. |
 | View as patterns | — | Reduces the rendered diagram to an M×M block map with a color legend of unique patterns. |
 
 All analysis panels share one run-control component (`ca/AnalysisRunControls.vue`) with three
@@ -48,7 +63,78 @@ rule sources:
 
 ### Tags
 Found or manually saved rules can be tagged and browsed/filtered in the tags panel
-(`ca/TagsPanel.vue`); data persists to `localStorage`.
+(`ca/TagsPanel.vue`); data persists to `localStorage` and can be saved to / loaded from a JSON
+file ("save tags and rules to file").
+
+## For researchers
+
+What the code actually computes, so results can be stated and reproduced exactly. Sources:
+`src/utils/caMath.ts` (rule encoding), `src/utils/analysis/evolve.ts` (one generation step),
+`src/utils/analysis/*.ts` (tests), defaults in `src/constants/ca.ts`.
+
+### Model
+- One-dimensional ring of `W` cells (periodic boundary), synchronous update, states
+  `0..k-1`; state 0 is the background ("dead") state. `k` is 2–36; rule and seed strings use one
+  character per cell, `0-9` then `a-z`.
+- A totalistic or local rule reads `n ∈ {3, 5, 7}` cells centred on the cell in each of the last
+  `d ∈ 1..8` rows (`n·d` inputs). With `d > 1` the rows "above" the first one are zeros for a
+  single-cell start and random rows for a random start.
+- **Totalistic:** the new state is `f(S)`, where `S` is the sum of all `n·d` inputs. The table has
+  `n·d·(k-1)+1` entries and the code is `Σ f(S)·k^S`, so the entry for `S = 0` is the least
+  significant digit, as in Wolfram's totalistic codes. For `k = 3, n = 3, d = 1` there are
+  `3^7 = 2187` codes.
+- **Local:** a table of `k^(n·d)` digits. Entry `v` is the output for the inputs that spell `v` in
+  base `k`, read from the oldest row to the newest and left to right; the code is `Σ f(v)·k^v`.
+  For `k = 2, n = 3` this is the elementary CA numbering: Rule 30 = `01111000`, Rule 110 =
+  `01110110` (checked in `tests/caCore.test.ts`). Tables longer than 200 000 digits are not built
+  in full; missing entries read as 0. The JSON view of a local rule maps templates to outputs:
+  `#` matches any state, `/` separates rows, a list of states picks one at random each time.
+- **Descendants:** the rule is `3·(k-1)` digits, a (left, centre, right) child for each live state
+  `1..k-1`. Cell `x` of the next row gets the right child of cell `x-1`, the centre child of cell
+  `x` and the left child of cell `x+1` (state 0 emits nothing). No live child gives 0, one passes
+  through, two or more collide and are merged by the collision mode: `sum` → sum mod `k`,
+  `random` → a random state, `fixed` → a chosen constant. An optional "energy" view splits each
+  parent's energy among its children; the row total stays constant unless a live parent emits
+  no children.
+- Rule spaces whose numeric codes exceed 2^53 (large local tables, descendants with 8+ states)
+  are sampled as random digit strings instead of codes.
+
+### Behaviour classes
+`classify.ts` loosely follows Wolfram's four classes. It evolves `W × H` cells (defaults
+`W = 201`, `H = 160`, random start) and stops at the first exact repeat of the last `d` rows:
+period 1 → `Fixed`, longer → `Periodic`; `d` empty or uniform rows in a row → `Dead`. Without a
+repeat it looks at the last `H/3` rows: constant live-cell count → `Stable`; mean share of cells
+changed per step ≥ 0.12 → `Chaotic`; mean fill ≤ 0.14 with activity → `Complex`; otherwise
+`Undefined`. These are heuristics with tunable thresholds, not proofs: at the defaults, for
+example, Rule 110 from a random row is tagged `Chaotic`. The other tests and their parameters are
+documented at the top of each file in `src/utils/analysis/`.
+
+### Reproducing results
+- Batch analyses are deterministic: random starting rows and random collisions use a seeded PRNG
+  (mulberry32) whose seed comes from the rule itself (the totalistic code, or an FNV-1a hash of
+  the local/emission string). The same rule with the same parameters gives the same verdict.
+  The interactive diagram's "random" start and its noise option use `Math.random`, so they differ
+  on every redraw; the analyses ignore the noise option.
+- The core in `src/utils` has no Vue or DOM dependency and runs in Node via `vite-node`
+  (installed with Vitest):
+
+  ```ts
+  // classify.ts — run with: npx vite-node classify.ts (from the repo root)
+  import { classifyRule } from './src/utils/analysis/classify'
+  import { codeToLocalRule } from './src/utils/caMath'
+  import type { RuleParts } from './src/types/ca'
+
+  const rule110: RuleParts = { stateCount: 2, mode: 'local', code: 0, localRule: codeToLocalRule(110, 2) }
+  console.log(classifyRule(rule110, { width: 201, height: 160, init: 'random' }))
+  ```
+
+- `npm run demo-gif -- [options]` renders any totalistic or local rule into an animated GIF the
+  same way, e.g. `npm run demo-gif -- --mode local --states 2 --code 110 --init random --out rule110.gif`
+  (all options are listed at the top of `scripts/demo-gif.ts`).
+- When reporting a rule, give the mode, `k`, `n`, `d`, the code or digit string (and the collision
+  mode for descendants), the start (single / random) and `W × H`.
+- To cite the software, use [CITATION.cff](CITATION.cff) (GitHub shows it as "Cite this
+  repository").
 
 
 ## Stack
@@ -67,6 +153,7 @@ npm run build      # type-check (vue-tsc -b) + production build
 npm run preview    # preview the production build
 npm run type-check # type-check only (vue-tsc --noEmit)
 npm test           # unit tests for the automaton core (vitest)
+npm run demo-gif   # render images/demo.gif headless (options: see scripts/demo-gif.ts)
 npm run release -- --dry-run   # show what would be published to ../kypaku.github.io/pages/ca2026
 npm run release    # build + copy dist/ into the site folder (no commit/push; --target <dir> to override)
 ```
@@ -148,6 +235,14 @@ src/
 - Shared types live in `src/types/ca.ts` (rule/init modes, analysis configs and results, rule
   snapshot, etc.).
 - Run `npm run type-check` before committing.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Citing
+
+If you use CA2026 in research, please cite it — see [CITATION.cff](CITATION.cff).
 
 ## License
 
