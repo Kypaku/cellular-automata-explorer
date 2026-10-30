@@ -547,3 +547,28 @@ export interface TaggedRule {
   snapshot: RuleSnapshot
   createdAt: number
 }
+
+/** Wolfram's behaviour class: 1 uniform, 2 stable/periodic, 3 chaotic, 4 complex (localized structures). */
+export type WolframClass = 1 | 2 | 3 | 4
+
+/**
+ * One entry of the "Famous rules" gallery. The rule is given in the explorer's
+ * own encoding: `local` with 2 states and 3 cells is an elementary CA whose
+ * `code` is its Wolfram number; `totalistic` uses Wolfram's totalistic code
+ * (digit at position `s` of `code` in base `stateCount` = new state for sum `s`).
+ */
+export interface FamousRule {
+  /** Stable key, e.g. `eca-110` or `k3-totalistic-1599`. */
+  id: string
+  /** Display name, e.g. "Rule 110". */
+  name: string
+  stateCount: number
+  mode: Extract<RuleMode, 'local' | 'totalistic'>
+  /** Wolfram number (local) or totalistic code. */
+  code: number
+  wolframClass: WolframClass
+  /** One line on what makes the rule interesting. */
+  note: string
+  /** Start row of the gallery preview: a single centre cell or a random row (seeded per rule). */
+  previewInit: AnalysisInitMode
+}

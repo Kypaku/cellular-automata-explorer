@@ -38,6 +38,9 @@ import AgentEvolutionPanel from './ca/AgentEvolutionPanel.vue'
 import AgentTreeSearchPanel from './ca/AgentTreeSearchPanel.vue'
 import SubAnalysisPanel from './ca/SubAnalysisPanel.vue'
 import ConservationPanel from './ca/ConservationPanel.vue'
+import FamousRulesPanel from './ca/FamousRulesPanel.vue'
+import { famousRuleSnapshot } from '../utils/famousRules'
+import type { FamousRule } from '../types/ca'
 
 const ca = useCellularAutomaton()
 const {
@@ -223,8 +226,7 @@ const {
 
 onMounted(initialize)
 
-type SideTab = 'controls' | 'tags'
-const activeSideTab = ref<SideTab>('controls')
+type SideTab = 'controls' | 'tags' | 'famous'
 
 /* Where the rule + initial-conditions blocks live: 'side' = in the tabbed side
    column (default), 'main' = the original full-width spot above the diagram. */
@@ -241,11 +243,36 @@ function readPlacement(): ControlsPlacement {
 
 const controlsPlacement = ref<ControlsPlacement>(readPlacement())
 const controlsInSide = computed(() => controlsPlacement.value === 'side')
+const activeSideTab = ref<SideTab>(controlsInSide.value ? 'controls' : 'tags')
+
+/* The gallery (and its preview rendering) is mounted the first time its tab is
+   opened, so it costs nothing at start-up; afterwards it is only hidden. */
+const famousOpened = ref(false)
+function openSideTab(tab: SideTab): void {
+  activeSideTab.value = tab
+  if (tab === 'famous') {
+    famousOpened.value = true
+  }
+}
+
+/** Makes a gallery rule the current one, the same way a tagged rule is opened. */
+function onApplyFamousRule(rule: FamousRule): void {
+  applyRuleSnapshot(famousRuleSnapshot(rule, captureRuleSnapshot()))
+  const canvas = canvasRef.value
+  if (canvas) {
+    const box = canvas.getBoundingClientRect()
+    if (box.bottom < 0 || box.top > window.innerHeight) {
+      canvas.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+}
 
 function toggleControlsPlacement() {
   const next: ControlsPlacement = controlsPlacement.value === 'side' ? 'main' : 'side'
   controlsPlacement.value = next
-  activeSideTab.value = next === 'side' ? 'controls' : 'tags'
+  if (next === 'side' || activeSideTab.value === 'controls') {
+    activeSideTab.value = next === 'side' ? 'controls' : 'tags'
+  }
   try {
     localStorage.setItem(CONTROLS_PLACEMENT_KEY, next)
   } catch {
@@ -494,18 +521,25 @@ const {
           class="ca-tab"
           :class="{ 'ca-tab--active': activeSideTab === 'controls' }"
           :aria-selected="activeSideTab === 'controls'"
-          @click="activeSideTab = 'controls'"
+          @click="openSideTab('controls')"
         >Rule &amp; initial conditions</button>
-        <button
-          type="button"
-          role="tab"
-          class="ca-tab"
-          :class="{ 'ca-tab--active': activeSideTab === 'tags' }"
-          :aria-selected="activeSideTab === 'tags'"
-          @click="activeSideTab = 'tags'"
-        >Tags &amp; analysis</button>
       </template>
-      <span v-else class="ca-tab ca-tab--active ca-tab--static">Tags &amp; analysis</span>
+      <button
+        type="button"
+        role="tab"
+        class="ca-tab"
+        :class="{ 'ca-tab--active': activeSideTab === 'tags' }"
+        :aria-selected="activeSideTab === 'tags'"
+        @click="openSideTab('tags')"
+      >Tags &amp; analysis</button>
+      <button
+        type="button"
+        role="tab"
+        class="ca-tab"
+        :class="{ 'ca-tab--active': activeSideTab === 'famous' }"
+        :aria-selected="activeSideTab === 'famous'"
+        @click="openSideTab('famous')"
+      >Famous rules</button>
       <button
         type="button"
         class="ca-tab ca-layout-toggle"
@@ -521,7 +555,20 @@ const {
       <InitControls v-bind="initControlsProps" v-on="initControlsHandlers" />
     </div>
 
-    <div v-show="!controlsInSide || activeSideTab === 'tags'" class="ca-tab-panel" role="tabpanel">
+    <div v-if="famousOpened" v-show="activeSideTab === 'famous'" class="ca-tab-panel" role="tabpanel">
+      <div class="ca-row">
+        <FamousRulesPanel
+          :mode="mode"
+          :state-count="stateCount"
+          :neighborhood="neighborhood"
+          :depth="depth"
+          :code-value="codeValue"
+          @apply="onApplyFamousRule"
+        />
+      </div>
+    </div>
+
+    <div v-show="activeSideTab === 'tags'" class="ca-tab-panel" role="tabpanel">
     <div class="ca-row">
       <TagsPanel
         :tags="tags"

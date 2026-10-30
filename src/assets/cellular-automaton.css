@@ -520,6 +520,70 @@ html.dark .ca-wrap {
   color: var(--ca-text-muted);
 }
 
+/* "Famous rules" gallery: a grid of clickable cards with a tiny preview each. */
+.ca-famous-filter {
+  margin: 10px 0 12px;
+}
+.ca-famous-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
+}
+.ca-wrap .ca-famous-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 12px;
+  background: var(--ca-chip-bg);
+  color: var(--ca-chip-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+}
+.ca-wrap .ca-famous-card:hover {
+  border-color: var(--ca-text-secondary);
+}
+.ca-wrap .ca-famous-card--active {
+  background: var(--ca-chip-active);
+  border-color: var(--ca-text-secondary);
+  box-shadow: 0 0 0 2px var(--ca-border);
+}
+.ca-famous-preview {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 6px;
+  image-rendering: pixelated;
+  background: var(--ca-panel);
+}
+.ca-famous-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.ca-famous-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+.ca-famous-class {
+  font: 500 10px/1.2 ui-monospace, monospace;
+  color: var(--ca-text-muted);
+}
+.ca-famous-note {
+  color: var(--ca-text-secondary);
+}
+.ca-famous-meta {
+  font-size: 11px;
+  color: var(--ca-text-muted);
+}
+
 .ca-tags {
   display: flex;
   flex-direction: column;

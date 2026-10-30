@@ -37,6 +37,9 @@ headless from the same evolution core the analyses use: `npm run demo-gif` (see
 - Particle conservation: checks from the rule table alone whether the current rule keeps the
   number of cells in a chosen state constant (like rule 184), shows a template that breaks it, and
   can turn the rule into a nearby conserving one (single previous row only).
+- **Famous rules** tab: a gallery of well-known rules (elementary 30, 90, 110, 184, 150, 54, 73,
+  45, 22, 126, 18 and more, plus 3-colour totalistic codes) with a one-line note, Wolfram's
+  class and a preview; a click makes the rule current.
 
 ### Automated rule analysis
 Each analysis type is an independent panel that scans a range of rule codes (or a random
@@ -231,6 +234,7 @@ src/
       AnalysisRunControls.vue, TagTargetSelector.vue, TagFoundActions.vue — shared by the analysis panels
       TagsPanel.vue                                           — tags and saved rules
       ConservationPanel.vue                                   — particle conservation of the current rule
+      FamousRulesPanel.vue                                    — "Famous rules" gallery tab
   composables/                  — reactive logic
     useCellularAutomaton.ts     — automaton state; uses useCaCanvasRender, useCaStatusText,
                                   useCaSizeControls, useCaDescendantsRule
@@ -241,12 +245,14 @@ src/
     useRuleConservation.ts      — conservation check / "make it conserve" for the current rule
     useComplexConditions.ts, useTheme.ts, useStorageWarning.ts
   constants/ca.ts                — constants (palette, tags, analysis defaults)
+  constants/famousRules.ts       — data of the "Famous rules" gallery
   types/ca.ts                    — shared TypeScript types
   utils/                        — pure code, no Vue or DOM dependency (runs in Node)
     caMath.ts                    — rule codes and tables, base-k strings
     caRender.ts, caRenderEnergy.ts — evolution and canvas drawing (classic and descendants "energy")
     caLargeRender.ts             — streaming PNG export of large diagrams (RenderPanel)
     caRuleJson.ts                — JSON (templates) view of a local rule
+    famousRules.ts               — gallery entries as evolver parts / rule snapshots
     caConservation.ts            — check/build rules that conserve a state ("particle"); ConservationPanel
     caAnalysis.ts                — barrel re-exporting analysis/*
     analysis/                    — one file per test: classify, fields, gliders, customSearch,
@@ -258,7 +264,7 @@ scripts/
   release.mjs                    — npm run release: build and sync dist/ into the site folder
 release.ps1                     — one-run release on Windows (checks, release, tag, push), see RELEASE.md
 tests/                          — vitest: caCore*.test.ts (automaton core), conservation.test.ts
-                                  (conservation panel glue), release, seo and
+                                  (conservation panel glue), famousRules.test.ts, release, seo and
                                   themeCss *.test.mjs
 .github/workflows/ci.yml        — CI (see above)
 ```
