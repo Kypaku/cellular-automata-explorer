@@ -328,7 +328,3 @@ describe('tolerant text handling', () => {
     expect(parsed.rule).toBe('00000010')
   })
 })
-
-describe('suspected bugs (expectations for fixed behavior)', () => {
-
-})
