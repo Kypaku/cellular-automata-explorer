@@ -67,6 +67,13 @@ export const SHARE_LINK_LIMITS = {
   maxWidth: 5000,
   minHeight: 40,
   maxHeight: 5000,
+  /**
+   * Cells in the whole diagram (w x h). Each cell is 3x3 canvas pixels and is
+   * drawn with its own fillRect, so 5000 x 5000 would mean a 15000 x 15000 px
+   * (900 MB) canvas and 25M draw calls on opening a link; 2M cells is about
+   * 4x the largest slider diagram (801 x 640).
+   */
+  maxCells: 2000000,
   maxInitialEnergy: 1000000,
 }
 
@@ -279,7 +286,8 @@ function parseStochastic(raw: string, states: number, localDigits: number): Reco
       fail('"st" must be index:states pairs, e.g. 6:10,7:12')
     }
     const index = Number(match[1])
-    if (index >= localDigits) {
+    // Past 2^53 the index is rounded (and String() would write it as 1e+26).
+    if (!Number.isSafeInteger(index) || index >= localDigits) {
       fail(`"st" index ${index} is outside the rule table`)
     }
     const choices = parseStateString(match[2], states, states, 'st')
@@ -359,9 +367,13 @@ function parseParams(params: Map<string, string>): ShareLinkState {
       } else if (!huge) {
         code = parseCode(raw, config.totalisticMax, 'r')
       } else if (/^\d+$/.test(raw)) {
-        // An exact decimal code past 2^53: read it digit for digit.
-        if (BigInt(raw) > BigInt(totalisticMaxString(stateCount, neighborhood, depth))) {
-          fail(`"r" is larger than the largest code (${totalisticMaxString(stateCount, neighborhood, depth)})`)
+        // An exact decimal code past 2^53: read it digit for digit. Longer than
+        // the largest code means larger; checked first, as BigInt() of a
+        // megabyte of digits takes about a second.
+        const maxText = totalisticMaxString(stateCount, neighborhood, depth)
+        const digits = raw.replace(/^0+(?=\d)/, '')
+        if (digits.length > maxText.length || BigInt(digits) > BigInt(maxText)) {
+          fail(`"r" is larger than the largest code (${maxText})`)
         }
         totalisticRule = totalisticCodeStringToRule(raw, stateCount, neighborhood, depth) as string
       } else {
@@ -372,8 +384,7 @@ function parseParams(params: Map<string, string>): ShareLinkState {
       const ruleText = params.get('rule')
       const raw = params.get('r')
       if (ruleText !== undefined && ruleText !== '') {
-        const maxLen = canMaterializeLocal(config) ? config.localDigits : Number.MAX_SAFE_INTEGER
-        const clean = parseStateString(ruleText, stateCount, maxLen, 'rule')
+        const clean = parseStateString(ruleText, stateCount, config.localDigits, 'rule')
         localRule = canMaterializeLocal(config) ? padRight(clean, config.localDigits) : clean
       } else if (raw !== undefined && raw !== '') {
         if (localCodeExceedsSafeInteger(stateCount, neighborhood, depth)) {
@@ -393,6 +404,9 @@ function parseParams(params: Map<string, string>): ShareLinkState {
   const init = parseChoice(params, 'init', INIT_MODES, SHARE_LINK_DEFAULTS.init)
   const width = parseIntIn(params, 'w', SHARE_LINK_LIMITS.minWidth, SHARE_LINK_LIMITS.maxWidth, SHARE_LINK_DEFAULTS.width)
   const height = parseIntIn(params, 'h', SHARE_LINK_LIMITS.minHeight, SHARE_LINK_LIMITS.maxHeight, SHARE_LINK_DEFAULTS.height)
+  if (width * height > SHARE_LINK_LIMITS.maxCells) {
+    fail(`the diagram is too large (${width} x ${height} cells; at most ${SHARE_LINK_LIMITS.maxCells} in a link)`)
+  }
   let seed = ''
   if (init === 'custom') {
     const rawSeed = params.get('seed')

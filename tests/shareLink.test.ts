@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   SHARE_LINK_DEFAULTS,
+  SHARE_LINK_LIMITS,
   encodeShareLink,
   parseShareLink,
   type ShareLinkState,
@@ -239,5 +240,51 @@ describe('share link (caShareLink)', () => {
 
   it('normalizes upper-case state digits', () => {
     expect(parsed('#v=1&s=12&m=descendants&e=AB').emissionRule.slice(0, 2)).toBe('ab')
+  })
+})
+
+describe('share link: links from strangers', () => {
+  it('rejects a diagram too large to draw (w x h past SHARE_LINK_LIMITS.maxCells)', () => {
+    const result = parseShareLink('#v=1&s=2&m=local&r=110&w=5000&h=5000')
+    expect(result.kind).toBe('invalid')
+    expect(result.kind === 'invalid' && result.error).toMatch(/too large/)
+    // Each side alone may still go past the sliders.
+    expect(parseShareLink('#v=1&s=2&m=local&r=110&w=5000&h=400').kind).toBe('ok')
+    expect(parseShareLink('#v=1&s=2&m=local&r=110&w=400&h=5000').kind).toBe('ok')
+    expect(parseShareLink(`#v=1&s=2&m=local&r=110&w=2000&h=${SHARE_LINK_LIMITS.maxCells / 2000}`).kind).toBe('ok')
+  })
+
+  it('rejects a random-template index past 2^53 instead of writing an unreadable link', () => {
+    // 36 states, 7 cells x 8 rows: the table has 36^56 templates, so the index
+    // is "inside" it, but as a double it is rounded and encodes as 1e+26.
+    const hash = '#v=1&s=36&m=local&n=7&d=8&rule=1&st=99999999999999999999999999:12'
+    expect(parseShareLink(hash).kind).toBe('invalid')
+    const ok = parseShareLink('#v=1&s=36&m=local&n=7&d=8&rule=1&st=9007199254740991:12')
+    expect(ok.kind).toBe('ok')
+    if (ok.kind === 'ok') {
+      expect(parseShareLink(encodeShareLink(ok.state)).kind).toBe('ok')
+    }
+  })
+
+  it('rejects a local rule longer than its table, even when the table is too large to pad', () => {
+    // 2 states, 7 cells x 3 rows: 2^21 templates, past the materialize limit.
+    const config = getConfig(2, 7, 3)
+    const rule = '1'.repeat(config.localDigits + 1)
+    expect(parseShareLink(`#v=1&s=2&m=local&n=7&d=3&rule=${rule}`).kind).toBe('invalid')
+    expect(parseShareLink(`#v=1&s=2&m=local&n=7&d=3&rule=${rule.slice(1)}`).kind).toBe('ok')
+  })
+
+  it('rejects an over-long decimal code past 2^53 without parsing it as a BigInt', () => {
+    const huge = `#v=1&s=2&m=totalistic&n=7&d=8&r=${'9'.repeat(2000000)}`
+    const started = Date.now()
+    const result = parseShareLink(huge)
+    expect(result.kind).toBe('invalid')
+    expect(Date.now() - started).toBeLessThan(200)
+    // Leading zeros do not count towards the length.
+    const padded = parseShareLink(`#v=1&s=2&m=totalistic&n=7&d=8&r=${'0'.repeat(100)}5`)
+    expect(padded.kind).toBe('ok')
+    if (padded.kind === 'ok') {
+      expect(padded.state.totalisticRule.slice(0, 3)).toBe('101')
+    }
   })
 })
