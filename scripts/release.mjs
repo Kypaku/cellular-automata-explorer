@@ -41,7 +41,7 @@ const distDir = path.join(repoRoot, 'dist')
 const DEFAULT_TARGET = path.resolve(repoRoot, '../kypaku.github.io/pages/ca2026')
 const KEEP_PATTERNS = [/^google[0-9a-f]+\.html$/i, /^CNAME$/, /^\.nojekyll$/]
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const opts = { target: DEFAULT_TARGET, dryRun: false, skipBuild: false, keep: [], help: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -122,6 +122,16 @@ function builtBase(indexHtml) {
   return m ? m[1] : null
 }
 
+/**
+ * True if the target folder ends with the build base ("/pages/ca2026/"): POSIX
+ * and Windows paths, absolute or relative, with or without a trailing slash.
+ * CI publishes into an absolute checkout path (e.g. /home/runner/work/.../site/pages/ca2026).
+ */
+export function baseMatchesTarget(base, targetDir) {
+  const normTarget = targetDir.replace(/\\/g, '/').replace(/\/+$/, '') + '/'
+  return normTarget.endsWith(base)
+}
+
 function checkBase(targetDir) {
   const indexFile = path.join(distDir, 'index.html')
   if (!fs.existsSync(indexFile)) fail(`no ${path.relative(repoRoot, indexFile)} — run without --skip-build/--dry-run first`)
@@ -130,8 +140,7 @@ function checkBase(targetDir) {
     console.warn('release: warning: could not find assets/index-*.js in dist/index.html')
     return
   }
-  const normTarget = targetDir.replace(/\\/g, '/').replace(/\/+$/, '') + '/'
-  if (!normTarget.endsWith(base)) {
+  if (!baseMatchesTarget(base, targetDir)) {
     console.warn(`release: warning: build base is "${base}" but target is ${targetDir} — asset URLs may break`)
   } else {
     console.log(`base ${base} matches target folder`)
@@ -182,7 +191,7 @@ function runBuild() {
   if (res.status !== 0) fail(`build failed (exit ${res.status})`)
 }
 
-function applyPlan(plan, sourceDir, targetDir) {
+export function applyPlan(plan, sourceDir, targetDir) {
   fs.mkdirSync(targetDir, { recursive: true })
   for (const rel of plan.remove) fs.rmSync(path.join(targetDir, rel), { force: true })
   for (const rel of [...plan.add, ...plan.update]) {
