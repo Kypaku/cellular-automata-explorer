@@ -403,6 +403,12 @@ export function useAgentTreeSearch() {
 
     /** Keeps the best results of the whole run, best first. */
     function remember(node: TreeNode): void {
+      // A re-measured rule replaces its record from the lower height.
+      const previous = best.findIndex((entry) => entry.genome === node.genome)
+      if (previous >= 0) {
+        best.splice(previous, 1)
+        rowsDirty = true
+      }
       if (best.length >= AGENT_TREE_TOP_ROWS && node.fitness <= best[best.length - 1].fitness) {
         return
       }
