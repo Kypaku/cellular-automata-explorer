@@ -947,3 +947,20 @@ html.dark .ca-count-chip.ca-sub-ok {
   border-radius: 8px;
   image-rendering: pixelated;
 }
+
+/* Conservation panel: the template that breaks the balance, centre cell outlined */
+.ca-conservation-conflict {
+  gap: 6px;
+  align-items: flex-start;
+}
+.ca-conservation-conflict .ca-cell {
+  min-width: 18px;
+}
+.ca-conservation-conflict .ca-sq.ca-conservation-centre {
+  box-shadow: 0 0 0 2px var(--ca-text-secondary);
+}
+.ca-conservation-arrow {
+  font-size: 15px;
+  line-height: 16px;
+  color: var(--ca-text-secondary);
+}

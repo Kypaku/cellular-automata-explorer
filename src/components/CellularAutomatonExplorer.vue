@@ -16,6 +16,7 @@ import { useAgentEvolution } from '../composables/useAgentEvolution'
 import { useAgentTreeSearch } from '../composables/useAgentTreeSearch'
 import type { TreeLogEntry } from '../composables/useAgentTreeSearch'
 import { useRuleSubAnalysis } from '../composables/useRuleSubAnalysis'
+import { useRuleConservation } from '../composables/useRuleConservation'
 import { useTagInteractions } from '../composables/useTagInteractions'
 import { useAnalysisRunners } from '../composables/useAnalysisRunners'
 import RuleControls from './ca/RuleControls.vue'
@@ -36,6 +37,7 @@ import AgentAnalysisPanel from './ca/AgentAnalysisPanel.vue'
 import AgentEvolutionPanel from './ca/AgentEvolutionPanel.vue'
 import AgentTreeSearchPanel from './ca/AgentTreeSearchPanel.vue'
 import SubAnalysisPanel from './ca/SubAnalysisPanel.vue'
+import ConservationPanel from './ca/ConservationPanel.vue'
 
 const ca = useCellularAutomaton()
 const {
@@ -195,6 +197,29 @@ function onOpenTreeLogEntry(entry: TreeLogEntry): void {
 
 const subApi = useRuleSubAnalysis()
 const { running: subRunning, done: subDone, total: subTotal, progress: subProgress, currentName: subCurrentName, found: subFound, results: subResults, stop: stopSubAnalysis } = subApi
+
+const conservationApi = useRuleConservation({
+  mode,
+  stateCount,
+  neighborhood,
+  depth,
+  codeValue,
+  ruleInputValue,
+  applyRule: (rule) => applyRuleJson(rule),
+  captureRuleSnapshot,
+  applyRuleSnapshot,
+})
+const {
+  particle: conservationParticle,
+  supported: conservationSupported,
+  unsupportedText: conservationUnsupportedText,
+  view: conservationView,
+  canUndo: conservationCanUndo,
+  lastChange: conservationLastChange,
+  setParticle: setConservationParticle,
+  makeConserving,
+  undo: undoConserving,
+} = conservationApi
 
 onMounted(initialize)
 
@@ -521,6 +546,23 @@ const {
         @import-file="onImportFile"
         @test-rule="onTestRuleTags"
         @apply-test-tag="onApplyTestTag"
+      />
+    </div>
+
+    <div class="ca-row">
+      <ConservationPanel
+        :state-count="stateCount"
+        :colors="COL"
+        :particle="conservationParticle"
+        :supported="conservationSupported"
+        :unsupported-text="conservationUnsupportedText"
+        :view="conservationView"
+        :can-undo="conservationCanUndo"
+        :last-change="conservationLastChange"
+        :has-random-templates="stochasticOptions !== null"
+        @set-particle="setConservationParticle"
+        @make-conserving="makeConserving"
+        @undo="undoConserving"
       />
     </div>
 
