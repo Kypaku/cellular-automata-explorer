@@ -8,9 +8,11 @@
 //   s      number of states (2..MAX_STATE_COUNT)
 //   m      rule mode: totalistic | local | descendants
 //   n, d   totalistic/local: cells read per row (3, 5, 7) and previous rows (1..MAX_DEPTH)
-//   r      totalistic code, or local rule code while it fits in a JS number exactly
-//   rule   local rule as its digit string (used instead of `r` for huge rule spaces,
-//          see localCodeExceedsSafeInteger); trailing 0s are dropped
+//   r      totalistic or local rule code while it fits in a JS number exactly
+//   rule   the rule as its digit string, used instead of `r` for huge rule spaces
+//          (local: localCodeExceedsSafeInteger, totalistic: totalisticCodeExceedsSafeInteger,
+//          where the digit at index `sum` is the output for that neighbor sum);
+//          trailing 0s are dropped
 //   st     local: templates drawn at random, "index:states" pairs, e.g. st=6:10,7:12
 //   e      descendants: emission rule string
 //   c, f   descendants: collision mode (sum | random | fixed) and the fixed state
@@ -34,6 +36,12 @@ import {
   localRuleToCode,
   padRight,
   stateDigitFromCharCode,
+  normalizeTotalisticRule,
+  totalisticCodeExceedsSafeInteger,
+  totalisticCodeStringToRule,
+  totalisticCodeToRule,
+  totalisticMaxString,
+  totalisticRuleToCodeString,
   DEFAULT_COLLISION_FIXED,
   DEFAULT_COLLISION_MODE,
 } from './caMath'
@@ -70,8 +78,13 @@ export interface ShareLinkState {
   neighborhood: number
   /** Totalistic/local: previous rows the rule reads. */
   depth: number
-  /** Totalistic: the rule code (0 in other modes). */
+  /** Totalistic: the rule code (0 in other modes, and 0 when `totalisticRule` holds the rule). */
   code: number
+  /**
+   * Totalistic, only when codes exceed 2^53 (totalisticCodeExceedsSafeInteger):
+   * the rule as its digit table, padded to full length; '' otherwise.
+   */
+  totalisticRule: string
   /** Local: the rule digit string, padded to full length when it can be materialized ('' in other modes). */
   localRule: string
   /** Local: neighborhood index → the states its output is drawn from at random (null = deterministic). */
@@ -130,7 +143,14 @@ export function encodeShareLink(state: ShareLinkState): string {
     }
   } else {
     if (state.mode === 'totalistic') {
-      parts.push(['r', codeToString(state.code)])
+      if (totalisticCodeExceedsSafeInteger(state.stateCount, state.neighborhood, state.depth)) {
+        const table = state.totalisticRule
+          ? normalizeTotalisticRule(state.totalisticRule, state.stateCount, state.neighborhood, state.depth)
+          : totalisticCodeToRule(state.code, state.stateCount, state.neighborhood, state.depth)
+        parts.push(['rule', trimTrailingZeros(table)])
+      } else {
+        parts.push(['r', codeToString(state.code)])
+      }
     } else if (localCodeExceedsSafeInteger(state.stateCount, state.neighborhood, state.depth)) {
       parts.push(['rule', trimTrailingZeros(state.localRule)])
     } else {
@@ -299,6 +319,7 @@ function parseParams(params: Map<string, string>): ShareLinkState {
   let neighborhood: number = SHARE_LINK_DEFAULTS.neighborhood
   let depth: number = SHARE_LINK_DEFAULTS.depth
   let code = 0
+  let totalisticRule = ''
   let localRule = ''
   let stochastic: Record<string, string> | null = null
   let emissionRule = ''
@@ -323,11 +344,30 @@ function parseParams(params: Map<string, string>): ShareLinkState {
     depth = parseIntIn(params, 'd', 1, MAX_DEPTH, SHARE_LINK_DEFAULTS.depth)
     const config = getConfig(stateCount, neighborhood, depth)
     if (mode === 'totalistic') {
+      const ruleText = params.get('rule')
       const raw = params.get('r')
-      if (raw === undefined || raw === '') {
-        fail('"r" (the rule code) is missing')
+      const huge = totalisticCodeExceedsSafeInteger(stateCount, neighborhood, depth)
+      if (ruleText !== undefined && ruleText !== '') {
+        const table = padRight(parseStateString(ruleText, stateCount, config.totalisticDigits, 'rule'), config.totalisticDigits)
+        if (huge) {
+          totalisticRule = table
+        } else {
+          code = Number(totalisticRuleToCodeString(table, stateCount, neighborhood, depth))
+        }
+      } else if (raw === undefined || raw === '') {
+        fail('"r" or "rule" (the totalistic rule) is missing')
+      } else if (!huge) {
+        code = parseCode(raw, config.totalisticMax, 'r')
+      } else if (/^\d+$/.test(raw)) {
+        // An exact decimal code past 2^53: read it digit for digit.
+        if (BigInt(raw) > BigInt(totalisticMaxString(stateCount, neighborhood, depth))) {
+          fail(`"r" is larger than the largest code (${totalisticMaxString(stateCount, neighborhood, depth)})`)
+        }
+        totalisticRule = totalisticCodeStringToRule(raw, stateCount, neighborhood, depth) as string
+      } else {
+        // Older links wrote such codes in exponent form; their low digits are already lost.
+        totalisticRule = totalisticCodeToRule(parseCode(raw, config.totalisticMax, 'r'), stateCount, neighborhood, depth)
       }
-      code = parseCode(raw, config.totalisticMax, 'r')
     } else {
       const ruleText = params.get('rule')
       const raw = params.get('r')
@@ -366,6 +406,7 @@ function parseParams(params: Map<string, string>): ShareLinkState {
     neighborhood,
     depth,
     code,
+    totalisticRule,
     localRule,
     stochastic,
     emissionRule,

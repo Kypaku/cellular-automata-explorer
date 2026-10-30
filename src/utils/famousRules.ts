@@ -37,6 +37,9 @@ export function famousRuleSnapshot(rule: FamousRule, base: RuleSnapshot): RuleSn
     stateCount: rule.stateCount,
     mode: rule.mode,
     code: rule.mode === 'totalistic' ? rule.code : sameStates ? base.code : 0,
+    // A digit table (codes past 2^53) would override the gallery code; it only
+    // travels along, like the code, for a local rule of the same state count.
+    totalisticRule: rule.mode === 'local' && sameStates ? base.totalisticRule : undefined,
     localRule: parts.localRule,
     neighborhood: NEIGHBORHOOD,
     depth: DEPTH,

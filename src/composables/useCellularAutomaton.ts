@@ -660,12 +660,14 @@ export function useCellularAutomaton() {
     const states = stateCount.value
     const isLocal = mode.value === 'local'
     const isDescendants = mode.value === 'descendants'
+    const totalisticRule = mode.value === 'totalistic' ? currentTotalisticRule() ?? '' : ''
     return {
       stateCount: states,
       mode: mode.value,
       neighborhood: neighborhood.value,
       depth: depth.value,
-      code: mode.value === 'totalistic' ? totalisticCodes[states] ?? 0 : 0,
+      code: mode.value === 'totalistic' && !totalisticRule ? totalisticCodes[states] ?? 0 : 0,
+      totalisticRule,
       localRule: isLocal ? currentLocalRule() : '',
       stochastic: isLocal ? currentStochasticOptions.value : null,
       emissionRule: isDescendants ? currentEmissionRule() : '',
@@ -706,6 +708,7 @@ export function useCellularAutomaton() {
       stateCount: states,
       mode: state.mode,
       code: state.mode === 'totalistic' ? state.code : totalisticCodes[states] ?? 0,
+      ...(state.mode === 'totalistic' && state.totalisticRule ? { totalisticRule: state.totalisticRule } : {}),
       localRule: state.mode === 'local' ? state.localRule : '',
       neighborhood: state.neighborhood,
       depth: state.depth,

@@ -229,4 +229,22 @@ describe('famous rules: applying a gallery rule in the explorer', () => {
       expect(ca[key].value, key).toBe(manual[key].value)
     }
   })
+
+  it('replaces a totalistic rule past 2^53 (digit table) with the gallery code', () => {
+    const ca = useCellularAutomaton()
+    ca.initialize()
+    ca.setStateCount(3)
+    ca.setNeighborhood(7)
+    ca.setDepth(4)
+    ca.setMode('totalistic')
+    ca.onCodeNumberInput({ target: { value: '1234567890123456789012345678' } } as unknown as Event)
+    const base = ca.captureRuleSnapshot()
+    expect(base.totalisticRule).toBeTruthy()
+    for (const rule of FAMOUS_RULES.filter((entry) => entry.stateCount === 3)) {
+      ca.applyRuleSnapshot(famousRuleSnapshot(rule, base))
+      expect(ca.mode.value).toBe(rule.mode)
+      expect(ca.codeValue.value).toBe(rule.code)
+      expect(ca.captureRuleSnapshot().totalisticRule).toBeUndefined()
+    }
+  })
 })

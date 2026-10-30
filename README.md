@@ -38,7 +38,7 @@ headless from the same evolution core the analyses use: `npm run demo-gif` (see
   edit (no reload, no new history entries); **copy link** next to the rule buttons copies it.
   Opening the link restores the same diagram, e.g. elementary rule 110:
   [`…/pages/ca2026/#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220`](https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220).
-  Keys: `s` states, `m` mode, `r` code (or `rule` digits for huge template tables), `n`/`d`
+  Keys: `s` states, `m` mode, `r` code (or `rule` digits for huge template tables and totalistic codes past 2^53), `n`/`d`
   neighborhood and previous rows, `e`/`c`/`f`/`energy` for descendants, `init`/`seed`, `w`/`h`,
   `noise`; a broken or unknown-version link is ignored with a short note (`src/utils/caShareLink.ts`).
 - Particle conservation: checks from the rule table alone whether the current rule keeps the
