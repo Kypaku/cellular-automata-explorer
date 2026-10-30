@@ -12,6 +12,7 @@ import {
   normalizeDepth,
   canMaterializeLocal,
   localCodeExceedsSafeInteger,
+  randomLocalRule,
   cycleLocalRuleDigit,
   cycleTotalisticDigit,
   stateChar,
@@ -367,10 +368,8 @@ export function useCellularAutomaton() {
     } else if (mode.value === 'descendants') {
       onRandomEmission()
     } else {
-      let randomRule = ''
-      for (let i = 0; i < config.localDigits; i++) {
-        randomRule += stateChar(Math.floor(Math.random() * config.states))
-      }
+      // At most LOCAL_MATERIALIZE_LIMIT digits; the rest read as 0, as for a typed rule.
+      const randomRule = randomLocalRule(config.states, config.neighborhood, config.depth)
       ruleInputValue.value = randomRule
       localRules[stateCount.value] = randomRule
       localRuleDirty[stateCount.value] = true

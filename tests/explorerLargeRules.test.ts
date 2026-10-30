@@ -26,4 +26,12 @@ describe('explorer with a local rule table too large to materialize', () => {
     // (4 states or 2 states with depth 4: 2^28 digits, out of memory).
     expect(ca.codeValue.value).toBe(0)
   })
+
+  it('draws a random rule no longer than the materialize limit', () => {
+    const ca = largeLocalExplorer()
+    ca.onRandomRule()
+    // It used to draw all 3^14 digits (4 states, 7 cells, 2 rows: 4^14, out of memory).
+    expect(ca.ruleInputValue.value.length).toBe(LOCAL_MATERIALIZE_LIMIT)
+    expect(ca.ruleInputValue.value).toMatch(/^[012]+$/)
+  })
 })
