@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { RANDOM_SAMPLE_DEFAULTS } from '../../constants/ca'
+import { RANGE_SCAN_MAX, clampRangeCode } from '../../utils/caMath'
 import type { AnalysisInitMode, AnalysisRunConfig, AnalysisSourceMode, TaggedRule } from '../../types/ca'
 
 /**
@@ -15,6 +16,11 @@ import type { AnalysisInitMode, AnalysisRunConfig, AnalysisSourceMode, TaggedRul
  * carrying one of a set of selected tags. Panel-specific inputs go in the
  * `#params` slot, the explanatory text in `#description`, and anything shown
  * below the progress bar (counts, results…) in the `#footer` slot.
+ *
+ * When the rule space is past 2^53 (`codeMax` is then a rounded double), the
+ * bounds are exact integer text capped at {@link RANGE_SCAN_MAX}: in-order
+ * scans stop there, and random scans draw from the whole space (the runners
+ * then ignore the bounds, so they are hidden).
  */
 const props = withDefaults(
   defineProps<{
@@ -66,8 +72,9 @@ const width = ref(props.initialWidth)
 const height = ref(props.initialHeight)
 const init = ref<AnalysisInitMode>('random')
 const sourceMode = ref<AnalysisSourceMode>('range')
-const rangeFrom = ref(0)
-const rangeTo = ref(props.codeMax)
+// Range bounds as typed: numbers from a number field, digit text in a big rule space.
+const rangeFrom = ref<number | string>(0)
+const rangeTo = ref<number | string>(scanMax(props.codeMax))
 const sampleCount = ref(RANDOM_SAMPLE_DEFAULTS.count)
 const selectedTags = ref(new Set<string>())
 
@@ -76,9 +83,17 @@ watch(
   () => props.codeMax,
   (max: number) => {
     rangeFrom.value = 0
-    rangeTo.value = max
+    rangeTo.value = scanMax(max)
   }
 )
+
+/** The rule space is past 2^53: codes past RANGE_SCAN_MAX can't be scanned in order. */
+const bigSpace = computed(() => !(props.codeMax <= RANGE_SCAN_MAX))
+
+/** Initial "code to": the whole range, or its exact scannable part (as text) in a big space. */
+function scanMax(max: number): number | string {
+  return max <= RANGE_SCAN_MAX ? max : String(RANGE_SCAN_MAX)
+}
 
 const spanCount = computed(() => {
   const from = clampCode(rangeFrom.value)
@@ -100,7 +115,8 @@ const plannedCount = computed(() => {
     return matchedCount.value
   }
   if (sourceMode.value === 'random') {
-    return Math.min(spanCount.value, Math.max(1, Math.floor(sampleCount.value) || 1))
+    const n = Math.max(1, Math.floor(sampleCount.value) || 1)
+    return bigSpace.value ? n : Math.min(spanCount.value, n)
   }
   return spanCount.value
 })
@@ -110,10 +126,14 @@ const sourceNote = computed(() => {
     return `rules selected: ${matchedCount.value}`
   }
   if (sourceMode.value === 'random') {
-    return `will test ${plannedCount.value} random rules out of range (${spanCount.value})`
+    return bigSpace.value
+      ? `will test ${plannedCount.value} random rules from the whole rule space`
+      : `will test ${plannedCount.value} random rules out of range (${spanCount.value})`
   }
   return `will test ${plannedCount.value} rules`
 })
+
+const bigRangeHint = `rule space past 2^53: in-order scans stop at code ${RANGE_SCAN_MAX}; "random, N rules" covers the whole space`
 
 const canStart = computed(() => {
   if (props.running || !props.canRun) {
@@ -122,12 +142,8 @@ const canStart = computed(() => {
   return plannedCount.value > 0
 })
 
-function clampCode(value: number): number {
-  const num = Math.floor(Number(value))
-  if (Number.isNaN(num)) {
-    return 0
-  }
-  return Math.max(0, Math.min(props.codeMax, num))
+function clampCode(value: number | string): number {
+  return clampRangeCode(value, props.codeMax)
 }
 
 function clampInt(value: number, min: number, max: number, fallback: number): number {
@@ -157,8 +173,8 @@ function onRun(): void {
   width.value = clampInt(width.value, props.widthMin, props.widthMax, props.initialWidth)
   height.value = clampInt(height.value, props.heightMin, props.heightMax, props.initialHeight)
   sampleCount.value = clampInt(sampleCount.value, 1, 100000000, RANDOM_SAMPLE_DEFAULTS.count)
-  rangeFrom.value = from
-  rangeTo.value = to
+  rangeFrom.value = bigSpace.value ? String(from) : from
+  rangeTo.value = bigSpace.value ? String(to) : to
   emit('run', {
     width: width.value,
     height: height.value,
@@ -209,19 +225,32 @@ function onRun(): void {
     </div>
 
     <div class="ca-inline" v-if="sourceMode !== 'tags'">
-      <label class="ca-field">
-        <span class="ca-field-cap">code from</span>
-        <input class="ca-number" type="number" min="0" :max="codeMax" step="1" v-model.number="rangeFrom" :disabled="running" />
-      </label>
-      <label class="ca-field">
-        <span class="ca-field-cap">code to</span>
-        <input class="ca-number" type="number" min="0" :max="codeMax" step="1" v-model.number="rangeTo" :disabled="running" />
-      </label>
+      <template v-if="bigSpace">
+        <label class="ca-field" v-if="sourceMode === 'range'">
+          <span class="ca-field-cap">code from</span>
+          <input class="ca-number" type="text" inputmode="numeric" v-model="rangeFrom" :disabled="running" :title="bigRangeHint" />
+        </label>
+        <label class="ca-field" v-if="sourceMode === 'range'">
+          <span class="ca-field-cap">code to</span>
+          <input class="ca-number" type="text" inputmode="numeric" v-model="rangeTo" :disabled="running" :title="bigRangeHint" />
+        </label>
+      </template>
+      <template v-else>
+        <label class="ca-field">
+          <span class="ca-field-cap">code from</span>
+          <input class="ca-number" type="number" min="0" :max="codeMax" step="1" v-model.number="rangeFrom" :disabled="running" />
+        </label>
+        <label class="ca-field">
+          <span class="ca-field-cap">code to</span>
+          <input class="ca-number" type="number" min="0" :max="codeMax" step="1" v-model.number="rangeTo" :disabled="running" />
+        </label>
+      </template>
       <label class="ca-field" v-if="sourceMode === 'random'">
         <span class="ca-field-cap">number of random samples N</span>
         <input class="ca-number" type="number" min="1" step="1" v-model.number="sampleCount" :disabled="running" />
       </label>
       <span class="ca-meter">{{ sourceNote }}</span>
+      <span class="ca-meter" v-if="bigSpace && sourceMode === 'range'">{{ bigRangeHint }}</span>
     </div>
 
     <template v-else>

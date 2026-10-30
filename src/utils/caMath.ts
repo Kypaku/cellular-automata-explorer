@@ -440,6 +440,35 @@ export function pickRandomCodes(from: number, to: number, count: number): number
 }
 
 /**
+ * Largest code a range scan visits (2^53 - 1). Past it numeric codes are no
+ * longer exact, so in-order scans of a bigger rule space stop here; random
+ * scans of such a space draw digit tables instead (see {@link pickRandomRuleStrings}).
+ */
+export const RANGE_SCAN_MAX = Number.MAX_SAFE_INTEGER
+
+/**
+ * Reads a "code from"/"code to" bound (typed text or a number) as an exact
+ * code clamped to `[0, min(codeMax, RANGE_SCAN_MAX)]`. Digit strings are read
+ * with BigInt, so a long value is clamped instead of being rounded through a
+ * double; other numeric text ("1e30", "-5") is clamped, empty or
+ * non-numeric text gives `fallback`.
+ */
+export function clampRangeCode(value: unknown, codeMax: number, fallback: number = 0): number {
+  const limit = Math.max(0, Math.min(RANGE_SCAN_MAX, Math.floor(Number(codeMax)) || 0))
+  const text = String(value ?? '').trim()
+  let num: number
+  if (/^\d+$/.test(text)) {
+    num = BigInt(text) > BigInt(limit) ? limit : Number(text)
+  } else {
+    num = text === '' ? NaN : Math.floor(Number(text))
+  }
+  if (Number.isNaN(num)) {
+    return Math.max(0, Math.min(limit, fallback))
+  }
+  return Math.max(0, Math.min(limit, num))
+}
+
+/**
  * True when the local-rule code space for `states` (= `states^(states^3)`) is
  * larger than what a JS number (double) can represent exactly. Above this
  * threshold a numeric code loses its low-order base-`states` digits to
