@@ -135,6 +135,14 @@ describe('jitterGenome', () => {
     expect(jitterGenome('000', ctx2l, 2, randFrom([0, 0.5, 0.4, 0]))).toBe('110')
   })
 
+  it('changes exactly count genes even when rand repeats a position', () => {
+    // with replacement both rounds would hit gene 0 and undo each other ('00')
+    expect(jitterGenome('00', ctx2l, 2, randFrom([0]))).toBe('11')
+    const genome = '0'.repeat(12)
+    const jittered = jitterGenome(genome, ctx2l, 5, lcg(8))
+    expect([...jittered].filter((g, i) => g !== genome[i])).toHaveLength(5)
+  })
+
   it('count above the genome length keeps the result a valid genome', () => {
     const genome = randomGenome(ctx3l, lcg(4))
     const jittered = jitterGenome(genome, ctx3l, genome.length + 10, lcg(5))

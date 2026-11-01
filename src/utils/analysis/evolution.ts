@@ -116,8 +116,14 @@ export function jitterGenome(genome: string, ctx: RuleGenomeContext, count: numb
   }
   const genes = genome.split('')
   const rounds = Math.max(1, Math.min(genes.length, Math.floor(count)))
+  // Distinct positions (partial Fisher–Yates): hitting one gene twice could undo the
+  // first shift (always so in base 2) and change fewer than `count` genes.
+  const order = genes.map((_, i) => i)
   for (let i = 0; i < rounds; i++) {
-    const at = Math.floor(rand() * genes.length)
+    const pick = i + Math.floor(rand() * (genes.length - i))
+    const at = order[pick]
+    order[pick] = order[i]
+    order[i] = at
     const current = stateDigitAt(genes[at], 0)
     const shift = 1 + Math.floor(rand() * (states - 1))
     genes[at] = stateChar((current + shift) % states)
