@@ -203,8 +203,8 @@ describe('evolveStepDescendantsEnergy', () => {
     for (let s = 0; s < states; s++) {
       for (let slot = 0; slot < 3; slot++) emission.push(Math.floor(rand() * states))
     }
-    let sRow = stateRow
-    let eRow = energyRow
+    let sRow: Uint8Array = stateRow
+    let eRow: Float64Array = energyRow
     let prevSum = energySum(eRow)
     for (let step = 0; step < 25; step++) {
       const next = evolveStepDescendantsEnergy(sRow, eRow, width, makeConfig(states), emission, 'sum', 0)
