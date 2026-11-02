@@ -2,7 +2,7 @@
 // rule format. One checkbox switches the whole group on or off on top of the
 // rule that is currently loaded, so several templates can hide behind a single
 // control. Switching a group off restores the values it replaced.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { COMPLEX_CONDITIONS_STORAGE_KEY } from '../constants/ca'
 import { canMaterializeLocal, getConfig, padRight, sanitizeStateString, stateChar } from '../utils/caMath'
 import { mirrorTemplateIndex, parseRuleJsonPatch } from '../utils/caRuleJson'
@@ -59,6 +59,14 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
   const config = computed(() => getConfig(ctx.stateCount(), ctx.neighborhood(), ctx.depth()))
   const supported = computed(() => canMaterializeLocal(config.value))
   const activeCount = computed(() => conditions.value.filter((condition) => condition.enabled).length)
+
+  // When each group was switched on: the earliest one holds the most original values,
+  // whatever its place in the list.
+  const enabledOrder = new WeakMap<ComplexCondition, number>()
+  let enableCount = 0
+  function markEnabled(condition: ComplexCondition): void {
+    enabledOrder.set(toRaw(condition), ++enableCount)
+  }
 
   // Template indices depend on the rule shape, so a stored "previous" snapshot
   // stops being meaningful once it changes - drop the active state instead of
@@ -194,6 +202,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
     condition.previous = capturePrevious(assignments)
     condition.covered = Object.keys(assignments).length
     condition.enabled = true
+    markEnabled(condition)
     writeValues(assignments)
   }
 
@@ -303,12 +312,13 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
   /** The rule with every active condition undone, so a saved file can reproduce the same setup. */
   function baseState(): RuleState {
     const restore: Record<string, string> = {}
-    // Backwards: a condition switched on earlier holds the more original value.
-    for (let i = conditions.value.length - 1; i >= 0; i--) {
-      const condition = conditions.value[i]
-      if (condition.enabled && condition.previous) {
-        Object.assign(restore, condition.previous)
-      }
+    const order = (condition: ComplexCondition) => enabledOrder.get(toRaw(condition)) ?? 0
+    // Latest switched on first, so the earliest one's values win.
+    const active = conditions.value
+      .filter((condition) => condition.enabled && condition.previous)
+      .sort((a, b) => order(b) - order(a))
+    for (const condition of active) {
+      Object.assign(restore, condition.previous)
     }
     return applyValues(currentState(), restore)
   }
@@ -366,9 +376,10 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
     }
     error.value = ''
 
-    const stored = Array.isArray(payload.conditions) ? payload.conditions : []
-    const loaded = stored
+    // Filter first: the enabled flags below are read by index into this same list.
+    const stored = (Array.isArray(payload.conditions) ? payload.conditions : [])
       .filter((item) => item && typeof item.json === 'string')
+    const loaded = stored
       .map((item, index) => ({
         id: `cc-${Date.now()}-${index}`,
         name: typeof item.name === 'string' && item.name ? item.name : `condition ${index + 1}`,
@@ -393,6 +404,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
       condition.previous = capturePrevious(assignments, {}, state)
       condition.covered = Object.keys(assignments).length
       condition.enabled = true
+      markEnabled(condition)
       state = applyValues(state, assignments)
     })
 
