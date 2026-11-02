@@ -46,7 +46,8 @@ export function useRuleTags() {
   const activeRule = computed<TaggedRule | null>(() => rulesForActiveTag.value[activeIndex.value] || null)
 
   const tagCounts = computed<Record<string, number>>(() => {
-    const counts: Record<string, number> = {}
+    // No prototype: user tags like "__proto__" or "toString" are plain keys here.
+    const counts: Record<string, number> = Object.create(null)
     for (const tag of tags) {
       counts[tag] = 0
     }
@@ -142,6 +143,10 @@ export function useRuleTags() {
         existing.tags.splice(idx, 1)
         if (!existing.tags.length) {
           rules.splice(rules.indexOf(existing), 1)
+        }
+        const total = rulesForActiveTag.value.length
+        if (activeIndex.value >= total) {
+          activeIndex.value = Math.max(0, total - 1)
         }
       } else {
         existing.tags.push(tagName)
