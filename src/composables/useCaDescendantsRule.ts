@@ -97,7 +97,8 @@ export function useCaDescendantsRule(stateCount: Ref<number>, ctx: CaDescendants
 
   function syncDescendantsInputs(): void {
     const states = stateCount.value
-    if (!emissionRules[states]) {
+    // An empty draft is a valid all-zero rule, not a missing one.
+    if (emissionRules[states] === undefined) {
       emissionRules[states] = defaultEmissionRule(states)
     }
     emissionInputValue.value = emissionRules[states]
