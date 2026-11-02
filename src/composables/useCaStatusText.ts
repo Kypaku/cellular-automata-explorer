@@ -100,7 +100,11 @@ export function useCaStatusText(deps: CaStatusTextDeps) {
       }
     } else {
       keyText.value =
-        depth > 1 ? `local map of ${config.taps} cells (over last ${depth} rows) -> new state` : 'local left-center-right map -> new state'
+        depth > 1
+          ? `local map of ${config.taps} cells (over last ${depth} rows) -> new state`
+          : config.taps === 3
+            ? 'local left-center-right map -> new state'
+            : `local map of ${config.taps} cells -> new state`
       const rule = currentLocalRule()
       // Cap the number of squares so a huge multi-row rule can't freeze the DOM.
       const shown = Math.min(config.localDigits, LEGEND_ITEM_CAP)
