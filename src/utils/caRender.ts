@@ -271,6 +271,8 @@ export interface ExtendDiagramParams {
   stochastic?: StochasticTable | null
   /** Rows already rendered/kept from a previous run() or extendDiagram() call. */
   previousRows: Uint8Array[]
+  /** Rows above the initial visible row, ordered oldest → newest. */
+  priorRows?: Uint8Array[]
   /** How many additional generations to simulate past `previousRows`. */
   extraRows: number
 }
@@ -299,10 +301,11 @@ export function extendDiagram(params: ExtendDiagramParams): Uint8Array[] {
   }
   // Seed the rolling window from the last `depth` already-known rows so the
   // continuation reads the same history the interrupted run would have.
+  const priors = params.priorRows || []
   const window: Uint8Array[] = []
   for (let i = config.depth; i >= 1; i--) {
     const idx = previousRows.length - i
-    window.push(idx >= 0 ? previousRows[idx] : new Uint8Array(width))
+    window.push(idx >= 0 ? previousRows[idx] : priors[priors.length + idx] || new Uint8Array(width))
   }
   for (let i = 0; i < extraRows; i++) {
     const y = previousRows.length + i

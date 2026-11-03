@@ -365,10 +365,10 @@ describe('useCaCanvasRender: continueSimulation', () => {
     expect(cells(api.grid.value).slice(3)).toEqual([[0, 0, 1, 0, 0], [0, 0, 1, 0, 0]])
   })
 
-  // Баг: useCaCanvasRender.ts:257 — обычное продолжение не очищает energyGrid.
+  // Был баг (нашёл Codex, cx007)
   // Вход: descendants, W=5, H=3, энергия=8; затем выключить энергию и добавить 1 строку.
-  // Ожидание: energyGrid=[]; факт: остаются 3 старые строки при 4 строках grid.
-  it.skip('clears stale energy when continuing after disabling energy mode', () => {
+  // Ожидание: energyGrid=[]; раньше оставались 3 старые строки при 4 строках grid.
+  it('clears stale energy when continuing after disabling energy mode', () => {
     const { api, deps, attach } = makeHarness({ mode: ref('descendants'), energyEnabled: ref(true) })
     attach()
     api.run()
@@ -379,11 +379,11 @@ describe('useCaCanvasRender: continueSimulation', () => {
     expect(api.energyGrid.value).toEqual([])
   })
 
-  // Баг: useCaCanvasRender.ts:254 передаёт только видимые строки;
-  // caRender.ts:305 подставляет нули вместо утраченной случайной предыстории.
+  // Был баг (нашёл Codex, cx007)
+  // Продолжение получало только видимые строки и подставляло нули вместо случайной предыстории.
   // Вход: W=5, H=1, depth=2, random=0.9, правило XOR центров двух строк, +1 строка.
-  // Ожидание: новая строка [0,0,0,0,0], как при H=2; факт: [1,1,1,1,1].
-  it.skip('preserves random prehistory when the initial height is smaller than depth', () => {
+  // Ожидание: новая строка [0,0,0,0,0], как при H=2; раньше: [1,1,1,1,1].
+  it('preserves random prehistory when the initial height is smaller than depth', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.9)
     const rule = Array.from({ length: 64 }, (_, i) => String(((i >> 4) ^ (i >> 1)) & 1)).join('')
     const short = makeHarness({ H: ref(1), depth: ref(2), init: ref('random'), currentLocalRule: () => rule })

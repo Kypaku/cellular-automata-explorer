@@ -78,6 +78,8 @@ export function useCaCanvasRender(deps: CaCanvasRenderDeps) {
   // Per-cell energy for the last render, aligned row-for-row with `grid` while
   // energy mode is active (empty otherwise). Used to extend the simulation.
   const energyGrid = shallowRef<Float64Array[]>([])
+  // Rows above the initial row, needed when the visible diagram is shorter than depth.
+  let priorRows: Uint8Array[] = []
 
   function currentSums(config: CaConfig): number[] | null {
     return mode.value === 'totalistic'
@@ -147,9 +149,12 @@ export function useCaCanvasRender(deps: CaCanvasRenderDeps) {
       })
       grid.value = result.states
       energyGrid.value = result.energy
+      priorRows = []
       return
     }
 
+    const initialRow = buildInitialRowForState()
+    priorRows = buildPriorRowsForState(W.value)
     grid.value = renderDiagram({
       ctx,
       width: W.value,
@@ -163,8 +168,8 @@ export function useCaCanvasRender(deps: CaCanvasRenderDeps) {
       collisionFixed: collisionFixedValue,
       noiseP: noise.value / 100,
       stochastic: mode.value === 'local' ? currentStochastic() : null,
-      initialRow: buildInitialRowForState(),
-      priorRows: buildPriorRowsForState(W.value),
+      initialRow,
+      priorRows,
     })
     energyGrid.value = []
   }
@@ -252,8 +257,10 @@ export function useCaCanvasRender(deps: CaCanvasRenderDeps) {
       noiseP: noise.value / 100,
       stochastic: mode.value === 'local' ? currentStochastic() : null,
       previousRows: grid.value,
+      priorRows,
       extraRows: addRows,
     })
+    energyGrid.value = []
     H.value = newHeight
   }
 
