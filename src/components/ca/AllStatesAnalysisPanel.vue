@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { ALL_STATES_DEFAULTS, ALL_STATES_TAG } from '../../constants/ca'
 import type { AnalysisRunConfig, TaggedRule } from '../../types/ca'
@@ -36,7 +37,8 @@ const bottomPercent = ref(ALL_STATES_DEFAULTS.bottomPercent)
 const targetTag = ref<string>(ALL_STATES_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, ALL_STATES_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -55,7 +57,7 @@ function onRun(config: AnalysisRunConfig): void {
   emit('run', {
     ...config,
     bottomPercent: bottomPercent.value,
-    targetTag: targetTag.value.trim() || ALL_STATES_TAG,
+    targetTag: resolvedTargetTag.value,
   })
 }
 
@@ -96,7 +98,7 @@ function onUndoFound(): void {
         <label class="ca-label">
           Separate run: evolves the full W×H generation and looks only at the bottom
           {{ bottomPercent }}% of rows (the settled part, past the initial transient). The tag
-          «{{ targetTag.trim() || ALL_STATES_TAG }}» is applied when every possible state value
+          «{{ resolvedTargetTag }}» is applied when every possible state value
           (0..{{ stateCount - 1 }}) shows up at least once among those rows. The tag is independent
           and can coexist with any class (currently {{ modeLabel }} for {{ stateCount }} states).
         </label>
@@ -117,7 +119,7 @@ function onUndoFound(): void {
 
       <template #footer>
         <TagFoundActions
-          :target-tag="targetTag.trim() || ALL_STATES_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"

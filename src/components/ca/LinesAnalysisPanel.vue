@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { LINES_DEFAULTS, LINES_TAG } from '../../constants/ca'
 import type { AnalysisRunConfig, TaggedRule } from '../../types/ca'
@@ -43,7 +44,8 @@ const maxDrift = ref(LINES_DEFAULTS.maxDrift)
 const targetTag = ref<string>(LINES_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, LINES_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -75,7 +77,7 @@ function onRun(config: AnalysisRunConfig): void {
     ignoreBackground: ignoreBackground.value,
     maxPeriod: maxPeriod.value,
     maxDrift: maxDrift.value,
-    targetTag: targetTag.value.trim() || LINES_TAG,
+    targetTag: resolvedTargetTag.value,
   })
 }
 
@@ -122,7 +124,7 @@ function onUndoFound(): void {
           allowed to repeat with a temporal period of up to {{ maxPeriod }} block-rows (1 = constant color,
           as before): every p-th block-row is taken, in every phase. If {{ lineCount }} lines aren't reached
           in any direction, the pattern size M is increased up to {{ maxBlock }}. The tag
-          «{{ targetTag.trim() || LINES_TAG }}» is applied to rules where no lines were found at all.
+          «{{ resolvedTargetTag }}» is applied to rules where no lines were found at all.
           The tag is independent and can coexist
           with any class (currently {{ modeLabel }} for {{ stateCount }} states).
         </label>
@@ -180,7 +182,7 @@ function onUndoFound(): void {
 
       <template #footer>
         <TagFoundActions
-          :target-tag="targetTag.trim() || LINES_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"

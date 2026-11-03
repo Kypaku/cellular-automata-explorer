@@ -26,6 +26,7 @@ const errorText = ref('')
 const imageUrl = ref('')
 const imageInfo = ref('')
 const generatedRuleLabel = ref('')
+const generatedSize = ref({ width: 0, height: 0, outWidth: 0, outHeight: 0 })
 
 function clampInt(value: number, min: number, max: number, fallback: number): number {
   const num = Math.floor(Number(value))
@@ -45,7 +46,7 @@ const out = computed(() =>
 )
 // Only relevant to the inline preview: past this a browser can't decode the
 // <img>, though the downloaded PNG file is still perfectly valid.
-const previewTooBig = computed(() => out.value.outWidth > MAX_PREVIEW_SIDE || out.value.outHeight > MAX_PREVIEW_SIDE)
+const previewTooBig = computed(() => generatedSize.value.outWidth > MAX_PREVIEW_SIDE || generatedSize.value.outHeight > MAX_PREVIEW_SIDE)
 const showPreview = computed(() => Boolean(imageUrl.value) && !previewTooBig.value)
 
 const sizeHint = computed(() => {
@@ -70,6 +71,8 @@ async function generate(): Promise<void> {
   const w = clampInt(width.value, 1, 1000000, 2000)
   const h = clampInt(height.value, 1, 1000000, 2000)
   const cs = clampInt(cellSize.value, 1, 64, 1)
+  const shrink = downscale.value
+  const { outWidth, outHeight } = outputSize(w, h, cs, shrink)
   width.value = w
   height.value = h
   cellSize.value = cs
@@ -96,11 +99,11 @@ async function generate(): Promise<void> {
       initialRow: context.makeInitialRow(w),
       priorRows: context.makePriorRows?.(w),
       cellSize: cs,
-      downscale: downscale.value,
+      downscale: shrink,
     })
-    const { outWidth, outHeight } = outputSize(w, h, cs, downscale.value)
     revokeImage()
     imageUrl.value = URL.createObjectURL(blob)
+    generatedSize.value = { width: w, height: h, outWidth, outHeight }
     imageInfo.value = `${w}×${h} cells · ${outWidth}×${outHeight} px · ${(blob.size / 1e6).toFixed(2)} MB`
     generatedRuleLabel.value = context.ruleLabel
     statusText.value = 'done'
@@ -112,7 +115,7 @@ async function generate(): Promise<void> {
   }
 }
 
-const downloadName = computed(() => `ca-${generatedRuleLabel.value || 'rule'}-${width.value}x${height.value}.png`)
+const downloadName = computed(() => `ca-${generatedRuleLabel.value || 'rule'}-${generatedSize.value.width}x${generatedSize.value.height}.png`)
 
 onBeforeUnmount(revokeImage)
 </script>
@@ -171,7 +174,7 @@ onBeforeUnmount(revokeImage)
           alt="Rendered cellular automaton diagram"
         />
         <div class="ca-meter" v-else>
-          preview skipped — {{ out.outWidth }}×{{ out.outHeight }} px is too large for the browser to display,
+          preview skipped — {{ generatedSize.outWidth }}×{{ generatedSize.outHeight }} px is too large for the browser to display,
           but the downloaded PNG is fine.
         </div>
       </template>

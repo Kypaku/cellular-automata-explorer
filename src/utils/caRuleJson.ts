@@ -30,6 +30,16 @@ export const RULE_JSON_MAX_ENTRIES = 1024
  */
 export type StochasticTable = Map<number, string>
 
+/** Only offer probability cells whose states still exist in the current rule. */
+export function validProbabilityCells(cells: string[], stateCount: number): string[] {
+  return [...new Set(cells)].filter((picks) =>
+    picks.length > 1 && [...picks].every((char) => {
+      const state = stateDigitFromCharCode(char.charCodeAt(0))
+      return state >= 0 && state < stateCount
+    })
+  )
+}
+
 /** Turns the stored `{ index: "digits" }` options into a lookup map (null when there is nothing random). */
 export function stochasticTable(options: Record<string, string> | null | undefined): StochasticTable | null {
   if (!options) {

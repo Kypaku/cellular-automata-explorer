@@ -1,4 +1,5 @@
 import { ref, reactive, computed } from 'vue'
+import { AGENT_EVOLUTION_DEFAULTS } from '../constants/ca'
 import { detectAgentSurvival } from '../utils/caAnalysis'
 import {
   agentFitness,
@@ -23,6 +24,17 @@ import type {
 
 /** How many of the best genomes of the current generation are exposed to the UI. */
 export const AGENT_EVOLUTION_TOP_ROWS = 50
+
+export const AGENT_EVOLUTION_WIDTH_MIN = 16
+export const AGENT_EVOLUTION_WIDTH_MAX = 1000
+
+/** Keep the UI and direct callers within the supported simulation width. */
+export function clampAgentEvolutionWidth(value: number): number {
+  const width = Math.floor(Number(value))
+  return Number.isNaN(width)
+    ? AGENT_EVOLUTION_DEFAULTS.width
+    : Math.max(AGENT_EVOLUTION_WIDTH_MIN, Math.min(AGENT_EVOLUTION_WIDTH_MAX, width))
+}
 
 /** One of the best rules of the current generation, ready to open or tag. */
 export interface AgentEvolutionRow extends AgentSurvivalResult {
@@ -157,7 +169,7 @@ export function useAgentEvolution() {
       crossoverRate: Math.max(0, Math.min(1, params.crossoverRate)),
       tournamentSize: Math.max(1, Math.floor(params.tournamentSize)),
     }
-    const width = Math.max(2, Math.floor(params.width))
+    const width = clampAgentEvolutionWidth(params.width)
     const init: AnalysisInitMode = params.init === 'single' ? 'single' : 'random'
     const maxHeight = Math.max(1, Math.floor(params.maxHeight))
     const heightGrowth = Math.max(1, params.heightGrowth)

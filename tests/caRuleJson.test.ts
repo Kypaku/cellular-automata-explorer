@@ -13,8 +13,23 @@ import {
   RULE_JSON_MAX_ENTRIES,
   RULE_JSON_ROW_SEPARATOR,
   stochasticTable,
+  validProbabilityCells,
 } from '../src/utils/caRuleJson'
 import { getConfig } from '../src/utils/caMath'
+
+describe('validProbabilityCells', () => {
+  it('drops cells containing states removed by a state-count reduction', () => {
+    const cells = ['20', '10', '121', '01', '10']
+    expect(validProbabilityCells(cells, 3)).toEqual(['20', '10', '121', '01'])
+    expect(validProbabilityCells(cells, 2)).toEqual(['10', '01'])
+    expect(cells).toEqual(['20', '10', '121', '01', '10'])
+  })
+
+  it('keeps probability weights and validates letter states and malformed picks', () => {
+    expect(validProbabilityCells(['110', 'a0', 'A0', 'b0', '', '1', '?0', '💡0'], 11))
+      .toEqual(['110', 'a0', 'A0'])
+  })
+})
 
 describe('formatRulePattern', () => {
   it('formats a depth-1 pattern as plain base-N digits', () => {

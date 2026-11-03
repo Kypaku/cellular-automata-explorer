@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { LegendItem } from '../../types/ca'
 import { useComplexConditions } from '../../composables/useComplexConditions'
 import { padRight, stateChar, stateDigitFromCharCode } from '../../utils/caMath'
+import { validProbabilityCells } from '../../utils/caRuleJson'
 import ComplexConditionsPanel from './ComplexConditionsPanel.vue'
 import RuleJsonPanel from './RuleJsonPanel.vue'
 
@@ -50,15 +51,10 @@ const probabilityError = ref('')
 const customProbabilities = ref<string[]>([])
 const probabilityExpanded = ref(false)
 
-const probabilityCells = computed(() => {
-  const cells = [...customProbabilities.value]
-  for (const picks of Object.values(props.stochasticOptions || {})) {
-    if (picks.length > 1 && !cells.includes(picks)) {
-      cells.push(picks)
-    }
-  }
-  return cells
-})
+const probabilityCells = computed(() => validProbabilityCells(
+  [...customProbabilities.value, ...Object.values(props.stochasticOptions || {})],
+  props.stateCount,
+))
 
 // Reset to collapsed whenever the rule (and thus the item count) changes.
 watch(

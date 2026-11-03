@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { CHAOS_DEFAULTS, CHAOS_TAG } from '../../constants/ca'
 import type { AnalysisRunConfig, TaggedRule } from '../../types/ca'
@@ -38,7 +39,8 @@ const maxDominant = ref(CHAOS_DEFAULTS.maxDominant)
 const targetTag = ref<string>(CHAOS_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, CHAOS_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -61,7 +63,7 @@ function onRun(config: AnalysisRunConfig): void {
     cutTop: cutTop.value,
     blockSize: blockSize.value,
     maxDominant: maxDominant.value,
-    targetTag: targetTag.value.trim() || CHAOS_TAG,
+    targetTag: resolvedTargetTag.value,
   })
 }
 
@@ -103,7 +105,7 @@ function onUndoFound(): void {
           Separate run: the top {{ cutTop }}% of the W×H generation is cut off (transient process),
           the rest is reduced to {{ blockSize }}×{{ blockSize }} patterns (like in the "to patterns" block).
           A rule is considered chaotic if the most frequent ("dominant") pattern doesn't stand out from
-          the distribution — it covers no more than {{ maxDominant }}% of all blocks. The tag «{{ targetTag.trim() || CHAOS_TAG }}»
+          the distribution — it covers no more than {{ maxDominant }}% of all blocks. The tag «{{ resolvedTargetTag }}»
           is applied to rules WITHOUT chaos (to filter out chaotic ones): wild chaos like rule 30 doesn't get
           the tag, while rules with a dominant repeating background (e.g. rule 110) do.
           The tag is independent and can coexist with any class (currently {{ modeLabel }} for
@@ -134,7 +136,7 @@ function onUndoFound(): void {
 
       <template #footer>
         <TagFoundActions
-          :target-tag="targetTag.trim() || CHAOS_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { GLIDERS_DEFAULTS, GLIDERS_TAG } from '../../constants/ca'
 import type { AnalysisRunConfig, GliderCondition, TaggedRule } from '../../types/ca'
@@ -46,7 +47,8 @@ const condition = ref<GliderCondition>(GLIDERS_DEFAULTS.condition)
 const targetTag = ref<string>(GLIDERS_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, GLIDERS_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -84,7 +86,7 @@ function onRun(config: AnalysisRunConfig): void {
     spaceshipStep: spaceshipStep.value,
     spaceshipDetections: spaceshipDetections.value,
     condition: condition.value,
-    targetTag: targetTag.value.trim() || GLIDERS_TAG,
+    targetTag: resolvedTargetTag.value,
   })
 }
 
@@ -125,7 +127,7 @@ function onUndoFound(): void {
         <label class="ca-label">
           Separate run: a reference patch {{ blockWidth }}×{{ blockHeight }} is taken from the top and
           searched for further down in time, shifted sideways within the light cone (|shift| ≤ dy). The tag
-          «{{ targetTag.trim() || GLIDERS_TAG }}» is applied if at least {{ minMatches }} matches are found with a shift
+          «{{ resolvedTargetTag }}» is applied if at least {{ minMatches }} matches are found with a shift
           of {{ minShift }} cell(s) or more — a sign of a moving structure (glider / spaceship). In modes
           with a shift, the rule is checked bottom-to-top for a "stationary spaceship": if a patch
           repeats in the same column ≥ {{ spaceshipRepeats }} times (gap ≤ {{ spaceshipGap }} rows)
@@ -225,7 +227,7 @@ function onUndoFound(): void {
 
       <template #footer>
         <TagFoundActions
-          :target-tag="targetTag.trim() || GLIDERS_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { SUBANALYSIS_DEFAULTS, LARGE_STRUCTURES_TAG } from '../../constants/ca'
 import type { AnalysisRunConfig, TaggedRule } from '../../types/ca'
@@ -36,7 +37,8 @@ const targetTag = ref<string>(LARGE_STRUCTURES_TAG)
 const collapsed = ref(true)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, LARGE_STRUCTURES_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const keep = ref(SUBANALYSIS_DEFAULTS.keep)
 const chunkPercent = ref(SUBANALYSIS_DEFAULTS.chunkPercent)
@@ -102,7 +104,7 @@ function onRun(config: AnalysisRunConfig): void {
     tags: config.tags,
     init: config.init,
     height: height.value,
-    targetTag: targetTag.value.trim() || LARGE_STRUCTURES_TAG,
+    targetTag: resolvedTargetTag.value,
     options: {
       keep: keep.value,
       chunkPercent: chunkPercent.value,
@@ -149,7 +151,7 @@ function onRun(config: AnalysisRunConfig): void {
           A set of rules is gathered (full range, random sample or by selected tags),
           and each is tested separately: for the last K rows the minimal width is searched for, at
           which the sum of values in any chunk (chunk width = N% of the width) deviates from
-          the average by no more than R%. The tag «{{ targetTag.trim() || LARGE_STRUCTURES_TAG }}»
+          the average by no more than R%. The tag «{{ resolvedTargetTag }}»
           is applied to rules where NO such width was found — i.e. the diagram never becomes
           uniform and keeps large structures.
         </label>
@@ -245,7 +247,7 @@ function onRun(config: AnalysisRunConfig): void {
         </div>
 
         <TagFoundActions
-          :target-tag="targetTag.trim() || LARGE_STRUCTURES_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="missingCount"
           :running="running"

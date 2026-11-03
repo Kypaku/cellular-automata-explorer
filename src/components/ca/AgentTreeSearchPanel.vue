@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed, watch } from 'vue'
 import { AGENT_DEFAULTS, AGENT_TREE_DEFAULTS, AGENT_TREE_TAG } from '../../constants/ca'
 import { genomeLength } from '../../utils/analysis/evolution'
@@ -75,7 +76,8 @@ const stagnantRepeats = ref(AGENT_DEFAULTS.stagnantRepeats)
 const targetTag = ref<string>(AGENT_TREE_TAG)
 const tagCount = ref(AGENT_TREE_DEFAULTS.tagCount)
 
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, AGENT_TREE_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const REASON_LABEL: Record<string, string> = {
   survived: 'survived',
@@ -264,7 +266,7 @@ function onRun(): void {
 
 function onTagBest(): void {
   tagCount.value = clampInt(tagCount.value, 1, 500, AGENT_TREE_DEFAULTS.tagCount)
-  emit('tag-best', { targetTag: targetTag.value.trim() || AGENT_TREE_TAG, count: tagCount.value })
+  emit('tag-best', { targetTag: resolvedTargetTag.value, count: tagCount.value })
 }
 </script>
 
@@ -557,7 +559,7 @@ function onTagBest(): void {
       </div>
 
       <TagFoundActions
-        :target-tag="targetTag.trim() || AGENT_TREE_TAG"
+        :target-tag="resolvedTargetTag"
         :tag-count="targetTagCount"
         :found="foundCount || 0"
         :running="running"

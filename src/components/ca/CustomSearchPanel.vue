@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { reactive, ref, computed, watch } from 'vue'
 import {
   CUSTOM_SEARCH_DEFAULTS,
@@ -127,7 +128,8 @@ const modeLabel = computed(() =>
 const targetTag = ref<string>(CUSTOM_SEARCH_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, CUSTOM_SEARCH_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const maxState = computed(() => Math.max(1, props.stateCount - 1))
 
@@ -315,7 +317,7 @@ async function onFileChosen(event: Event): Promise<void> {
 }
 
 function onRun(config: AnalysisRunConfig): void {
-  const tag = targetTag.value.trim() || CUSTOM_SEARCH_TAG
+  const tag = resolvedTargetTag.value
   emit('run', {
     ...config,
     negativePatterns: JSON.parse(JSON.stringify(usablePatterns.value)) as CustomPattern[],
@@ -365,7 +367,7 @@ function onUndoFound(): void {
           a match (they define equality, not a fixed state). A variable can fill
           the whole field too. This is a block of <b>negative</b>
           templates: if any of them appears in the rule's spacetime diagram,
-          the rule is <b>excluded</b>. The tag «{{ targetTag.trim() || CUSTOM_SEARCH_TAG }}» is only given to
+          the rule is <b>excluded</b>. The tag «{{ resolvedTargetTag }}» is only given to
           rules where none of the negative templates are found. Clicking a cell cycles its value
           (∗ → 0 → 1 → … → x1 → x2), right-click cycles backward. The template set can be saved to disk and
           loaded back. The tag is independent and can coexist with any class (currently {{ modeLabel }} for
@@ -463,7 +465,7 @@ function onUndoFound(): void {
 
       <template #footer>
         <TagFoundActions
-          :target-tag="targetTag.trim() || CUSTOM_SEARCH_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"

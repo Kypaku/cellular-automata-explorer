@@ -12,6 +12,7 @@ import type {
   SubAnalyzeOptions,
 } from '../types/ca'
 import { AGENT_EVOLUTION_TAG, AGENT_TAG, AGENT_TREE_TAG, ALL_STATES_TAG, CHAOS_TAG, CHAOS2_TAG, CUSTOM_SEARCH_TAG, FIELDS_TAG, GLIDERS_TAG, LARGE_STRUCTURES_TAG, LINES_TAG } from '../constants/ca'
+import { resolveTargetTag } from '../utils/targetTag'
 import { partsFromSnapshot } from '../utils/caMath'
 import { snapshotToGenome } from '../utils/analysis/evolution'
 import type { useRuleTags } from './useRuleTags'
@@ -375,7 +376,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunFieldsAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || FIELDS_TAG
+    const tag = resolveTargetTag(targetTag, FIELDS_TAG)
     if (fields.running.value) return
     fieldsTracker.reset()
     fields.start({
@@ -424,7 +425,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunGlidersAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || GLIDERS_TAG
+    const tag = resolveTargetTag(targetTag, GLIDERS_TAG)
     if (gliders.running.value) return
     glidersTracker.reset()
     gliders.start({
@@ -471,7 +472,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunCustomSearchPayload): void {
-    const tag = String(targetTag || '').trim() || CUSTOM_SEARCH_TAG
+    const tag = resolveTargetTag(targetTag, CUSTOM_SEARCH_TAG)
     if (customSearch.running.value) return
     customSearchTracker.reset()
     customSearch.start({
@@ -515,7 +516,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunLinesAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || LINES_TAG
+    const tag = resolveTargetTag(targetTag, LINES_TAG)
     if (lines.running.value) return
     linesTracker.reset()
     lines.start({
@@ -561,7 +562,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunChaosAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || CHAOS_TAG
+    const tag = resolveTargetTag(targetTag, CHAOS_TAG)
     if (chaos.running.value) return
     chaosTracker.reset()
     chaos.start({
@@ -603,7 +604,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunChaos2AnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || CHAOS2_TAG
+    const tag = resolveTargetTag(targetTag, CHAOS2_TAG)
     if (chaos2.running.value) return
     chaos2Tracker.reset()
     chaos2.start({
@@ -643,7 +644,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunAllStatesAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || ALL_STATES_TAG
+    const tag = resolveTargetTag(targetTag, ALL_STATES_TAG)
     if (allStates.running.value) return
     allStatesTracker.reset()
     allStates.start({
@@ -684,7 +685,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     tags: selectedTags,
     targetTag,
   }: RunAgentAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || AGENT_TAG
+    const tag = resolveTargetTag(targetTag, AGENT_TAG)
     if (agent.running.value) return
     agentTracker.reset()
     agent.start({
@@ -753,7 +754,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
 
   /** Tags the best `count` rules of the current population with the chosen tag. */
   function onTagEvolutionBest({ targetTag, count }: TagBestPayload): void {
-    const tag = String(targetTag || '').trim() || AGENT_EVOLUTION_TAG
+    const tag = resolveTargetTag(targetTag, AGENT_EVOLUTION_TAG)
     evolutionTracker.reset()
     const apply = evolutionTracker.apply(tag)
     for (const row of agentEvolution.rows.slice(0, Math.max(1, Math.floor(count)))) {
@@ -803,7 +804,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
 
   /** Tags the best `count` rules the tree search has found with the chosen tag. */
   function onTagTreeBest({ targetTag, count }: TagBestPayload): void {
-    const tag = String(targetTag || '').trim() || AGENT_TREE_TAG
+    const tag = resolveTargetTag(targetTag, AGENT_TREE_TAG)
     treeTracker.reset()
     const apply = treeTracker.apply(tag)
     for (const row of agentTree.rows.slice(0, Math.max(1, Math.floor(count)))) {
@@ -834,7 +835,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
     options,
   }: RunSubAnalysisPayload): void {
-    const tag = String(targetTag || '').trim() || LARGE_STRUCTURES_TAG
+    const tag = resolveTargetTag(targetTag, LARGE_STRUCTURES_TAG)
     if (sub.running.value) return
     subTracker.reset()
     sub.start({

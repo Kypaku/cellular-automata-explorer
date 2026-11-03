@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { AGENT_DEFAULTS, AGENT_EVOLUTION_DEFAULTS, AGENT_EVOLUTION_TAG } from '../../constants/ca'
 import { genomeLength } from '../../utils/analysis/evolution'
 import type { AgentStopReason, AnalysisInitMode, RuleMode } from '../../types/ca'
 import type { AgentEvolutionRow } from '../../composables/useAgentEvolution'
+import { AGENT_EVOLUTION_WIDTH_MIN, AGENT_EVOLUTION_WIDTH_MAX, clampAgentEvolutionWidth } from '../../composables/useAgentEvolution'
 import TagTargetSelector from './TagTargetSelector.vue'
 import TagFoundActions from './TagFoundActions.vue'
 
@@ -66,7 +68,8 @@ const stagnantRepeats = ref(AGENT_DEFAULTS.stagnantRepeats)
 const targetTag = ref<string>(AGENT_EVOLUTION_TAG)
 const tagCount = ref(AGENT_EVOLUTION_DEFAULTS.tagCount)
 
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, AGENT_EVOLUTION_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const REASON_LABEL: Record<string, string> = {
   survived: 'survived',
@@ -118,7 +121,7 @@ function clampFloat(value: number, min: number, max: number, fallback: number): 
 }
 
 function onRun(): void {
-  width.value = clampInt(width.value, 16, 999999999999999, AGENT_EVOLUTION_DEFAULTS.width)
+  width.value = clampAgentEvolutionWidth(width.value)
   height.value = clampInt(height.value, 10, 99999999999, AGENT_EVOLUTION_DEFAULTS.height)
   maxHeight.value = clampInt(maxHeight.value, height.value, 100000, AGENT_EVOLUTION_DEFAULTS.maxHeight)
   heightGrowth.value = clampFloat(heightGrowth.value, 1, 10, AGENT_EVOLUTION_DEFAULTS.heightGrowth)
@@ -159,7 +162,7 @@ function onRun(): void {
 
 function onTagBest(): void {
   tagCount.value = clampInt(tagCount.value, 1, 500, AGENT_EVOLUTION_DEFAULTS.tagCount)
-  emit('tag-best', { targetTag: targetTag.value.trim() || AGENT_EVOLUTION_TAG, count: tagCount.value })
+  emit('tag-best', { targetTag: resolvedTargetTag.value, count: tagCount.value })
 }
 </script>
 
@@ -187,7 +190,7 @@ function onTagBest(): void {
       <div class="ca-inline">
         <label class="ca-field">
           <span class="ca-field-cap">width W</span>
-          <input class="ca-number" type="number" min="16" max="1000" step="1" v-model.number="width" :disabled="running" />
+          <input class="ca-number" type="number" :min="AGENT_EVOLUTION_WIDTH_MIN" :max="AGENT_EVOLUTION_WIDTH_MAX" step="1" v-model.number="width" :disabled="running" />
         </label>
         <label class="ca-field">
           <span class="ca-field-cap">start height H</span>
@@ -336,7 +339,7 @@ function onTagBest(): void {
       </div>
 
       <TagFoundActions
-        :target-tag="targetTag.trim() || AGENT_EVOLUTION_TAG"
+        :target-tag="resolvedTargetTag"
         :tag-count="targetTagCount"
         :found="foundCount || 0"
         :running="running"

@@ -6,6 +6,7 @@ import type { AgentEvolutionStartParams } from '../src/composables/useAgentEvolu
 import * as analysis from '../src/utils/caAnalysis'
 import * as evolution from '../src/utils/analysis/evolution'
 import type { AgentStopReason, AgentSurvivalResult } from '../src/types/ca'
+import { AGENT_EVOLUTION_DEFAULTS } from '../src/constants/ca'
 
 const params = (overrides: Partial<AgentEvolutionStartParams> = {}): AgentEvolutionStartParams => ({
   stateCount: 2,
@@ -96,6 +97,28 @@ afterEach(() => {
 })
 
 describe('useAgentEvolution lifecycle and published state', () => {
+  it.each([
+    [Number.MAX_SAFE_INTEGER, 1000], [Infinity, 1000], [1000, 1000],
+    [-Infinity, 16], [0, 16], [16, 16], [33.9, 33],
+    [NaN, AGENT_EVOLUTION_DEFAULTS.width],
+  ])('clamps width %s to %s and completes the run', (width, expected) => {
+    const search = useAgentEvolution()
+    search.start(params({ width, generations: 1 }))
+    frames.drain()
+    expect(detect).toHaveBeenCalled()
+    expect(detect.mock.calls.every(([, options]) => options.width === expected)).toBe(true)
+    expect(search.running.value).toBe(false)
+  })
+
+  it('completes an oversized-width run with the real detector', () => {
+    detect.mockRestore()
+    const search = useAgentEvolution()
+    search.start(params({ width: 2 ** 32, generations: 1 }))
+    expect(() => frames.drain()).not.toThrow()
+    expect(search.running.value).toBe(false)
+    expect(search.evaluations.value).toBeGreaterThan(0)
+  })
+
   it('exports a 50-row limit and starts with empty reactive state', () => {
     const search = useAgentEvolution()
     expect(AGENT_EVOLUTION_TOP_ROWS).toBe(50)
@@ -415,7 +438,7 @@ describe('height calibration and boundary parameters', () => {
       populationSize: -1, memorySize: -2, sequenceLength: 0, health: -1, stagnantRepeats: -3 }))
     frames.drain()
     expect(detect).toHaveBeenCalledTimes(4)
-    expect(detect.mock.calls[0][1]).toEqual({ width: 2, height: 1, init: 'single',
+    expect(detect.mock.calls[0][1]).toEqual({ width: 16, height: 1, init: 'single',
       memorySize: 1, sequenceLength: 1, health: 1, stagnantRepeats: 0 })
     expect(search.totalGenerations.value).toBe(1)
     expect(search.height.value).toBe(1)
@@ -428,7 +451,7 @@ describe('height calibration and boundary parameters', () => {
       populationSize: 4.9, memorySize: 2.9, sequenceLength: 3.9, health: 4.9, stagnantRepeats: 2.9, init: 'random' }))
     frames.drain()
     expect(detect).toHaveBeenCalledTimes(4)
-    expect(detect.mock.calls[0][1]).toEqual({ width: 8, height: 7, init: 'random',
+    expect(detect.mock.calls[0][1]).toEqual({ width: 16, height: 7, init: 'random',
       memorySize: 2, sequenceLength: 3, health: 4, stagnantRepeats: 2 })
     expect(search.rows.every((row) => row.snapshot.init === 'random')).toBe(true)
   })

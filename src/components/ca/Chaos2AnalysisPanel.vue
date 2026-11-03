@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed } from 'vue'
 import { CHAOS2_DEFAULTS, CHAOS2_TAG } from '../../constants/ca'
 import type { AnalysisRunConfig, TaggedRule } from '../../types/ca'
@@ -39,7 +40,8 @@ const ignoreStatic = ref(CHAOS2_DEFAULTS.ignoreStatic)
 const targetTag = ref<string>(CHAOS2_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, CHAOS2_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -63,7 +65,7 @@ function onRun(config: AnalysisRunConfig): void {
     blockSize: blockSize.value,
     maxUnique: maxUnique.value,
     ignoreStatic: ignoreStatic.value,
-    targetTag: targetTag.value.trim() || CHAOS2_TAG,
+    targetTag: resolvedTargetTag.value,
   })
 }
 
@@ -107,7 +109,7 @@ function onUndoFound(): void {
           {{ blockSize }}×{{ blockSize }} patterns (like in the "to patterns" block) and we count how many
           of those blocks carry a DISTINCT pattern. A chaotic rule keeps inventing new patterns, so their
           share approaches 100%; an ordered rule reuses a small vocabulary of blocks. The tag
-          «{{ targetTag.trim() || CHAOS2_TAG }}» is applied when the share of unique patterns is no more
+          «{{ resolvedTargetTag }}» is applied when the share of unique patterns is no more
           than {{ maxUnique }}% — i.e. to rules WITHOUT chaos.
           When "ignore static patterns" is checked, blocks that are a single solid colour (every cell of
           the block is the same state, i.e. a "static"/frozen block) are excluded from both the distinct
@@ -147,7 +149,7 @@ function onUndoFound(): void {
 
       <template #footer>
         <TagFoundActions
-          :target-tag="targetTag.trim() || CHAOS2_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"

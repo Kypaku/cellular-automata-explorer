@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveTargetTag } from '../../utils/targetTag'
 import { ref, computed, watch } from 'vue'
 import { AGENT_DEFAULTS, AGENT_TAG } from '../../constants/ca'
 import type { AgentStopReason, AnalysisRunConfig, TaggedRule } from '../../types/ca'
@@ -96,8 +97,13 @@ const pagedResults = computed(() => {
 })
 
 // Any change to the filter/sort/page size (or a fresh run) starts over at page 1.
-watch([reasonFilter, nameFilter, sortKey, sortDesc, pageSize, () => props.results.length], () => {
+watch([reasonFilter, nameFilter, sortKey, sortDesc, pageSize], () => {
   page.value = 1
+})
+watch([() => props.running, () => props.results.length], ([running, length], [wasRunning]) => {
+  if ((running && !wasRunning) || length === 0) {
+    page.value = 1
+  }
 })
 
 function goToPage(next: number): void {
@@ -109,7 +115,8 @@ function goToPage(next: number): void {
 const targetTag = ref<string>(AGENT_TAG)
 
 // Number of rules currently carrying the selected target tag.
-const targetTagCount = computed(() => props.tagCounts[targetTag.value.trim()] || 0)
+const resolvedTargetTag = computed(() => resolveTargetTag(targetTag.value, AGENT_TAG))
+const targetTagCount = computed(() => props.tagCounts[resolvedTargetTag.value] || 0)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -135,7 +142,7 @@ function onRun(config: AnalysisRunConfig): void {
     health: health.value,
     stagnantRepeats: stagnantRepeats.value,
     collectDetails: showDetails.value,
-    targetTag: targetTag.value.trim() || AGENT_TAG,
+    targetTag: resolvedTargetTag.value,
   })
 }
 
@@ -179,7 +186,7 @@ function onUndoFound(): void {
           sequences (the least recently seen one is forgotten first) and loses one of its
           {{ health }} health points whenever the sequence it just read is unknown. When the health
           runs out the run stops; if the agent is still alive after the last generation, the tag
-          «{{ targetTag.trim() || AGENT_TAG }}» is applied.
+          «{{ resolvedTargetTag }}» is applied.
           For speed, dead rules (an empty generation) and rules whose generation repeats
           {{ stagnantRepeats }} times in a row are treated as finished as well — such runs stop early
           and are NOT tagged.
@@ -316,7 +323,7 @@ function onUndoFound(): void {
         </div>
 
         <TagFoundActions
-          :target-tag="targetTag.trim() || AGENT_TAG"
+          :target-tag="resolvedTargetTag"
           :tag-count="targetTagCount"
           :found="found"
           :running="running"
