@@ -70,8 +70,8 @@ export function useRuleFieldsAnalysis() {
       return
     }
     const { stateCount, mode, width, height, init, blockWidth, blockHeight, minPercent, apply } = params
-    const from = Math.max(0, Math.floor(params.from))
-    const to = Math.max(from, Math.floor(params.to))
+    const from = Number.isFinite(params.from) ? Math.max(0, Math.floor(params.from)) : 0
+    const to = Number.isFinite(params.to) ? Math.max(from, Math.floor(params.to)) : from
     const ruleItems = params.sourceMode === 'tags' ? params.rules || [] : null
     const randomLocalRules =
       params.sourceMode === 'random' && ruleCodeExceedsSafeInteger(mode, stateCount, params.neighborhood, params.depth)
