@@ -163,6 +163,9 @@ export function useRuleSubAnalysis() {
         frame = null
         return
       }
+      if (!running.value) {
+        return
+      }
       frame = requestAnimationFrame(step)
     }
 

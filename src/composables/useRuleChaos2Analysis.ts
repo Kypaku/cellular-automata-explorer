@@ -104,7 +104,7 @@ export function useRuleChaos2Analysis() {
         return
       }
       const batchEnd = Math.min(total.value - 1, index + batchSize - 1)
-      while (index <= batchEnd) {
+      while (running.value && index <= batchEnd) {
         let parts: RuleParts
         let snapshot: RuleSnapshot
         if (ruleItems) {
@@ -150,6 +150,9 @@ export function useRuleChaos2Analysis() {
         running.value = false
         currentName.value = ''
         frame = null
+        return
+      }
+      if (!running.value) {
         return
       }
       frame = requestAnimationFrame(step)
