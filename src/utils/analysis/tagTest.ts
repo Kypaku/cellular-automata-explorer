@@ -79,7 +79,15 @@ export function testRuleAgainstAllTags(parts: RuleParts, customPatterns: CustomP
 
   // Custom search — only meaningful when the user has drawn at least one template.
   const usablePatterns = customPatterns.filter(
-    (p) => !!p && p.width >= 1 && p.height >= 1 && Array.isArray(p.cells) && p.cells.some((c) => c !== CUSTOM_ANY)
+    (p) =>
+      !!p &&
+      p.width >= 1 &&
+      p.height >= 1 &&
+      p.width <= CUSTOM_SEARCH_DEFAULTS.width &&
+      p.height <= CUSTOM_SEARCH_DEFAULTS.height &&
+      Array.isArray(p.cells) &&
+      p.cells.length >= p.width * p.height &&
+      p.cells.some((c) => c !== CUSTOM_ANY)
   )
   if (usablePatterns.length) {
     const cs = detectCustomSearch(parts, {

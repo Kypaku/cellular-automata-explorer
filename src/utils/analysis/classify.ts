@@ -108,7 +108,7 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   const windowFraction = Number(options.windowFraction) > 0 ? Number(options.windowFraction) : WINDOW_FRACTION
   const chaosFlux = Number.isFinite(options.chaosFlux) ? (options.chaosFlux as number) : CHAOS_FLUX
   const sparseFill = Number.isFinite(options.sparseFill) ? (options.sparseFill as number) : SPARSE_FILL
-  const windowSize = Math.max(8, Math.floor(height / windowFraction))
+  const windowSize = Math.min(height, Math.max(8, Math.floor(height / windowFraction)))
   const start = height - windowSize
   let minD = Infinity
   let maxD = -Infinity
