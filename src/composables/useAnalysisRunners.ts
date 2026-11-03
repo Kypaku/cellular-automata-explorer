@@ -376,6 +376,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunFieldsAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || FIELDS_TAG
+    if (fields.running.value) return
     fieldsTracker.reset()
     fields.start({
       stateCount: stateCount.value,
@@ -424,6 +425,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunGlidersAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || GLIDERS_TAG
+    if (gliders.running.value) return
     glidersTracker.reset()
     gliders.start({
       stateCount: stateCount.value,
@@ -470,6 +472,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunCustomSearchPayload): void {
     const tag = String(targetTag || '').trim() || CUSTOM_SEARCH_TAG
+    if (customSearch.running.value) return
     customSearchTracker.reset()
     customSearch.start({
       stateCount: stateCount.value,
@@ -513,6 +516,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunLinesAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || LINES_TAG
+    if (lines.running.value) return
     linesTracker.reset()
     lines.start({
       stateCount: stateCount.value,
@@ -558,6 +562,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunChaosAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || CHAOS_TAG
+    if (chaos.running.value) return
     chaosTracker.reset()
     chaos.start({
       stateCount: stateCount.value,
@@ -599,6 +604,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunChaos2AnalysisPayload): void {
     const tag = String(targetTag || '').trim() || CHAOS2_TAG
+    if (chaos2.running.value) return
     chaos2Tracker.reset()
     chaos2.start({
       stateCount: stateCount.value,
@@ -638,6 +644,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunAllStatesAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || ALL_STATES_TAG
+    if (allStates.running.value) return
     allStatesTracker.reset()
     allStates.start({
       stateCount: stateCount.value,
@@ -678,6 +685,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     targetTag,
   }: RunAgentAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || AGENT_TAG
+    if (agent.running.value) return
     agentTracker.reset()
     agent.start({
       stateCount: stateCount.value,
@@ -827,6 +835,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     options,
   }: RunSubAnalysisPayload): void {
     const tag = String(targetTag || '').trim() || LARGE_STRUCTURES_TAG
+    if (sub.running.value) return
     subTracker.reset()
     sub.start({
       stateCount: stateCount.value,
