@@ -177,7 +177,7 @@ export function encodeShareLink(state: ShareLinkState): string {
   }
   parts.push(['init', state.init])
   if (state.init === 'custom') {
-    parts.push(['seed', state.seed || '0'])
+    parts.push(['seed', state.seed])
   }
   parts.push(['w', String(state.width)])
   parts.push(['h', String(state.height)])
