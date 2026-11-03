@@ -82,8 +82,8 @@ export function canMaterializeLocal(config: CaConfig): boolean {
   return config.localDigits <= LOCAL_MATERIALIZE_LIMIT
 }
 
-/** Builds classifier `parts` (rule identity) from a saved rule snapshot. */
-export function partsFromSnapshot(snapshot: RuleSnapshot): RuleParts {
+/** Builds classifier `parts` (rule identity) from a snapshot or just its rule fields. */
+export function partsFromSnapshot(snapshot: RuleSnapshot | RuleParts): RuleParts {
   const stateCount = normalizeStateCount(snapshot.stateCount)
   if (snapshot.mode === 'descendants') {
     return {

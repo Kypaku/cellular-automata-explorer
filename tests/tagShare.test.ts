@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, ref } from 'vue'
 import { useTagInteractions, type TagInteractionsDeps } from '../src/composables/useTagInteractions'
 import { useCaShareLink } from '../src/composables/useCaShareLink'
+import { signatureOf } from '../src/composables/useRuleTags.helpers'
 import { CUSTOM_SEARCH_STORAGE_KEY } from '../src/constants/ca'
 import { testRuleAgainstAllTags, type TagTestResult } from '../src/utils/caAnalysis'
 import { encodeShareLink, parseShareLink, type ShareLinkState } from '../src/utils/caShareLink'
@@ -31,6 +32,8 @@ function tagHarness(overrides: Partial<TagInteractionsDeps> = {}) {
   }
   const deps: TagInteractionsDeps = {
     mode: ref<RuleMode>('totalistic'), stateCount: ref(2), codeValue: ref(6),
+    neighborhood: ref(3), depth: ref(1), emissionInputValue: ref('101'),
+    collisionMode: ref('sum'), collisionFixed: ref(1),
     ruleInputValue: ref('01101001'), captureRuleSnapshot: vi.fn(() => snapshot()),
     applyRuleSnapshot: vi.fn(), tags: tags as unknown as TagInteractionsDeps['tags'], ...overrides,
   }
@@ -86,16 +89,16 @@ describe('useTagInteractions', () => {
   it('derives reactive tags from numeric totalistic and local rules', () => {
     const { api, deps, tags, assigned } = tagHarness()
     expect(api.currentRuleTags.value).toEqual(['favorite'])
-    expect(tags.tagsForRule).toHaveBeenLastCalledWith({ stateCount: 2, mode: 'totalistic', code: 6, localRule: '' })
+    expect(tags.tagsForRule).toHaveBeenLastCalledWith({ stateCount: 2, mode: 'totalistic', code: 6, localRule: '', neighborhood: 3, depth: 1 })
     deps.codeValue.value = 9
     expect(api.currentRuleTags.value).toEqual(['favorite'])
-    expect(tags.tagsForRule).toHaveBeenLastCalledWith({ stateCount: 2, mode: 'totalistic', code: 9, localRule: '' })
+    expect(tags.tagsForRule).toHaveBeenLastCalledWith({ stateCount: 2, mode: 'totalistic', code: 9, localRule: '', neighborhood: 3, depth: 1 })
     deps.mode.value = 'local'
     deps.stateCount.value = 3
     deps.ruleInputValue.value = '012'
     assigned.value = ['new tag']
     expect(api.currentRuleTags.value).toEqual(['new tag'])
-    expect(tags.tagsForRule).toHaveBeenLastCalledWith({ stateCount: 3, mode: 'local', code: 0, localRule: '012' })
+    expect(tags.tagsForRule).toHaveBeenLastCalledWith({ stateCount: 3, mode: 'local', code: 0, localRule: '012', neighborhood: 3, depth: 1 })
   })
 
   it('uses a reactive large totalistic table and falls back when it is empty', () => {
@@ -105,11 +108,13 @@ describe('useTagInteractions', () => {
     api.onToggleTag('large')
     expect(tags.toggleTagOnRule).toHaveBeenLastCalledWith('large', {
       stateCount: 2, mode: 'totalistic', code: 0, localRule: '', totalisticRule: table.value,
+      neighborhood: 3, depth: 1,
     }, snapshot())
     table.value = ''
     api.onToggleTag('small')
     expect(tags.toggleTagOnRule).toHaveBeenLastCalledWith('small', {
       stateCount: 2, mode: 'totalistic', code: 6, localRule: '',
+      neighborhood: 3, depth: 1,
     }, snapshot())
     deps.mode.value = 'local'
     provider.mockClear()
@@ -132,7 +137,7 @@ describe('useTagInteractions', () => {
     const { api, tags } = tagHarness()
     const result: TagTestResult = { tag: 'result', passed: true, kind }
     api.onApplyTestTag(result)
-    const parts = { stateCount: 2, mode: 'totalistic', code: 6, localRule: '' }
+    const parts = { stateCount: 2, mode: 'totalistic', code: 6, localRule: '', neighborhood: 3, depth: 1 }
     if (kind === 'class') {
       expect(tags.applyAnalysisTag).toHaveBeenCalledExactlyOnceWith('result', parts, snapshot())
       expect(tags.applyOrthogonalTag).not.toHaveBeenCalled()
@@ -205,26 +210,59 @@ describe('useTagInteractions', () => {
     expect(api.tagTestResults.value).toEqual([])
   })
 
-  // Bug: useTagInteractions.ts:50. For descendants/e=101/fixed=1, expect
-  // descendants parts with emission/collision settings; receives local/01101001.
-  it.skip('preserves descendants identity when toggling its tag', () => {
+  it('preserves descendants identity when toggling its tag', () => {
     const saved = snapshot({ mode: 'descendants', code: 0, emissionRule: '101', collisionMode: 'fixed', collisionFixed: 1 })
-    const { api, tags } = tagHarness({ mode: ref('descendants'), captureRuleSnapshot: () => saved })
+    const { api, tags } = tagHarness({
+      mode: ref('descendants'), emissionInputValue: ref('101'),
+      collisionMode: ref('fixed'), collisionFixed: ref(1), captureRuleSnapshot: () => saved,
+    })
     api.onToggleTag('descendants')
     expect(tags.toggleTagOnRule).toHaveBeenCalledWith('descendants', {
       stateCount: 2, mode: 'descendants', code: 0, localRule: '', emissionRule: '101', collisionMode: 'fixed', collisionFixed: 1,
     }, saved)
   })
 
-  // Bug: useTagInteractions.ts:43-50. For totalistic code=6/n=5/d=2, expect
-  // n=5/d=2 in the identity; both fields are omitted (default identity n=3/d=1).
-  it.skip('includes nondefault neighborhood and depth in tag identity', () => {
-    const saved = snapshot({ neighborhood: 5, depth: 2 })
-    const { api, tags } = tagHarness({ captureRuleSnapshot: () => saved })
+  it.each([5, 7])('includes nondefault neighborhood and depth in tag identity (n=%i)', (neighborhood) => {
+    const saved = snapshot({ neighborhood, depth: 2 })
+    const { api, tags } = tagHarness({ neighborhood: ref(neighborhood), depth: ref(2), captureRuleSnapshot: () => saved })
     api.onToggleTag('deep')
     expect(tags.toggleTagOnRule).toHaveBeenCalledWith('deep', {
-      stateCount: 2, mode: 'totalistic', code: 6, localRule: '', neighborhood: 5, depth: 2,
+      stateCount: 2, mode: 'totalistic', code: 6, localRule: '', neighborhood, depth: 2,
     }, saved)
+  })
+
+  it.each([
+    ['totalistic', '2|totalistic|6'],
+    ['local', '2|local|01101001'],
+  ] as const)('keeps the legacy 3/1 signature and finds existing %s tags', (mode, signature) => {
+    const { api, deps, tags } = tagHarness({ mode: ref(mode) })
+    vi.mocked(deps.tags.tagsForRule).mockImplementation((parts) => signatureOf(parts) === signature ? ['legacy'] : [])
+    expect(api.currentRuleTags.value).toEqual(['legacy'])
+    api.onToggleTag('legacy')
+    expect(signatureOf(tags.toggleTagOnRule.mock.calls[0]![1])).toBe(signature)
+  })
+
+  it('reacts to all rule identity fields without capturing a snapshot', () => {
+    const { api, deps } = tagHarness()
+    vi.mocked(deps.tags.tagsForRule).mockImplementation((parts) => [signatureOf(parts)])
+    expect(api.currentRuleTags.value).toEqual(['2|totalistic|6'])
+    deps.neighborhood.value = 5
+    expect(api.currentRuleTags.value).toEqual(['2|totalistic|6|5|1'])
+    deps.depth.value = 2
+    expect(api.currentRuleTags.value).toEqual(['2|totalistic|6|5|2'])
+    deps.mode.value = 'local'
+    expect(api.currentRuleTags.value).toEqual(['2|local|01101001|5|2'])
+    deps.neighborhood.value = 7
+    expect(api.currentRuleTags.value).toEqual(['2|local|01101001|7|2'])
+    deps.mode.value = 'descendants'
+    expect(api.currentRuleTags.value).toEqual(['2|descendants|101|sum|1'])
+    deps.emissionInputValue.value = '010'
+    expect(api.currentRuleTags.value).toEqual(['2|descendants|010|sum|1'])
+    deps.collisionMode.value = 'fixed'
+    expect(api.currentRuleTags.value).toEqual(['2|descendants|010|fixed|1'])
+    deps.collisionFixed.value = 0
+    expect(api.currentRuleTags.value).toEqual(['2|descendants|010|fixed|0'])
+    expect(deps.captureRuleSnapshot).not.toHaveBeenCalled()
   })
 })
 

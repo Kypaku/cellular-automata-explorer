@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
-import type { CustomPattern, RuleMode, RuleParts, RuleSnapshot } from '../types/ca'
+import type { CollisionMode, CustomPattern, RuleMode, RuleParts, RuleSnapshot } from '../types/ca'
 import { CUSTOM_SEARCH_STORAGE_KEY } from '../constants/ca'
 import { partsFromSnapshot } from '../utils/caMath'
 import { testRuleAgainstAllTags, type TagTestResult } from '../utils/caAnalysis'
@@ -8,10 +8,15 @@ import type { useRuleTags } from './useRuleTags'
 export interface TagInteractionsDeps {
   mode: Ref<RuleMode>
   stateCount: Ref<number>
+  neighborhood: Ref<number>
+  depth: Ref<number>
   codeValue: Ref<number>
   /** Totalistic digit table when codes exceed 2^53 (it then replaces `codeValue`), else undefined. */
   totalisticRule?: () => string | undefined
   ruleInputValue: Ref<string>
+  emissionInputValue: Ref<string>
+  collisionMode: Ref<CollisionMode>
+  collisionFixed: Ref<number>
   captureRuleSnapshot: () => RuleSnapshot
   applyRuleSnapshot: (snapshot: RuleSnapshot | null | undefined) => void
   tags: ReturnType<typeof useRuleTags>
@@ -42,12 +47,19 @@ export function useTagInteractions(deps: TagInteractionsDeps) {
   /** Fields that identify "the same rule" for tagging, independent of init/seed/height. */
   function currentRuleParts(): RuleParts {
     const totalisticRule = mode.value === 'totalistic' ? deps.totalisticRule?.() : undefined
-    if (totalisticRule) {
-      return { stateCount: stateCount.value, mode: 'totalistic', code: 0, localRule: '', totalisticRule }
-    }
-    return mode.value === 'totalistic'
-      ? { stateCount: stateCount.value, mode: 'totalistic', code: codeValue.value, localRule: '' }
-      : { stateCount: stateCount.value, mode: 'local', code: 0, localRule: ruleInputValue.value }
+    // Read reactive inputs directly: capturing a snapshot writes to the rule stores.
+    return partsFromSnapshot({
+      stateCount: stateCount.value,
+      mode: mode.value,
+      code: totalisticRule ? 0 : codeValue.value,
+      totalisticRule,
+      localRule: ruleInputValue.value,
+      neighborhood: deps.neighborhood.value,
+      depth: deps.depth.value,
+      emissionRule: deps.emissionInputValue.value,
+      collisionMode: deps.collisionMode.value,
+      collisionFixed: deps.collisionFixed.value,
+    })
   }
 
   const currentRuleTags = computed(() => tags.tagsForRule(currentRuleParts()))

@@ -381,7 +381,11 @@ const {
   onPrevTaggedRule,
   onJumpToTaggedRule,
   onImportFile,
-} = useTagInteractions({ mode, stateCount, codeValue, totalisticRule: currentTotalisticRule, ruleInputValue, captureRuleSnapshot, applyRuleSnapshot, tags: tagsApi })
+} = useTagInteractions({
+  mode, stateCount, neighborhood, depth, codeValue, totalisticRule: currentTotalisticRule,
+  ruleInputValue, emissionInputValue, collisionMode, collisionFixed,
+  captureRuleSnapshot, applyRuleSnapshot, tags: tagsApi,
+})
 
 const {
   onRunAnalysis,
