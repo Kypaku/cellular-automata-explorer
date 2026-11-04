@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+- Tests: 1480 (were 160) — every module in `src/utils` and `src/composables`, the batch-analysis detectors, PNG export, and seeded round-trip properties for links, rule JSON, saved rules and tags (`tests/cx021RoundTrip.test.ts`).
+
+### Fixed
+- Saved rules: an emptied template or descendants rule came back as the rule derived from the old code (126 / `111`); a stored totalistic code was not clamped to the new maximum after changing states and then cells/rows; a link with another number of states cut the previous seed to the link's width.
+- Rule JSON: the all-zero rule is written as `"000": 0` (empty braces did not read back); a list that repeats states as weights (`[0, 0, 1]`) now survives a link.
+- Links: an empty custom seed is kept.
+- Legend: editing a cell after loading a JSON with random outputs no longer brings the old random outputs back; probability cells with states removed by a smaller number of states are dropped.
+- Analyses: starting an analysis that is already running no longer wipes its undo history; non-numeric range bounds no longer loop forever; Stop inside a batch stops at once; the classifier window never exceeds the diagram height; the tag test skips unusable templates.
+- Tags: the current rule's tag accounts for descendants mode, cells per row and previous rows; navigation after removing a tag and the tag counter; an empty target tag counts the fallback tag the run actually uses.
+- Complex conditions: two import/export bugs.
+- Descendants: an empty emission rule is no longer replaced by the default one.
+- Diagram continuation: the history when H < depth, and the energy grid is cleared.
+- Panels: agent-evolution width is limited to 16–1000 (a larger one threw and left the run stuck); the agent analysis keeps its page while results arrive; the PNG size label shows the size of the file actually made; the custom seed accepts the full width.
+- Tree search: `jitterGenome` changes exactly `count` distinct genes.
+- Texts: README, CONTRIBUTING, RELEASE and in-app hints now match the code (random start, what a link restores, Fields/Gliders/NoLines/agent conditions, CI jobs); the highest state is named by its symbol (`0-b`), not its number (`0-11`).
+
 ## 0.2.0 — 2026-10-30
 
 ### Added
