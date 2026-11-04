@@ -217,6 +217,10 @@ export function buildRuleJson(
       lines.push(`  "${formatRulePattern(index, config)}": ${value}`)
     }
   }
+  if (total === 0) {
+    // An empty table would not parse back ("No patterns found"); spell out one zero.
+    lines.push(`  "${formatRulePattern(0, config)}": 0`)
+  }
   return {
     text: `{\n${lines.join(',\n')}\n}`,
     total,

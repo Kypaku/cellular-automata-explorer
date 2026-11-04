@@ -290,7 +290,8 @@ function parseStochastic(raw: string, states: number, localDigits: number): Reco
     if (!Number.isSafeInteger(index) || index >= localDigits) {
       fail(`"st" index ${index} is outside the rule table`)
     }
-    const choices = parseStateString(match[2], states, states, 'st')
+    // A JSON list may repeat states as weights ([0, 0, 1]), so no length cap.
+    const choices = parseStateString(match[2], states, Infinity, 'st')
     if (choices.length < 2) {
       fail('"st" needs at least two states per template')
     }

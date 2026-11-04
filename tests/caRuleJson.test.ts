@@ -126,11 +126,12 @@ describe('buildRuleJson output', () => {
     expect(built).toEqual({ text: built.text, total: 2, truncated: false, supported: true })
   })
 
-  it('produces an empty table for the all-zero rule', () => {
+  it('writes one explicit zero for the all-zero rule, so it parses back', () => {
     const built = buildRuleJson('00000000', 2)
     expect(built.total).toBe(0)
     expect(built.truncated).toBe(false)
-    expect(built.text).toBe('{\n\n}')
+    expect(built.text).toBe('{\n  "000": 0\n}')
+    expect(parseRuleJson(built.text, 2)).toMatchObject({ rule: '00000000', error: null })
   })
 
   it('writes stochastic options as list values and parses them back', () => {
