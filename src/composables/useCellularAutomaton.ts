@@ -439,6 +439,7 @@ export function useCellularAutomaton() {
     } else if (mode.value === 'descendants') {
       onLegendEmissionCellClick(index, direction)
     } else {
+      stochasticRule.value = null
       const nextRule = cycleLocalRuleDigit(currentLocalRule(), stateCount.value, index, neighborhood.value, depth.value, direction)
       ruleInputValue.value = nextRule
       localRules[stateCount.value] = nextRule
@@ -557,10 +558,8 @@ export function useCellularAutomaton() {
     storeCurrentEmission()
     ensureStateEntries(count)
     stateCount.value = count
-    if (totalisticRules[count]) {
-      // The digit table may have been stored under another cells/rows shape.
-      fitTotalisticToShape()
-    }
+    // The code or digit table may have been stored under another cells/rows shape.
+    fitTotalisticToShape()
     ruleInputValue.value = localRules[count]
     seedInputValue.value = seedValues[count]
     syncDescendantsInputs()
@@ -627,9 +626,14 @@ export function useCellularAutomaton() {
     if (totalisticRules[nextStateCount]) {
       fitTotalisticToShape()
     }
-    localRules[nextStateCount] =
-      snapshot.localRule ||
-      buildLocalRuleFromTotalistic(
+    // An empty rule is kept only when it was captured in its own mode; other
+    // snapshots (share links, famous rules) leave it '' meaning "not given".
+    const keepLocal = snapshot.localRule !== undefined && (snapshot.localRule !== '' || snapshot.mode === 'local')
+    const keepEmission =
+      snapshot.emissionRule !== undefined && (snapshot.emissionRule !== '' || snapshot.mode === 'descendants')
+    localRules[nextStateCount] = keepLocal
+      ? snapshot.localRule
+      : buildLocalRuleFromTotalistic(
         totalisticCodes[nextStateCount],
         nextStateCount,
         neighborhood.value,
@@ -638,7 +642,7 @@ export function useCellularAutomaton() {
       )
     localRuleDirty[nextStateCount] = true
     emissionRules[nextStateCount] = sanitizeEmissionRule(
-      snapshot.emissionRule || defaultEmissionRule(nextStateCount),
+      keepEmission ? snapshot.emissionRule ?? '' : defaultEmissionRule(nextStateCount),
       nextStateCount
     )
     collisionMode.value = snapshot.collisionMode || DEFAULT_COLLISION_MODE
@@ -690,6 +694,12 @@ export function useCellularAutomaton() {
   function applyShareState(state: ShareLinkState): void {
     const states = normalizeStateCount(state.stateCount)
     ensureStateEntries(states)
+    if (states !== stateCount.value) {
+      // Save the previous state before the link changes the width used to trim its seed.
+      storeCurrentRule()
+      storeCurrentSeed()
+      stateCount.value = states
+    }
     init.value = state.init
     if (state.init === 'custom') {
       // applyRuleSnapshot copies seedValues[states] into the seed input.
