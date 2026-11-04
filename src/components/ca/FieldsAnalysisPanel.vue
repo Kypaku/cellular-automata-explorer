@@ -104,8 +104,8 @@ function onUndoFound(): void {
         <label class="ca-label">
           Separate run: the W×H generation is cut into patches {{ blockWidth }}×{{ blockHeight }},
           patches are compared up to a horizontal shift (so field drift doesn't break a
-          match). The tag «{{ resolvedTargetTag }}» is applied if the most frequent patch covers at least
-          K% of all patches. The tag is independent and can coexist with any class
+          match). Single-color patches are skipped. The tag «{{ resolvedTargetTag }}» is applied if the most frequent patch occurs at least twice and covers at least
+          K% of the remaining patches. The tag is independent and can coexist with any class
           (currently {{ modeLabel }} for {{ stateCount }} states).
         </label>
       </template>

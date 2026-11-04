@@ -84,7 +84,7 @@ describe('useCaStatusText: rule and seed status', () => {
     s.updateSeedStatus()
     expect(s.deps.ruleInputValue.value).toBe('ab9')
     expect(s.deps.seedValues[12]).toBe('ba0')
-    expect(s.ruleLabelText.value).toBe('Local rule: 1728 digits from 0 to 11 in order 000..bbb')
+    expect(s.ruleLabelText.value).toBe('Local rule: 1728 digits from 0 to b in order 000..bbb')
     expect(s.ruleStatusText.value).toBe('3/1728 positions, the rest are treated as 0')
   })
 
@@ -367,5 +367,14 @@ describe('useCaSizeControls', () => {
     expect(s.run).toHaveBeenCalledTimes(1)
     expect(s.H.value).toBe(100)
     expect(s.W.value).toBe(101)
+  })
+})
+
+describe('useCaStatusText: digit alphabet past 9', () => {
+  it('names the highest state by its symbol (0-9, a-z), not its number', () => {
+    const s = makeStatus()
+    s.deps.stateCount.value = 12
+    s.updateSeedStatus()
+    expect(s.seedLabelText.value).toBe('Initial row: digits 0-b, the row is centered')
   })
 })

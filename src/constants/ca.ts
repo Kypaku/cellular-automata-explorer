@@ -159,11 +159,11 @@ export interface AnalysisClass {
 // Ordered list of the classes with short descriptions for the UI legend.
 export const ANALYSIS_CLASSES: AnalysisClass[] = [
   { tag: ANALYSIS_TAGS.DEAD, description: 'everything dies out or turns into a uniform background' },
-  { tag: ANALYSIS_TAGS.FIXED, description: 'freezes into a still image (2 identical rows in a row)' },
+  { tag: ANALYSIS_TAGS.FIXED, description: 'freezes into a still image (the last depth rows repeat with period 1)' },
   { tag: ANALYSIS_TAGS.PERIODIC, description: 'settles into a repeating cycle of rows' },
-  { tag: ANALYSIS_TAGS.STABLE, description: 'the number of live cells stays constant, but the pattern shifts' },
+  { tag: ANALYSIS_TAGS.STABLE, description: 'the number of live cells stays constant (the pattern may still change)' },
   { tag: ANALYSIS_TAGS.CHAOTIC, description: 'violent, unpredictable activity with no repeats' },
-  { tag: ANALYSIS_TAGS.COMPLEX, description: 'localized stable structures on an empty background' },
+  { tag: ANALYSIS_TAGS.COMPLEX, description: 'sparse but active: few live cells that keep changing (a hint at localized structures)' },
   { tag: ANALYSIS_TAGS.UNDEFINED, description: 'the class did not settle within the allotted H rows' },
 ]
 

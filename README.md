@@ -32,11 +32,11 @@ headless from the same evolution core the analyses use: `npm run demo-gif` (see
   - **Descendants** — every live cell emits children to the left, center and right; colliding
     children are merged by sum, at random or into a fixed state.
 - Totalistic and local rules can read 3, 5 or 7 cells per row and up to 8 previous rows.
-- Configurable diagram width/height, initial state (single center cell or random noise with a
-  given density), random rule generation, manual code/seed entry.
+- Configurable diagram width/height, initial state (single center cell, a random
+  row with every state equally likely, or a custom seed), random rule generation, manual code/seed entry.
 - Link to a rule: the URL hash holds the rule and initial conditions, kept up to date as you
   edit (no reload, no new history entries); **copy link** next to the rule buttons copies it.
-  Opening the link restores the same diagram, e.g. elementary rule 110:
+  Opening the link restores the same rule and settings (a random initial row is drawn anew), e.g. elementary rule 110:
   [`…/pages/ca2026/#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220`](https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=110&n=3&d=1&init=single&w=401&h=220).
   Keys: `s` states, `m` mode, `r` code (or `rule` digits for huge template tables and totalistic codes past 2^53), `n`/`d`
   neighborhood and previous rows, `e`/`c`/`f`/`energy` for descendants, `init`/`seed`, `w`/`h`,
@@ -55,23 +55,23 @@ sample of them, or already-tagged rules) and tags the results:
 | Analysis | Tag | What it does |
 |---|---|---|
 | Classification | `Dead`/`Fixed`/`Periodic`/`Stable`/`Chaotic`/`Complex`/`Undefined` | The automaton's base behavior class (mutually exclusive tags). |
-| Fields | `Fields` | Tiles the diagram into blocks and looks for a repeating (possibly shifting) pattern covering most of the field. |
-| Gliders | `Gliders` | Looks for a localized structure that reappears shifted sideways within the light cone (a moving object), with guards against false positives on fields. |
+| Fields | `Fields` | Tiles the diagram into blocks and looks for a repeating (possibly shifting) pattern: at least K% of the non-uniform blocks, and at least two matches (single-color blocks are not counted). |
+| Gliders | `Gliders` | Looks for a localized structure that reappears shifted sideways within the light cone (a moving object), with guards against false positives on fields; the `all` condition also accepts a zero shift and skips the background check. |
 | Custom search | `customSearch` | The user draws one or more templates (specific states, an "any" wildcard, and equality variables); a rule passes when none of the templates ever occur. |
-| Absence of lines | `NoLines` | Checks for full-height vertical/diagonal (any slope) solid-pattern lines; the tag marks the **absence** of lines. |
+| Absence of lines | `NoLines` | Checks for full-height vertical/diagonal (any slope) solid-pattern lines; the tag marks rules with fewer than N such lines in every direction (the **absence** of lines). |
 | Chaos | `NoChaos` | Reduces the diagram to a pattern map; chaos is judged by whether the dominant pattern fails to stand out from the distribution; the tag marks the **absence** of chaos. |
 | Chaos 2 | `NoChaos2` | Counts the share of distinct M×M blocks; the tag marks rules whose share stays at or below a threshold (**absence** of chaos). |
 | All states | `AllStates` | Every state value appears in the bottom part (settled rows) of the diagram. |
-| Agent survival | `AgentSurvives` | An observer in the middle column remembers a few short sequences of its own cell and loses health on each unknown one; the tag marks rules it survives. |
-| Evolutionary / tree search | `AgentHunted` / `AgentTracked` | Searches rule space (genetic population or a tree of single mutations) for rules the agent does not survive but that keep it alive as long as possible. |
+| Agent survival | `AgentSurvives` | An observer in the middle column remembers a few short sequences of its own cell and loses health on each unknown one; the tag marks rules it survives (a field that dies out or freezes ends the test without the tag). |
+| Evolutionary / tree search | `AgentHunted` / `AgentTracked` | Searches rule space (genetic population or a tree of mutants, each gene changing with a set probability) for rules the agent does not survive but that keep it alive as long as possible. |
 | Sub-analysis | `LargeStructures` | An extra pass with its own parameters (width/range/K/N%/R%/etc.) over selected rules, with the ability to apply a found rule back to the main automaton. |
 | View as patterns | — | Reduces the rendered diagram to an M×M block map with a color legend of unique patterns. |
 
-All analysis panels share one run-control component (`ca/AnalysisRunControls.vue`) with three
-rule sources:
+The batch analysis panels share one run-control component (`ca/AnalysisRunControls.vue`) with three
+rule sources (evolutionary and tree search have their own controls):
 - **code range** (from–to),
-- **random sample** (N random codes from the range — useful when the code space is
-  astronomically large),
+- **random sample** (N random codes from the range; when codes exceed 2^53, N random rules
+  from the whole space instead),
 - **already-tagged rules**.
 
 ### Tags
@@ -203,10 +203,11 @@ npm run release                       # npm run build, then sync dist/ into ../k
 ### CI
 
 `.github/workflows/ci.yml` (GitHub Actions, Node LTS, npm cache):
-- every push and pull request: `npm ci`, `npm run type-check`, `npm test`, `npm run build`;
-- a pushed tag `v*` (e.g. `git tag v1.2.0 && git push origin v1.2.0`) additionally runs a
-  release build after the checks and uploads `dist/` as the workflow artifact
-  `ca2026-dist-<tag>` (kept 90 days; download it from the run page).
+- push to `master`, a pushed tag `v*` and every pull request: job `check` — `npm ci`,
+  `npm run type-check`, `npm test`, `npm run build`;
+- a pushed tag `v*` (e.g. `git tag v1.2.0 && git push origin v1.2.0`) additionally runs
+  `release-build` (uploads `dist/` as the workflow artifact `ca2026-dist-<tag>`, kept 90 days)
+  and `deploy-site` (publishes to kypaku.github.io/pages/ca2026 when the deploy token is set).
 
 - a pushed tag `v*` also runs `deploy-site` (CD): it builds, syncs `dist/` into
   `Kypaku/kypaku.github.io` `pages/ca2026`, commits `ca2026: publish build <tag> <date> UTC` as

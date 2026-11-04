@@ -49,7 +49,7 @@ export function useCaStatusText(deps: CaStatusTextDeps) {
       'Local rule: ' +
       config.localDigits +
       ' digits from 0 to ' +
-      config.maxDigit +
+      stateChar(config.maxDigit) +
       ' in order ' +
       toBaseN(0, config.taps, config.states) +
       '..' +
@@ -67,7 +67,7 @@ export function useCaStatusText(deps: CaStatusTextDeps) {
       seedInputValue.value = clean
     }
     seedValues[stateCount.value] = clean
-    seedLabelText.value = `Initial row: digits 0-${config.maxDigit}, the row is centered`
+    seedLabelText.value = `Initial row: digits 0-${stateChar(config.maxDigit)}, the row is centered`
     seedStatusText.value = clean.length
       ? `${clean.length}/${W.value} cells, the row will be centered`
       : 'if left empty, "custom field" mode will use a single central cell'

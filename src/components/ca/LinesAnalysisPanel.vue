@@ -124,7 +124,7 @@ function onUndoFound(): void {
           allowed to repeat with a temporal period of up to {{ maxPeriod }} block-rows (1 = constant color,
           as before): every p-th block-row is taken, in every phase. If {{ lineCount }} lines aren't reached
           in any direction, the pattern size M is increased up to {{ maxBlock }}. The tag
-          «{{ resolvedTargetTag }}» is applied to rules where no lines were found at all.
+          «{{ resolvedTargetTag }}» is applied to rules where {{ lineCount }} lines were not reached in any direction.
           The tag is independent and can coexist
           with any class (currently {{ modeLabel }} for {{ stateCount }} states).
         </label>

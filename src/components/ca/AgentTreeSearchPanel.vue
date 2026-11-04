@@ -285,7 +285,7 @@ function onTagBest(): void {
         frozen rule keeps only {{ frozenPenalty }}% of its score) the branch is a dead end: the walk
         steps back and takes the next best sibling. Once it is back at the starting rule the tree is
         used up — the run stops, or starts over from another random rule when «start over» is on.
-        No rule is ever tested twice. CALIBRATION: once at least {{ survivorPercent }}% of one child
+        No rule is tested twice, except the re-measure after calibration. CALIBRATION: once at least {{ survivorPercent }}% of one child
         set survives the whole height, H is multiplied by {{ heightGrowth }} (up to {{ maxHeight }})
         and that set is re-measured.
       </label>

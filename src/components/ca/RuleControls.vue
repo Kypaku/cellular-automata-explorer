@@ -317,7 +317,7 @@ const emit = defineEmits([
               :checked="energyEnabled"
               @change="emit('set-energy-enabled', ($event.target as HTMLInputElement).checked)"
             />
-            energy: each live cell carries energy, split among its descendants and conserved per generation
+            energy: each live cell carries energy, split among its descendants and conserved per generation (a parent with no descendants loses it)
           </label>
         </div>
         <div class="ca-control" v-if="energyEnabled">

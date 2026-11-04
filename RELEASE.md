@@ -49,7 +49,7 @@ with the `SITE_DEPLOY_TOKEN` secret set, CI does step 3 — see *Automatic site 
    git push origin master
    git push origin v0.2.0        # CI runs the checks and uploads dist/ as ca2026-dist-v0.2.0
    ```
-2. Check the CI run for the tag on GitHub (Actions → CI) — both jobs green.
+2. Check the CI run for the tag on GitHub (Actions → CI) — all three jobs green (`check`, `release-build`, `deploy-site`).
 3. Publish the site: in `../kypaku.github.io` review `git status`, open
    `pages/ca2026/index.html` locally, then commit with the command the release script printed
    (`ca2026: publish build ...`) and `git push`.

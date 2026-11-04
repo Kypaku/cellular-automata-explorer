@@ -15,7 +15,7 @@ npm run dev          # local dev server (Vite)
 
 ## Before you open a pull request
 
-CI (`.github/workflows/ci.yml`) runs these on every push and pull request; please run them
+CI (`.github/workflows/ci.yml`) runs these on pushes to `master`, on `v*` tags and on every pull request; please run them
 locally first:
 
 ```bash
