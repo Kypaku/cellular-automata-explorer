@@ -223,14 +223,15 @@ describe('damageSpreading', () => {
     let t = 0
     const step: StepFn = (rows) => {
       const isY = history.length % 2 === 1
-      history.push(isY ? [] : rows.map((row) => row[0]))
+      history.push(rows.map((row) => row[0]))
       const out = new Uint8Array(N)
       out[0] = 1 + (t++ >> 1)
       if (isY) out[1] = 1 // keeps the damage alive, so all three steps run
       return out
     }
     damageSpreading({ k: 9, n: 1, D: 2, mode: 'local', table: [] }, new Uint8Array(N), 3, step)
-    expect(history.filter((rows) => rows.length)).toEqual([[0], [0, 1], [1, 2]])
+    // x and y take turns; both must keep their own two rows.
+    expect(history).toEqual([[0], [0], [0, 1], [0, 1], [1, 2], [1, 2]])
   })
 
   it('follows real rules: additive W90 gives the Pascal triangle mod 2, W0 kills, W204 holds', () => {
