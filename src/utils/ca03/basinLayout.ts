@@ -207,3 +207,50 @@ export function toSVG(
   s.push('</svg>')
   return s.join('\n')
 }
+
+export interface BasinPacking {
+  positions: Array<{ x: number; y: number }>
+  width: number
+  height: number
+}
+
+/**
+ * Puts boxes of different sizes in rows, keeping their order, so that the result
+ * fills a `boxW` x `boxH` window at the largest scale; a small basin takes
+ * only its own room, not the room of the largest one.
+ */
+export function packBasins(
+  boxes: Array<{ width: number; height: number }>,
+  boxW: number,
+  boxH: number,
+  gap = 12,
+): BasinPacking {
+  const wrapAt = (limit: number): BasinPacking => {
+    const positions: BasinPacking['positions'] = []
+    let width = 0, y = 0, i = 0
+    while (i < boxes.length) {
+      let end = i + 1, used = boxes[i].width, rowH = boxes[i].height
+      while (end < boxes.length && used + gap + boxes[end].width <= limit) {
+        used += gap + boxes[end].width
+        rowH = Math.max(rowH, boxes[end].height)
+        end++
+      }
+      for (let x = 0; i < end; x += boxes[i].width + gap, i++) {
+        positions.push({ x, y: y + (rowH - boxes[i].height) / 2 })
+      }
+      width = Math.max(width, used)
+      y += rowH + gap
+    }
+    return { positions, width, height: Math.max(0, y - gap) }
+  }
+
+  let best = wrapAt(0)
+  let bestScale = 0
+  for (let i = 0, sum = 0; i < boxes.length; i++) {
+    sum += boxes[i].width + (i ? gap : 0)
+    const packed = wrapAt(sum)
+    const scale = Math.min(boxW / Math.max(1, packed.width), boxH / Math.max(1, packed.height))
+    if (scale > bestScale) { bestScale = scale; best = packed }
+  }
+  return best
+}

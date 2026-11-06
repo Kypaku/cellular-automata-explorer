@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  packBasins,
   basins, formatRingState, layoutBasins, layoutRuleBasins, ringGraph, ringStateToRow, stepIndex, toSVG,
 } from '../../src/utils/ca03'
 
@@ -107,5 +108,43 @@ describe('basinLayout', () => {
     expect(svg).not.toMatch(/<s"/); expect(svg).toContain('&lt;s&quot;')
     expect(svg).not.toMatch(/\d\.\d\d/)
     expect(svg).toContain('currentColor')
+  })
+})
+
+describe('packBasins', () => {
+  const overlaps = (a: { x: number; y: number }, s: { width: number; height: number }, b: { x: number; y: number }, u: { width: number; height: number }) =>
+    a.x < b.x + u.width && b.x < a.x + s.width && a.y < b.y + u.height && b.y < a.y + s.height
+
+  it('keeps the order, leaves no overlap, stays inside its reported size', () => {
+    const boxes = [
+      { width: 400, height: 400 }, { width: 400, height: 400 }, { width: 120, height: 150 },
+      { width: 60, height: 60 }, { width: 50, height: 30 }, { width: 50, height: 30 },
+    ]
+    for (const [w, h] of [[900, 400], [300, 700], [1600, 200]]) {
+      const packed = packBasins(boxes, w, h, 10)
+      expect(packed.positions).toHaveLength(boxes.length)
+      packed.positions.forEach((p, i) => {
+        expect(p.x + boxes[i].width).toBeLessThanOrEqual(packed.width)
+        expect(p.y + boxes[i].height).toBeLessThanOrEqual(packed.height)
+        for (let j = i + 1; j < boxes.length; j++) expect(overlaps(p, boxes[i], packed.positions[j], boxes[j])).toBe(false)
+      })
+    }
+  })
+
+  it('a small basin does not cost the room of the largest one', () => {
+    const boxes = [{ width: 400, height: 400 }, { width: 20, height: 20 }, { width: 20, height: 20 }]
+    const packed = packBasins(boxes, 800, 400, 10)
+    expect(packed.height).toBe(400)
+    expect(packed.width).toBe(460)
+  })
+
+  it('wraps into a tall window', () => {
+    const boxes = [{ width: 100, height: 100 }, { width: 100, height: 100 }]
+    expect(packBasins(boxes, 100, 400, 10)).toMatchObject({ width: 100, height: 210 })
+    expect(packBasins(boxes, 400, 100, 10)).toMatchObject({ width: 210, height: 100 })
+  })
+
+  it('handles an empty list', () => {
+    expect(packBasins([], 100, 100)).toEqual({ positions: [], width: 0, height: 0 })
   })
 })

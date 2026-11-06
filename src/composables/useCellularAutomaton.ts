@@ -409,7 +409,12 @@ export function useCellularAutomaton() {
   }
 
   function onSeedInput(event: Event): void {
-    seedInputValue.value = inputValue(event)
+    applySeed(inputValue(event))
+  }
+
+  /** Makes `seed` (state digits) the custom first row and redraws. */
+  function applySeed(seed: string): void {
+    seedInputValue.value = seed
     storeCurrentSeed()
     updateSeedStatus()
     init.value = 'custom'
@@ -798,6 +803,7 @@ export function useCellularAutomaton() {
     onRuleInput,
     applyRuleJson,
     onSeedInput,
+    applySeed,
     onRandomRule,
     onEmissionInput,
     setCollisionMode,
