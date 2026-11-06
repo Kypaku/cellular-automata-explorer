@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- Tests: 1657 (were 160) — every module in `src/utils` and `src/composables`, the batch-analysis detectors, PNG export, and seeded round-trip properties for links, rule JSON, saved rules and tags (`tests/cx021RoundTrip.test.ts`).
+- Tests: 1692 (were 160) — every module in `src/utils` and `src/composables`, the batch-analysis detectors, PNG export, and seeded round-trip properties for links, rule JSON, saved rules and tags (`tests/cx021RoundTrip.test.ts`).
 - Groundwork for the next version: pure modules in `src/utils/ca03` with their tests. Nothing in the interface uses them yet, so the app does not change. They cover rule metrics (Langton's λ, entropies, damage spreading, mirror and complement rules), inverse dynamics (preimages, Garden of Eden rows, surjective and injective rules), attractor basins on a ring, exchange with Golly (RLE, rule names, `.rule` text), reproducible seeds with CSV and JSON export, and rules written as a formula.
 
 ### Changed
