@@ -128,8 +128,7 @@ export function listPreimages(rule: CARule, row: Uint8Array, limit: number): Uin
   };
   for (let s = 0; s < V && res.length < limit; s++) {
     if (!prepare(s)) continue;
-    for (let j = 0; j < n - 1; j++) x[(j - radius + L) % L] = Math.floor(s / k ** (n - 2 - j)) % k;
-    walk(s);
+    walk(s); // the walk writes every cell of x, so the start window needs no copying
   }
   return res;
 }
