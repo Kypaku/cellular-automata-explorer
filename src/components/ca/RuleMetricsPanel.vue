@@ -72,7 +72,7 @@ function applyRelated(entry: RelatedEntry): void {
       </button>
     </h3>
     <div v-if="!collapsed" class="ca-control ca-control--wide">
-      <div v-if="blocked" class="ca-meter ca-render-warn">{{ blocked }}</div>
+      <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
         <label class="ca-label">Numbers for {{ label }}. The entropy and divergence read the last row of the field.</label>
         <div v-if="caveat" class="ca-meter">{{ caveat }}</div>

@@ -79,7 +79,7 @@ function downloadSvg(): void {
       </button>
     </h3>
     <div v-if="!collapsed" class="ca-control ca-control--wide">
-      <div v-if="blocked" class="ca-meter ca-render-warn">{{ blocked }}</div>
+      <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
         <label class="ca-label">Where every state of a small ring ends up under {{ label }}.</label>
         <div class="ca-inline ca03-wrap">

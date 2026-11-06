@@ -164,7 +164,7 @@ function applyRandomSeed(): void {
           >{{ item.label }}</button>
         </span>
       </Ca03Fact>
-      <div v-if="unavailable" class="ca-meter ca-render-warn">{{ unavailable }}</div>
+      <div v-if="unavailable" class="ca-meter">{{ unavailable }}</div>
       <template v-if="ready">
         <textarea class="ca-input ca03-textarea" readonly spellcheck="false" aria-label="export text" :value="shownText"></textarea>
         <div class="ca-inline ca03-wrap">

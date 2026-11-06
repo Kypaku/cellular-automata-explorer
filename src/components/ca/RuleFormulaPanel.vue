@@ -78,7 +78,7 @@ function apply(): void {
       </button>
     </h3>
     <div v-if="!collapsed" class="ca-control ca-control--wide">
-      <div v-if="blocked" class="ca-meter ca-render-warn">{{ blocked }}</div>
+      <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
         <Ca03Fact topic="formula">
           <span class="ca-meter">For {{ k }} states and {{ n }} cells. {{ variables }}</span>

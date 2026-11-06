@@ -103,7 +103,7 @@ function setRow(event: Event): void {
       </button>
     </h3>
     <div v-if="!collapsed" class="ca-control ca-control--wide">
-      <div v-if="blocked" class="ca-meter ca-render-warn">{{ blocked }}</div>
+      <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
         <label class="ca-label">What can come before a row under {{ label }}: going backwards on the ring.</label>
         <div v-if="caveat" class="ca-meter">{{ caveat }}</div>
