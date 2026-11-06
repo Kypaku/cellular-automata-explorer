@@ -49,6 +49,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
     ws();
   }
   let width = -1;
+  let height = -1;
   let rule: string | undefined;
   for (;;) { // заголовок: пары «ключ = значение» через запятую, порядок произвольный
     const ks = i;
@@ -67,7 +68,8 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
       const ns = i;
       while (i < len && text[i] >= '0' && text[i] <= '9') i++;
       if (ns === i) fail(ns, `header field "${key}" needs a number`);
-      if (key === 'x') width = +text.slice(ns, i); // y для разбора тела не нужна
+      if (key === 'x') width = +text.slice(ns, i);
+      else height = +text.slice(ns, i);
     } else fail(ks, `unknown header field "${key}"`);
     ws();
     if (text[i] !== ',') break;
@@ -75,6 +77,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
     ws();
   }
   if (width < 0) fail(i, 'the header has no x field');
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || height < 1) fail(i, 'invalid x or y dimensions');
   const rows: number[][] = [];
   let cur: number[] = [];
   let maxState = 0;
@@ -92,6 +95,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
     if (t === '') fail(len, 'the closing "!" is missing');
     if (t === '!') { i++; bang = true; break; }
     if (t === '$') { // «3$» — конец строки и две пустые строки
+      if (rows.length + rep > height) fail(cs, 'the body exceeds the declared y');
       i++;
       rows.push(cur); // исправлено основным: текущая строка — до пустых
       for (let r = 1; r < rep; r++) rows.push([]);
@@ -104,6 +108,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
     else if (t >= 'A' && t <= 'X') { s = t.charCodeAt(0) - 64; multistate = true; }
     else s = fail(i, `invalid symbol "${t}"`);
     i++;
+    if (rows.length >= height) fail(cs, 'the body exceeds the declared y');
     if (s > maxState) maxState = s;
     for (let r = 0; r < rep; r++) {
       if (cur.length >= width) fail(cs, 'a row is longer than the declared x');
@@ -111,6 +116,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
     }
   }
   if (!bang) fail(len, 'the closing "!" is missing');
+  if (text.slice(i).replace(/#[^\r\n]*/g, '').trim()) fail(i, 'unexpected data after "!"');
   if (cur.length > 0) rows.push(cur); // последняя строка без «$»
   const filled = rows.map(r => { // короткие строки дополняются нулями до width
     const u = new Uint8Array(width);
@@ -242,7 +248,6 @@ export function parseRuleTable(text: string): { name: string; rule: CARule } {
     if (!seen[p]) { seen[p] = 1; table[p] = out; filled++; }
   };
   for (const { no, tokens } of lines) {
-    if (filled === size) break;
     const value = (token: string): number | null => {
       if (vars.has(token)) return null;
       if (!/^\d+$/.test(token) || +token >= k) bad(no, `"${token}" is neither a state below ${k} nor a variable`);
@@ -254,6 +259,7 @@ export function parseRuleTable(text: string): { name: string; rule: CARule } {
     if (outLiteral === null && !names.includes(tokens[3])) {
       bad(no, `The output "${tokens[3]}" is a variable that the inputs do not bind`);
     }
+    if (filled === size) continue;
     const bound = new Map<string, number>();
     const at = (i: number) => inputs[i] ?? (bound.get(tokens[i]) as number);
     const walk = (depth: number): void => {

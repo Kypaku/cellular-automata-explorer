@@ -15,15 +15,15 @@ const related = useCa03Task<'related'>()
 watch(
   () => (collapsed.value || !rule.value || !lastRow.value ? null : [rule.value, lastRow.value] as const),
   (input) => {
+    metrics.clear()
     if (input) metrics.schedule({ kind: 'metrics', rule: input[0], row: input[1] })
-    else metrics.clear()
   },
 )
 watch(
   () => (collapsed.value ? null : rule.value),
   (value) => {
+    related.clear()
     if (value) related.run({ kind: 'related', rule: value })
-    else related.clear()
   },
 )
 

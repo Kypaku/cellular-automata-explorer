@@ -17,7 +17,7 @@ const MAX_BASINS = 16
 const DEFAULT_LENGTH = 8
 
 const collapsed = ref(true)
-const chosenLength = ref(DEFAULT_LENGTH)
+const chosenLength = ref<number | null>(null)
 const selected = ref<number | null>(null)
 const task = useCa03Task<'basins'>()
 
@@ -26,14 +26,14 @@ const maxLength = computed(() => Math.floor(Math.log(LIMITS.basinStates) / Math.
 const graphLength = computed(() => Math.floor(Math.log(LIMITS.basinGraph) / Math.log(k.value) + 1e-9))
 // A rule with many states starts on a ring that can still be drawn.
 const ringLength = computed(() =>
-  Math.max(1, Math.min(chosenLength.value, chosenLength.value === DEFAULT_LENGTH ? graphLength.value : maxLength.value)))
+  Math.max(1, Math.min(chosenLength.value ?? Math.min(DEFAULT_LENGTH, graphLength.value), maxLength.value)))
 
 watch(
   () => (collapsed.value || !rule.value ? null : [rule.value, ringLength.value] as const),
   (input) => {
     selected.value = null
+    task.clear()
     if (input) task.schedule({ kind: 'basins', rule: input[0], L: input[1], maxBasins: MAX_BASINS })
-    else task.clear()
   },
 )
 

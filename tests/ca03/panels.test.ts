@@ -11,6 +11,8 @@ import { exportRowDigits } from '../../src/utils/ca03/exchange'
 import { toTable } from '../../src/utils/ca03/rule'
 import { partsFromSnapshot } from '../../src/utils/caMath'
 import type { RuleSnapshot } from '../../src/types/ca'
+import { runTask, type TaskRequest } from '../../src/utils/ca03/tasks'
+import * as taskRunner from '../../src/utils/ca03/taskRunner'
 import {
   button, byClass, byType, change, click, clickButton, hasButton, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
   type TestNode,
@@ -23,6 +25,9 @@ vi.setConfig({ testTimeout: 30000 })
 const unmounts: Array<() => void> = []
 afterEach(() => {
   while (unmounts.length) unmounts.pop()!()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 function tableOf(code: number) {
@@ -444,6 +449,153 @@ describe('0.3 panels: Golly and export', () => {
     await type(root, 'import text', 'W110')
     await clickButton(root, 'import')
     expect(ca.mode.value).toBe('local')
+    expect(currentTable(ca)).toEqual(expected(110))
+  })
+})
+
+describe('cx034: panel regressions', () => {
+  function controlledTasks() {
+    vi.useFakeTimers()
+    interface ControlledTask {
+      request: TaskRequest
+      cancel: ReturnType<typeof vi.fn>
+      finish: (result?: ReturnType<typeof runTask>) => void
+      fail: (message: string) => void
+    }
+    const created: ControlledTask[] = []
+    vi.spyOn(taskRunner, 'startTask').mockImplementation((request) => {
+      let resolve!: (value: never) => void
+      let reject!: (error: Error) => void
+      const promise = new Promise<never>((yes, no) => { resolve = yes; reject = no })
+      const task = {
+        request,
+        cancel: vi.fn(() => reject(new taskRunner.TaskCancelledError())),
+        finish: (result = runTask(request)) => resolve(result as never),
+        fail: (message: string) => reject(new Error(message)),
+      }
+      created.push(task)
+      return { promise, cancel: task.cancel }
+    })
+    return created
+  }
+
+  async function flush() {
+    await Promise.resolve()
+    await nextTick()
+  }
+
+  it('hides old metrics and related-rule actions as soon as the rule changes', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(RuleMetricsPanel, api)
+    await vi.advanceTimersByTimeAsync(120)
+    pending.forEach((worker) => worker.finish())
+    await flush()
+    expect(textOf(root)).toContain('0.625')
+    expect(hasButton(root, 'mirror: rule 124')).toBe(true)
+    api.applyRule({ k: 3, n: 3, table: Array(27).fill(0) }, 'new', 'golly')
+    await nextTick()
+    expect(textOf(root)).not.toContain('0.625')
+    expect(hasButton(root, 'mirror: rule 124')).toBe(false)
+  })
+
+  it('hides the old basin table and picture while a new ring length is pending', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(BasinFieldPanel, api)
+    await vi.advanceTimersByTimeAsync(120)
+    pending[0].finish()
+    await flush()
+    expect(byType(root, 'circle')).toHaveLength(256)
+    await change(root, 'ring length', '7')
+    expect(textOf(root)).not.toContain('256 states')
+    expect(byType(root, 'circle')).toHaveLength(0)
+    expect(hasButton(root, 'download SVG')).toBe(false)
+  })
+
+  it('hides the old count and seed actions while a different field row is pending', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(204)
+    const root = await show(InverseDynamicsPanel, api)
+    await vi.advanceTimersByTimeAsync(120)
+    pending.filter((w) => w.request.kind.startsWith('preimage')).forEach((w) => w.finish())
+    await flush()
+    expect(byClass(root, 'ca03-state--row')).toHaveLength(1)
+    await clickButton(root, 'first')
+    expect(byClass(root, 'ca03-state--row')).toHaveLength(0)
+    expect(textOf(root)).not.toContain('preimage(s) on a ring')
+  })
+
+  it('cancels the old garden search immediately when the rule changes', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(InverseDynamicsPanel, api)
+    pending[0].finish()
+    await flush()
+    const oldGarden = pending.find((w) => w.request.kind === 'gardens')!
+    expect(oldGarden).toBeDefined()
+    api.applyRule({ k: 2, n: 3, table: expected(30) }, 'new', 'golly')
+    await nextTick()
+    expect(oldGarden.cancel).toHaveBeenCalledTimes(1)
+    oldGarden.finish({ garden: { word: '111', searchedTo: 3 }, orphan: null })
+    await flush()
+    expect(textOf(root)).not.toContain('no predecessor on a ring of 3')
+  })
+
+  it('allows explicitly choosing length 8 for five states after the drawable default', async () => {
+    controlledTasks()
+    const { ca, api } = setup()
+    ca.setStateCount(5)
+    const root = await show(BasinFieldPanel, api)
+    expect(labelled(root, 'ring length').props.value).toBe(5)
+    await change(root, 'ring length', '8')
+    expect(labelled(root, 'ring length').props.value).toBe(8)
+  })
+
+  it.each(['Calculation failed in worker', 'Worker failed to load', 'Stopped after 8 s'])('shows task failure: %s', async (message) => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(BasinFieldPanel, api)
+    await vi.advanceTimersByTimeAsync(120)
+    pending[0].fail(message)
+    await flush()
+    expect(textOf(byClass(root, 'ca-render-warn')[0])).toBe(message)
+  })
+
+  it('shows a failed file read without changing the current rule', async () => {
+    const { api, ca } = setup(110)
+    const root = await show(GollyExchangePanel, api)
+    const onChange = labelled(root, 'import file').props.onChange as (event: unknown) => Promise<void>
+    await onChange({ target: { value: 'broken.rule', files: [{ text: async () => { throw new Error('File could not be read') } }] } })
+    await nextTick()
+    expect(textOf(root)).toContain('File could not be read')
+    expect(currentTable(ca)).toEqual(expected(110))
+  })
+
+  it('ignores a slow file after a newer file has been imported', async () => {
+    const { api, ca } = setup(110)
+    const root = await show(GollyExchangePanel, api)
+    const onChange = labelled(root, 'import file').props.onChange as (event: unknown) => Promise<void>
+    let resolve!: (text: string) => void
+    const slowText = new Promise<string>((done) => { resolve = done })
+    const slow = onChange({ target: { value: 'a', files: [{ text: () => slowText }] } })
+    await onChange({ target: { value: 'b', files: [{ text: async () => 'W30' }] } })
+    resolve('W90')
+    await slow
+    expect(currentTable(ca)).toEqual(expected(30))
+  })
+
+  it('ignores a file read completed after the panel was unmounted', async () => {
+    const { api, ca } = setup(110)
+    const { root, unmount } = mountPanel(GollyExchangePanel, { api })
+    await openPanel(root)
+    const onChange = labelled(root, 'import file').props.onChange as (event: unknown) => Promise<void>
+    let resolve!: (text: string) => void
+    const text = new Promise<string>((done) => { resolve = done })
+    const reading = onChange({ target: { value: 'a', files: [{ text: () => text }] } })
+    unmount()
+    resolve('W90')
+    await reading
     expect(currentTable(ca)).toEqual(expected(110))
   })
 })

@@ -63,7 +63,11 @@ export function startTask<K extends TaskKind>(
     }
     cancel = () => stop(new TaskCancelledError())
     // Rule objects may be reactive proxies, which structured clone refuses.
-    worker.postMessage(plainRequest(request))
+    try {
+      worker.postMessage(plainRequest(request))
+    } catch (error) {
+      stop(error instanceof Error ? error : new Error(String(error)))
+    }
   })
   return { promise, cancel: () => cancel() }
 }

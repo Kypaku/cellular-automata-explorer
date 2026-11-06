@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import type { Ca03RuleApi } from '../../composables/useCa03Rule'
 import { downloadText } from '../../utils/ca03/download'
 import {
@@ -32,6 +32,8 @@ const importError = ref('')
 const importNotes = ref<string[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
 const seedWord = ref('ca2026')
+let importSerial = 0
+onScopeDispose(() => { importSerial++ })
 
 const snapshotK = computed(() => props.api.snapshot().stateCount)
 const seedRow = computed<Uint8Array | null>(() => rows.value[0] ?? null)
@@ -106,11 +108,13 @@ function download(): void {
 }
 
 function onImportInput(event: Event): void {
+  importSerial++
   importText.value = (event.target as HTMLTextAreaElement).value
   importError.value = ''
 }
 
 function runImport(): void {
+  importSerial++
   importNotes.value = []
   const snapshot = props.api.snapshot()
   try {
@@ -130,8 +134,16 @@ async function onFile(event: Event): Promise<void> {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  importText.value = await file.text()
-  runImport()
+  const serial = ++importSerial
+  try {
+    const text = await file.text()
+    if (serial !== importSerial) return
+    importText.value = text
+    runImport()
+  } catch (reason) {
+    if (serial !== importSerial) return
+    importError.value = reason instanceof Error ? reason.message : String(reason)
+  }
 }
 
 function onSeedWord(event: Event): void {

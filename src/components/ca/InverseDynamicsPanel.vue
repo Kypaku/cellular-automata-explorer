@@ -36,8 +36,9 @@ const surjLimit = computed(() => {
 watch(
   () => (collapsed.value ? null : rule.value),
   (value) => {
+    surjectivity.clear()
+    gardens.clear()
     if (value) surjectivity.run({ kind: 'surjectivity', rule: value })
-    else { surjectivity.clear(); gardens.clear() }
   },
 )
 watch(surjectivity.status, (status) => {
@@ -49,12 +50,11 @@ watch(surjectivity.status, (status) => {
 watch(
   () => (collapsed.value || !rule.value || !row.value ? null : [rule.value, row.value] as const),
   (input) => {
+    count.clear()
+    list.clear()
     if (input) {
       count.schedule({ kind: 'preimageCount', rule: input[0], row: input[1] })
       list.schedule({ kind: 'preimageList', rule: input[0], row: input[1], limit: LIST_LIMIT })
-    } else {
-      count.clear()
-      list.clear()
     }
   },
 )

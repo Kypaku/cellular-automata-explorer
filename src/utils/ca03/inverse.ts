@@ -55,7 +55,7 @@ export function countPreimages(rule: CARule, row: Uint8Array): number {
       const nxt = new Float64Array(V), y = row[i];
       for (let v = 0; v < V; v++) {
         const c = vec[v];
-        if (c > LIM) return Infinity; // путей через вершину уже больше 2^53
+        // Large intermediate counts may still die out before the ring closes.
         if (!c) continue;
         const base = (v % kp) * k;
         for (let a = 0; a < k; a++)
