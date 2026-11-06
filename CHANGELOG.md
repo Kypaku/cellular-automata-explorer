@@ -19,6 +19,7 @@
 - Particle conservation: pressing "make it conserve" on a rule that already conserves the state changes nothing and offers no undo of its own; undo still returns the rule from before the last real change.
 - PNG export: a descendants rule with the energy view on evolves the same way as on screen (the file used to ignore energy).
 - Tree search: raising the height no longer goes past the limit on the number of rules.
+- Code field: a value past the maximum, or text that is not a code, no longer stays in the field after you leave it while the rule keeps another code; `1e20` in the number field gives the maximum, not rule 1.
 - Exact codes at 2^53 and above: a code exactly representable as a number gives the right digits for totalistic and local rules, and a link gives the same rule for its exponent and decimal spellings. A link with a code just past the maximum is refused (it used to read as rule 0).
 - Saved rules: an emptied template or descendants rule came back as the rule derived from the old code (126 / `111`); a stored totalistic code was not clamped to the new maximum after changing states and then cells/rows; a link with another number of states cut the previous seed to the link's width.
 - Rule JSON: the all-zero rule is written as `"000": 0` (empty braces did not read back); a list that repeats states as weights (`[0, 0, 1]`) now survives a link.

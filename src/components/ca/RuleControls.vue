@@ -218,7 +218,7 @@ const emit = defineEmits([
             :value="codeText"
             title="exact rule code (too large for the slider)"
             @input="emit('code-number-input', $event)"
-            @change="emit('code-number-change')"
+            @change="emit('code-number-change', $event)"
           />
         </div>
         <div class="ca-inline" v-else>
@@ -241,7 +241,7 @@ const emit = defineEmits([
             :aria-label="sliderLabelText"
             :value="codeValue"
             @input="emit('code-number-input', $event)"
-            @change="emit('code-number-change')"
+            @change="emit('code-number-change', $event)"
           />
           <span class="ca-out">{{ codeValue }}</span>
         </div>

@@ -368,12 +368,21 @@ export function useCellularAutomaton() {
       refresh()
       return
     }
-    const nextValue = parseInt(raw, 10)
+    // A number field also takes "1e20": parseInt would read that as 1.
+    const nextValue = Number(raw)
     if (isNaN(nextValue)) {
       return
     }
     setActiveCode(nextValue)
     refresh()
+  }
+
+  /** Puts the code back in the field: Vue leaves typed text alone when the code itself did not change. */
+  function onCodeNumberChange(event?: Event): void {
+    refresh()
+    if (event) {
+      ;(event.target as HTMLInputElement).value = bigCode.value ? codeText.value : String(codeValue.value)
+    }
   }
 
   function onRuleInput(event: Event): void {
@@ -788,6 +797,7 @@ export function useCellularAutomaton() {
     convertTotalisticToTemplate,
     onCodeSliderInput,
     onCodeNumberInput,
+    onCodeNumberChange,
     onHeightSliderInput,
     onHeightNumberInput,
     onWidthSliderInput,
