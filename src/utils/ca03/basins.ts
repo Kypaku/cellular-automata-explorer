@@ -44,7 +44,8 @@ export function stepIndex(rule: CARule, L: number, idx: number): number {
   return imageInto(rule, L, idx, new Int32Array(L));
 }
 
-export function basins(rule: CARule, L: number): BasinInfo[] {
+/** Global transition graph on a ring: next[idx] is the image of ring index idx. */
+export function ringGraph(rule: CARule, L: number): Int32Array {
   validateRule(rule);
   if (!Number.isInteger(L) || L < 1) throw new RangeError("basins: L must be a positive integer");
   const states = Math.pow(rule.k, L);
@@ -53,6 +54,12 @@ export function basins(rule: CARule, L: number): BasinInfo[] {
   const next = new Int32Array(states);
   const x = new Int32Array(L);
   for (let idx = 0; idx < states; idx++) next[idx] = imageInto(rule, L, idx, x);
+  return next;
+}
+
+export function basins(rule: CARule, L: number): BasinInfo[] {
+  const next = ringGraph(rule, L);
+  const states = next.length;
   // входящие степени и CSR обратных рёбер (off/radj)
   const indeg = new Int32Array(states);
   for (let i = 0; i < states; i++) indeg[next[i]]++;
