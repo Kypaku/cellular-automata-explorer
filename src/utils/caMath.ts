@@ -175,6 +175,16 @@ export function totalisticTable(code: number, states: number, neighborhood: numb
     }
     return table
   }
+  if (Number.isInteger(code) && !Number.isSafeInteger(code)) {
+    // Integer division must not round the quotient before extracting digits.
+    const base = BigInt(config.states)
+    let remaining = BigInt(code)
+    for (let sum = 0; sum < config.totalisticDigits; sum++) {
+      table.push(Number(remaining % base))
+      remaining /= base
+    }
+    return table
+  }
   for (let sum = 0; sum < config.totalisticDigits; sum++) {
     table.push(Math.floor(code / Math.pow(config.states, sum)) % config.states)
   }
@@ -512,6 +522,15 @@ export function codeToLocalRule(code: number, states: number, neighborhood: numb
   const config = getConfig(states, neighborhood, depth)
   const normalized = Math.max(0, Math.min(Math.pow(config.states, config.localDigits) - 1, Math.floor(code)))
   let rule = ''
+  if (Number.isInteger(normalized) && !Number.isSafeInteger(normalized)) {
+    const base = BigInt(config.states)
+    let remaining = BigInt(normalized)
+    for (let i = 0; i < config.localDigits; i++) {
+      rule += stateChar(Number(remaining % base))
+      remaining /= base
+    }
+    return rule
+  }
   let remaining = normalized
   for (let i = 0; i < config.localDigits; i++) {
     rule += stateChar(remaining % config.states)

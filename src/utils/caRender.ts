@@ -305,7 +305,7 @@ export function extendDiagram(params: ExtendDiagramParams): Uint8Array[] {
   const window: Uint8Array[] = []
   for (let i = config.depth; i >= 1; i--) {
     const idx = previousRows.length - i
-    window.push(idx >= 0 ? previousRows[idx] : priors[priors.length + idx] || new Uint8Array(width))
+    window.push(idx >= 0 ? previousRows[idx] : priors[config.depth - 1 + idx] || new Uint8Array(width))
   }
   for (let i = 0; i < extraRows; i++) {
     const y = previousRows.length + i

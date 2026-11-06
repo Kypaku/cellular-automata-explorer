@@ -379,7 +379,13 @@ function parseParams(params: Map<string, string>): ShareLinkState {
         totalisticRule = totalisticCodeStringToRule(raw, stateCount, neighborhood, depth) as string
       } else {
         // Older links wrote such codes in exponent form; their low digits are already lost.
-        totalisticRule = totalisticCodeToRule(parseCode(raw, config.totalisticMax, 'r'), stateCount, neighborhood, depth)
+        const value = parseCode(raw, config.totalisticMax, 'r')
+        const maxText = totalisticMaxString(stateCount, neighborhood, depth)
+        // The numeric maximum can round up to the first code outside the range.
+        if (BigInt(value) > BigInt(maxText)) {
+          fail(`"r" is larger than the largest code (${maxText})`)
+        }
+        totalisticRule = totalisticCodeToRule(value, stateCount, neighborhood, depth)
       }
     } else {
       const ruleText = params.get('rule')

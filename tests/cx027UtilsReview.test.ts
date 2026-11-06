@@ -11,8 +11,7 @@ import { buildRuleJson, mirrorTemplateIndex, parseRuleJson } from '../src/utils/
 import { encodeShareLink, parseShareLink } from '../src/utils/caShareLink'
 import { buildConservingRule, checkConservation } from '../src/utils/caConservation'
 
-// The five BUG cases were run and failed with the documented actual results.
-// Keep their expected behavior as skipped regressions: this task cannot edit src/.
+// The five BUG cases reproduce cx027 findings fixed in cx033.
 const ctx = () => ({ fillStyle: '', fillRect() {} }) as unknown as CanvasRenderingContext2D
 const cells = (width: number, ...positions: number[]) => {
   const row = new Uint8Array(width)
@@ -83,7 +82,7 @@ describe('cx027: exact arithmetic and alphabet boundaries', () => {
     expect(sanitizeStateString('09AZaz!', undefined, states)).toBe(states === 36 ? '09azaz' : '09aa')
   })
 
-  it.skip('BUG numeric conversion: exactly representable 2^54 in base 5 changes sum 1 from 1 to 2', () => {
+  it('BUG numeric conversion: exactly representable 2^54 in base 5 changes sum 1 from 1 to 2', () => {
     // caMath.ts:179: division rounds (2^54 / 5) up before Math.floor.
     const value = 2 ** 54
     const expected = exactDigits(BigInt(value), 5, 25)
@@ -91,7 +90,7 @@ describe('cx027: exact arithmetic and alphabet boundaries', () => {
     expect(totalisticCodeToRule(value, 5, 3, 2)).toBe(expected)
   })
 
-  it.skip('BUG share link: exponent and decimal spellings of the same exact 2^54 produce different rules', () => {
+  it('BUG share link: exponent and decimal spellings of the same exact 2^54 produce different rules', () => {
     // caShareLink.ts:382 routes exponent notation through the faulty numeric table.
     const prefix = 'v=1&s=5&m=totalistic&n=3&d=2&r='
     const exact = parseShareLink(prefix + '18014398509481984')
@@ -99,7 +98,7 @@ describe('cx027: exact arithmetic and alphabet boundaries', () => {
     expect(parseShareLink(prefix + '1.8014398509481984e16')).toEqual(exact)
   })
 
-  it.skip('BUG local numeric conversion: exactly representable 2^54 fails code -> local -> code', () => {
+  it('BUG local numeric conversion: exactly representable 2^54 fails code -> local -> code', () => {
     // caMath.ts:518 rounds the quotient in the same way as totalisticTable.
     const value = 2 ** 54
     const expected = exactDigits(BigInt(value), 5, 125)
@@ -107,7 +106,7 @@ describe('cx027: exact arithmetic and alphabet boundaries', () => {
     expect(codeToLocalRule(value, 5)).toBe(expected)
   })
 
-  it.skip('BUG share-link upper bound: exponent 2^57 is accepted as zero instead of rejected above 2^57-1', () => {
+  it('BUG share-link upper bound: exponent 2^57 is accepted as zero instead of rejected above 2^57-1', () => {
     // caMath.ts:128 rounds 2^57 - 1 up to 2^57; caShareLink.ts:382 uses that bound.
     const prefix = 'v=1&s=2&m=totalistic&n=7&d=8&r='
     expect(parseShareLink(prefix + '144115188075855872').kind).toBe('invalid')
@@ -146,7 +145,7 @@ describe('cx027: torus edges, depth and continuation', () => {
     }
   })
 
-  it.skip('BUG partial prehistory: depth 3, height 1 loses the oldest supplied row on continuation', () => {
+  it('BUG partial prehistory: depth 3, height 1 loses the oldest supplied row on continuation', () => {
     // caRender.ts:243 pads priors on the right; :308 aligns them on the right.
     // Rule copies the centre of the oldest row: continuous row 1 has cell 0 = 1.
     const params = {
