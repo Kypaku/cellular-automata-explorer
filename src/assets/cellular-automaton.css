@@ -1059,3 +1059,204 @@ html.dark .ca-render-warn {
   margin-top: 6px;
   color: var(--ca-text);
 }
+
+/* 0.3 panels: metrics, inverse dynamics, basin field, formula, Golly. */
+.ca03-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 18px;
+}
+.ca03-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ca03-fact-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ca03-fact-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ca-text-secondary);
+}
+.ca-wrap .ca03-help-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 50%;
+  background: var(--ca-chip-bg);
+  color: var(--ca-text-secondary);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ca03-fact-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.ca03-help-text {
+  margin: 2px 0 0;
+  max-width: 60ch;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ca-text-secondary);
+}
+.ca03-num {
+  font: 600 15px/1.2 ui-monospace, monospace;
+}
+.ca03-wrap {
+  flex-wrap: wrap;
+}
+.ca03-state {
+  font: 500 12px/1.35 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.ca03-state--row {
+  /* width 0 keeps a long row from widening the whole panel; it scrolls on its own. */
+  display: block;
+  width: 0;
+  min-width: 100%;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+.ca03-preimages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 22px;
+}
+.ca03-preimages li {
+  min-width: 0;
+}
+.ca03-preimages .ca-meter {
+  margin-left: 8px;
+}
+.ca03-table-wrap {
+  width: 100%;
+  max-height: 260px;
+  overflow: auto;
+}
+.ca03-table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.ca03-table th,
+.ca03-table td {
+  padding: 3px 10px 3px 0;
+  text-align: right;
+  border-bottom: 0.5px solid var(--ca-border);
+}
+.ca03-table th {
+  font-weight: 500;
+  color: var(--ca-text-muted);
+}
+.ca03-table td:last-child,
+.ca03-table th:last-child {
+  text-align: left;
+}
+.ca03-formula {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ca03-formula .ca-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ca03-seg-wrap {
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.ca03-textarea {
+  min-height: 72px;
+  max-height: 240px;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+.ca03-seed-word {
+  width: 180px;
+}
+.ca03-basin-field {
+  --basin-fg: var(--ca-chip-text);
+  --basin-cycle: #b3541e;
+  --basin-sel: #7a3fd1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+html.dark .ca03-basin-field {
+  --basin-cycle: #f0a060;
+  --basin-sel: #c6a4ff;
+}
+.ca03-basin-stage {
+  position: relative;
+  height: 420px;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 10px;
+  background: var(--ca-panel);
+  overflow: hidden;
+}
+.ca03-basin-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.ca03-basin-svg--drag {
+  cursor: grabbing;
+}
+.ca03-basin-caption {
+  fill: var(--basin-fg);
+  font-weight: 600;
+}
+.ca03-edge {
+  stroke: var(--basin-fg);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+.ca03-edge--hi {
+  stroke: var(--basin-sel);
+  stroke-opacity: 1;
+}
+.ca03-node {
+  fill: var(--basin-fg);
+  cursor: pointer;
+}
+.ca03-node--cycle {
+  fill: var(--basin-cycle);
+}
+.ca03-node--path {
+  fill: var(--basin-sel);
+}
+.ca03-node--sel {
+  fill: var(--basin-sel);
+  stroke: var(--basin-fg);
+  stroke-width: 1.5;
+}
+.ca03-node:focus-visible {
+  outline: 2px solid var(--basin-sel);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .ca03-basin-stage {
+    height: 300px;
+  }
+  .ca03-formula {
+    flex-wrap: wrap;
+  }
+}

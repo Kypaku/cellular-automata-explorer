@@ -17,6 +17,7 @@ import { useAgentTreeSearch } from '../composables/useAgentTreeSearch'
 import type { TreeLogEntry } from '../composables/useAgentTreeSearch'
 import { useRuleSubAnalysis } from '../composables/useRuleSubAnalysis'
 import { useRuleConservation } from '../composables/useRuleConservation'
+import { useCa03Rule } from '../composables/useCa03Rule'
 import { useTagInteractions } from '../composables/useTagInteractions'
 import { useAnalysisRunners } from '../composables/useAnalysisRunners'
 import { useCaShareLink } from '../composables/useCaShareLink'
@@ -39,6 +40,11 @@ import AgentEvolutionPanel from './ca/AgentEvolutionPanel.vue'
 import AgentTreeSearchPanel from './ca/AgentTreeSearchPanel.vue'
 import SubAnalysisPanel from './ca/SubAnalysisPanel.vue'
 import ConservationPanel from './ca/ConservationPanel.vue'
+import RuleMetricsPanel from './ca/RuleMetricsPanel.vue'
+import InverseDynamicsPanel from './ca/InverseDynamicsPanel.vue'
+import BasinFieldPanel from './ca/BasinFieldPanel.vue'
+import RuleFormulaPanel from './ca/RuleFormulaPanel.vue'
+import GollyExchangePanel from './ca/GollyExchangePanel.vue'
 import FamousRulesPanel from './ca/FamousRulesPanel.vue'
 import { famousRuleSnapshot } from '../utils/famousRules'
 import type { FamousRule } from '../types/ca'
@@ -107,6 +113,7 @@ const {
   stochasticOptions,
   onLegendCellClick,
   onSeedInput,
+  applySeed,
   onRandomRule,
   onEmissionInput,
   setCollisionMode,
@@ -221,6 +228,14 @@ const conservationApi = useRuleConservation({
   applyRule: (rule) => applyRuleJson(rule),
   captureRuleSnapshot,
   applyRuleSnapshot,
+})
+const ca03Api = useCa03Rule({
+  snapshot: captureRuleSnapshot,
+  grid,
+  noise,
+  hasRandomTemplates: () => unref(stochasticOptions) !== null,
+  applyRuleSnapshot,
+  applySeed,
 })
 const {
   particle: conservationParticle,
@@ -635,6 +650,12 @@ const {
         @undo="undoConserving"
       />
     </div>
+
+    <div class="ca-row"><RuleMetricsPanel :api="ca03Api" /></div>
+    <div class="ca-row"><InverseDynamicsPanel :api="ca03Api" /></div>
+    <div class="ca-row"><BasinFieldPanel :api="ca03Api" /></div>
+    <div class="ca-row"><RuleFormulaPanel :api="ca03Api" /></div>
+    <div class="ca-row"><GollyExchangePanel :api="ca03Api" /></div>
 
     <div class="ca-row">
       <AnalysisPanel
