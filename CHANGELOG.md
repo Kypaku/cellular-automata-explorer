@@ -11,6 +11,7 @@
 - Contrast: the storage warning, render warnings in the dark theme and the captions on Famous rules cards reach 4.5:1.
 
 ### Fixed
+- Custom search, "load set": a JSON file with no templates, or a broken one, gets a refusal message and the drawn templates stay (a foreign file used to wipe them, a broken one was ignored in silence).
 - Tags import: a JSON file that is not a tags/rules library, or cannot be read, now gets a refusal message and the library stays as it was (a foreign file used to wipe it). If two files are picked in quick succession, the last one picked wins.
 - Tags: a rule with random outputs and a plain rule with the same digits are two rules now (they used to overwrite each other); libraries saved earlier are matched the new way. A "test current rule for tags" result can no longer be applied after the rule has changed; the list is cleared instead.
 - Browser storage: blocked storage no longer breaks the page on load, and the theme toggle works with blocked or full storage (the choice lasts for the session). The "storage is full" warning stays until the data that failed is saved, and it now also covers complex conditions.

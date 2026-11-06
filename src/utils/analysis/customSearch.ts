@@ -9,6 +9,12 @@ import type {
 } from '../../types/ca'
 import { evolveRows } from './evolve'
 
+/** The templates in a loaded set file (`{ patterns }` as saved, or a bare list); empty when it holds none. */
+export function templateSetEntries(data: unknown): unknown[] {
+  const list = Array.isArray(data) ? data : (data as { patterns?: unknown } | null)?.patterns
+  return Array.isArray(list) ? list.filter((item) => Array.isArray((item as { cells?: unknown } | null)?.cells)) : []
+}
+
 /**
  * "Custom search" test. The user supplies one or more W×H templates whose cells
  * each hold a concrete state value or the wildcard -1 ("any"). This evolves the

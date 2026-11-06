@@ -16,6 +16,7 @@ import {
 } from '../../constants/ca'
 import type { AnalysisRunConfig, CustomPattern, TaggedRule } from '../../types/ca'
 import { stateChar } from '../../utils/caMath'
+import { templateSetEntries } from '../../utils/analysis/customSearch'
 import { trySetItem } from '../../composables/useStorageWarning'
 import AnalysisRunControls from './AnalysisRunControls.vue'
 import TagTargetSelector from './TagTargetSelector.vue'
@@ -293,6 +294,7 @@ function savePatternsToFile(): void {
 }
 
 const fileInput = ref<HTMLInputElement | null>(null)
+const loadError = ref('')
 
 function triggerLoad(): void {
   fileInput.value?.click()
@@ -304,13 +306,18 @@ async function onFileChosen(event: Event): Promise<void> {
   if (!file) {
     return
   }
+  loadError.value = ''
   try {
-    const data = JSON.parse(await file.text())
-    const list = Array.isArray(data) ? data : Array.isArray(data?.patterns) ? data.patterns : []
-    const loaded = list.map(normalizePattern).filter((p: CustomPattern | null): p is CustomPattern => p !== null)
-    patterns.splice(0, patterns.length, ...loaded)
+    const loaded = templateSetEntries(JSON.parse(await file.text()))
+      .map(normalizePattern)
+      .filter((p: CustomPattern | null): p is CustomPattern => p !== null)
+    if (loaded.length) {
+      patterns.splice(0, patterns.length, ...loaded)
+    } else {
+      loadError.value = 'This file does not hold a template set.'
+    }
   } catch {
-    // ignore malformed files
+    loadError.value = 'Could not read the file: it is not valid JSON.'
   } finally {
     input.value = ''
   }
@@ -389,6 +396,7 @@ function onUndoFound(): void {
           <button type="button" @click="triggerLoad" :disabled="running">📂 load set</button>
           <input ref="fileInput" type="file" accept="application/json,.json" class="ca-cs-file" @change="onFileChosen" />
         </div>
+        <div v-if="loadError" class="ca-meter ca-render-warn">{{ loadError }}</div>
 
         <div class="ca-cs-patterns">
           <div v-for="(pattern, pi) in patterns" :key="pattern.id" class="ca-cs-pattern">
