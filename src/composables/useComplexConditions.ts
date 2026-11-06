@@ -6,6 +6,7 @@ import { computed, ref, toRaw, watch } from 'vue'
 import { COMPLEX_CONDITIONS_STORAGE_KEY } from '../constants/ca'
 import { canMaterializeLocal, getConfig, padRight, sanitizeStateString, stateChar } from '../utils/caMath'
 import { mirrorTemplateIndex, parseRuleJsonPatch } from '../utils/caRuleJson'
+import { trySetItem } from './useStorageWarning'
 
 export interface ComplexCondition {
   id: string
@@ -32,7 +33,7 @@ interface RuleFilePayload {
   depth?: number
   rule: string
   options?: Record<string, string>
-  conditions?: { name?: string; json: string; mirror?: boolean; enabled?: boolean }[]
+  conditions?: { name?: string; json: string; mirror?: boolean; enabled?: boolean; order?: number }[]
 }
 
 const RULE_FILE_TYPE = 'ca-rule-with-conditions'
@@ -68,18 +69,36 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
     enabledOrder.set(toRaw(condition), ++enableCount)
   }
 
+  function resetActive(): void {
+    for (const condition of conditions.value) {
+      condition.enabled = false
+      condition.previous = null
+    }
+    error.value = ''
+  }
+
+  const stateKey = (state: RuleState) => JSON.stringify([state.rule,
+    Object.entries(state.options).sort(([a], [b]) => a.localeCompare(b))])
+  const contextKey = () => stateKey({ rule: ctx.localRule(), options: ctx.stochasticOptions() || {} })
+  let expectedState = contextKey()
+  // Props may receive our emitted rule on the next tick. Recognize that write,
+  // but discard undo snapshots when the owner loads a different rule.
+  watch(contextKey, (key) => {
+    if (key !== expectedState) resetActive()
+    expectedState = key
+  })
+
+  function writeState(state: RuleState): void {
+    expectedState = stateKey(state)
+    ctx.apply(state)
+  }
+
   // Template indices depend on the rule shape, so a stored "previous" snapshot
   // stops being meaningful once it changes - drop the active state instead of
   // writing stale digits back into a different rule.
   watch(
     () => [ctx.stateCount(), ctx.neighborhood(), ctx.depth()],
-    () => {
-      for (const condition of conditions.value) {
-        condition.enabled = false
-        condition.previous = null
-      }
-      error.value = ''
-    }
+    resetActive
   )
 
   watch(conditions, save, { deep: true })
@@ -114,7 +133,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
         json: condition.json,
         mirror: condition.mirror,
       }))
-      localStorage.setItem(COMPLEX_CONDITIONS_STORAGE_KEY, JSON.stringify(stored))
+      trySetItem(COMPLEX_CONDITIONS_STORAGE_KEY, JSON.stringify(stored))
     } catch {
       // Storage may be full or blocked; the conditions still work for this session.
     }
@@ -188,10 +207,10 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
 
   function toggleCondition(condition: ComplexCondition): void {
     if (condition.enabled) {
-      const previous = condition.previous || {}
+      const base = baseState()
       condition.enabled = false
       condition.previous = null
-      writeValues(previous)
+      rebuildActive(base)
       return
     }
 
@@ -221,13 +240,23 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
     if (!assignments) {
       return
     }
-    const replaced = condition.previous || {}
+    const base = baseState()
     Object.assign(condition, { ...patch, json, mirror })
-    // Restoring and re-applying as two writes would read back a stale rule, so
-    // put the old values back and lay the new set on top in a single pass.
-    condition.previous = capturePrevious(assignments, replaced)
-    condition.covered = Object.keys(assignments).length
-    writeValues({ ...replaced, ...assignments })
+    rebuildActive(base)
+  }
+
+  function rebuildActive(base: RuleState): void {
+    let state = base
+    const active = conditions.value.filter((item) => item.enabled)
+      .sort((a, b) => (enabledOrder.get(toRaw(a)) ?? 0) - (enabledOrder.get(toRaw(b)) ?? 0))
+    for (const item of active) {
+      const assignments = resolveAssignments(item, item.json, item.mirror)
+      if (!assignments) continue
+      item.previous = capturePrevious(assignments, {}, state)
+      item.covered = Object.keys(assignments).length
+      state = applyValues(state, assignments)
+    }
+    writeState(state)
   }
 
   /** Parses a condition into the templates it sets, reporting a parse error to the user. */
@@ -306,7 +335,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
   }
 
   function writeValues(values: Record<string, string>): void {
-    ctx.apply(applyValues(currentState(), values))
+    writeState(applyValues(currentState(), values))
   }
 
   /** The rule with every active condition undone, so a saved file can reproduce the same setup. */
@@ -338,6 +367,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
         json: condition.json,
         mirror: condition.mirror,
         enabled: condition.enabled,
+        ...(condition.enabled ? { order: enabledOrder.get(toRaw(condition)) } : {}),
       })),
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
@@ -393,24 +423,26 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
     // One write: switching the conditions on one by one would read back a rule
     // the explorer has not received yet.
     let state = makeState(payload.rule, payload.options)
-    loaded.forEach((condition, index) => {
-      if (!stored[index].enabled) {
-        return
-      }
-      const assignments = resolveAssignments(condition, condition.json, condition.mirror)
-      if (!assignments) {
-        return
-      }
-      condition.previous = capturePrevious(assignments, {}, state)
-      condition.covered = Object.keys(assignments).length
-      condition.enabled = true
-      markEnabled(condition)
-      state = applyValues(state, assignments)
-    })
+    loaded.map((condition, index) => ({ condition, index }))
+      .sort((a, b) => (stored[a.index].order ?? a.index) - (stored[b.index].order ?? b.index))
+      .forEach(({ condition, index }) => {
+        if (!stored[index].enabled) {
+          return
+        }
+        const assignments = resolveAssignments(condition, condition.json, condition.mirror)
+        if (!assignments) {
+          return
+        }
+        condition.previous = capturePrevious(assignments, {}, state)
+        condition.covered = Object.keys(assignments).length
+        condition.enabled = true
+        markEnabled(condition)
+        state = applyValues(state, assignments)
+      })
 
     conditions.value = loaded
     resetForm()
-    ctx.apply(state)
+    writeState(state)
   }
 
   return {

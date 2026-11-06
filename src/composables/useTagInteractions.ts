@@ -4,6 +4,7 @@ import { CUSTOM_SEARCH_STORAGE_KEY } from '../constants/ca'
 import { partsFromSnapshot } from '../utils/caMath'
 import { testRuleAgainstAllTags, type TagTestResult } from '../utils/caAnalysis'
 import type { useRuleTags } from './useRuleTags'
+import { signatureOf } from './useRuleTags.helpers'
 
 export interface TagInteractionsDeps {
   mode: Ref<RuleMode>
@@ -47,13 +48,14 @@ export function useTagInteractions(deps: TagInteractionsDeps) {
   /** Fields that identify "the same rule" for tagging, independent of init/seed/height. */
   function currentRuleParts(): RuleParts {
     const totalisticRule = mode.value === 'totalistic' ? deps.totalisticRule?.() : undefined
-    // Read reactive inputs directly: capturing a snapshot writes to the rule stores.
+    // Snapshot capture is read-only; local identity also needs its random options.
     return partsFromSnapshot({
       stateCount: stateCount.value,
       mode: mode.value,
       code: totalisticRule ? 0 : codeValue.value,
       totalisticRule,
       localRule: ruleInputValue.value,
+      stochastic: mode.value === 'local' ? captureRuleSnapshot().stochastic : undefined,
       neighborhood: deps.neighborhood.value,
       depth: deps.depth.value,
       emissionRule: deps.emissionInputValue.value,
@@ -76,18 +78,24 @@ export function useTagInteractions(deps: TagInteractionsDeps) {
 
   // Result of "test current rule for tags": which tag every analysis would assign.
   const tagTestResults = ref<TagTestResult[] | null>(null)
+  let testedSignature: string | null = null
 
   // Runs every analysis on the current rule and records which tags it would get.
   function onTestRuleTags(): void {
     const parts = partsFromSnapshot(captureRuleSnapshot())
+    testedSignature = signatureOf(parts)
     tagTestResults.value = testRuleAgainstAllTags(parts, loadCustomSearchPatterns())
   }
 
   // Attaches a passed test's tag to the current rule (class tags replace the rule's
   // existing class; orthogonal tags are added independently), creating it if needed.
   function onApplyTestTag(result: TagTestResult): void {
-    const parts = currentRuleParts()
     const snapshot = captureRuleSnapshot()
+    const parts = partsFromSnapshot(snapshot)
+    if (testedSignature !== signatureOf(parts) || !tagTestResults.value?.includes(result)) {
+      tagTestResults.value = null
+      return
+    }
     if (result.kind === 'class') {
       tags.applyAnalysisTag(result.tag, parts, snapshot)
     } else {
@@ -114,8 +122,11 @@ export function useTagInteractions(deps: TagInteractionsDeps) {
     loadActiveTaggedRule()
   }
 
-  function onImportFile(file: File): void {
-    tags.importFromFile(file)
+  async function onImportFile(file: File): Promise<void> {
+    const accepted = await tags.importFromFile(file)
+    if (!accepted && tags.importError?.value && typeof window !== 'undefined') {
+      window.alert(tags.importError.value)
+    }
   }
 
   return {

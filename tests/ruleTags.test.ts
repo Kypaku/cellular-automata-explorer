@@ -403,7 +403,7 @@ describe('useRuleTags: storage and import', () => {
     expect(lib.activeTag.value).toBe('first')
   })
 
-  it.each(['{broken', 'null', 'false', '42', '"text"'])('rejects invalid imported data %s without changing state', async raw => {
+  it.each(['{broken', 'null', 'false', '42', '"text"', '{}', '{"tags":null,"rules":"wrong"}'])('rejects invalid imported data %s without changing state', async raw => {
     const lib = populate()
     lib.jumpTo(2)
     const before = JSON.stringify(lib.rules)
@@ -435,7 +435,7 @@ describe('useRuleTags: storage and import', () => {
     expect(JSON.parse(stored.get(RULES_STORAGE_KEY)!)).toEqual(lib.rules)
   })
 
-  it.each([{}, { tags: null, rules: 'wrong' }, { tags: [], rules: [] }])('accepts empty/missing arrays in import %j', async payload => {
+  it.each([{ tags: [], rules: [] }])('accepts an explicitly empty library in import %j', async payload => {
     const lib = populate()
     expect(await lib.importFromFile(fileWith(payload))).toBe(true)
     expect(lib.tags).toEqual([])

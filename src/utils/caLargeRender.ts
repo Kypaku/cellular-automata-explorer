@@ -15,7 +15,7 @@
 // canvas size limit entirely. Supports both up-scaling (N pixels per cell) and
 // down-scaling (N cells per pixel), the latter being what large fields need.
 import { statePalette } from '../constants/ca'
-import { evolveStep } from './caRender'
+import { evolveStep, evolveStepDescendantsEnergy } from './caRender'
 import type { StochasticTable } from './caRuleJson'
 import type { CaConfig, CollisionMode, RuleMode } from '../types/ca'
 
@@ -24,13 +24,18 @@ import type { CaConfig, CollisionMode, RuleMode } from '../types/ca'
 // downloads fine. Used only to decide whether to show an inline preview.
 export const MAX_PREVIEW_SIDE = 16384
 
+/** Render-specific settings travel with config through the render panel. */
+export interface DiagramRenderConfig extends CaConfig {
+  energy?: { initialEnergy: number }
+}
+
 /**
  * Immutable inputs describing the current rule, produced by the explorer
  * composable so an off-screen render can reproduce it at any size without
  * touching the interactive canvas.
  */
 export interface RenderContext {
-  config: CaConfig
+  config: DiagramRenderConfig
   mode: RuleMode
   sums: number[] | null
   explicitRule: string
@@ -53,7 +58,7 @@ export interface PngDiagramParams {
   width: number
   /** Number of generations (rows). */
   height: number
-  config: CaConfig
+  config: DiagramRenderConfig
   mode: RuleMode
   sums: number[] | null
   explicitRule: string
@@ -200,6 +205,9 @@ export async function renderDiagramToPngBlob(params: PngDiagramParams): Promise<
     window.push(priors[i] || new Uint8Array(width))
   }
   window.push(initialRow)
+  let energy: Float64Array | null = mode === 'descendants' && config.energy
+    ? Float64Array.from(initialRow, (state) => state ? config.energy!.initialEnergy : 0)
+    : null
 
   for (let y = 0; y < height; y++) {
     const row = window[window.length - 1]
@@ -213,7 +221,11 @@ export async function renderDiagramToPngBlob(params: PngDiagramParams): Promise<
         await writer.write(scan.slice())
       }
     }
-    const next = evolveStep(window, width, config, mode, sums, explicitRule, noiseP, emission, collisionMode, collisionFixed, stochastic)
+    const energyStep = energy && emission
+      ? evolveStepDescendantsEnergy(row, energy, width, config, emission, collisionMode || 'sum', collisionFixed ?? 0)
+      : null
+    const next = energyStep?.states ?? evolveStep(window, width, config, mode, sums, explicitRule, noiseP, emission, collisionMode, collisionFixed, stochastic)
+    if (energyStep) energy = energyStep.energy
     window.push(next)
     window.shift()
   }

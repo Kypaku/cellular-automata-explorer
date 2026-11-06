@@ -32,6 +32,8 @@ export function useRuleTags() {
 
   const activeTag = ref<string | null>(null)
   const activeIndex = ref(0)
+  const importError = ref('')
+  let importVersion = 0
 
   watch(tags, () => saveJSON(TAGS_STORAGE_KEY, tags), { deep: true })
   watch(rules, () => saveJSON(RULES_STORAGE_KEY, rules), { deep: true })
@@ -44,6 +46,10 @@ export function useRuleTags() {
   })
 
   const activeRule = computed<TaggedRule | null>(() => rulesForActiveTag.value[activeIndex.value] || null)
+
+  function clampActiveIndex(): void {
+    activeIndex.value = Math.min(activeIndex.value, Math.max(0, rulesForActiveTag.value.length - 1))
+  }
 
   const tagCounts = computed<Record<string, number>>(() => {
     // No prototype: user tags like "__proto__" or "toString" are plain keys here.
@@ -221,6 +227,7 @@ export function useRuleTags() {
       existing.snapshot = snapshot
       existing.tags = existing.tags.filter((t) => !ANALYSIS_TAG_SET.has(t))
       existing.tags.push(tagName)
+      clampActiveIndex()
       return
     }
     rules.push({
@@ -257,6 +264,7 @@ export function useRuleTags() {
         if (!existing.tags.length) {
           rules.splice(rules.indexOf(existing), 1)
         }
+        clampActiveIndex()
       }
       return
     }
@@ -330,16 +338,25 @@ export function useRuleTags() {
     if (!file) {
       return false
     }
+    const version = ++importVersion
+    importError.value = ''
     let data: unknown
     try {
       data = JSON.parse(await file.text())
     } catch {
+      if (version === importVersion) importError.value = 'Could not read the tags/rules file: invalid JSON or read error.'
       return false
     }
+    if (version !== importVersion) return false
     if (!data || typeof data !== 'object') {
+      importError.value = 'This file does not hold a tags/rules library.'
       return false
     }
     const payload = data as { tags?: unknown; rules?: unknown }
+    if (!Array.isArray(payload.tags) || !Array.isArray(payload.rules)) {
+      importError.value = 'This file does not hold a tags/rules library.'
+      return false
+    }
     const importedTags = Array.isArray(payload.tags)
       ? payload.tags.filter((t): t is string => typeof t === 'string')
       : []
@@ -383,5 +400,6 @@ export function useRuleTags() {
     jumpTo,
     exportToFile,
     importFromFile,
+    importError,
   }
 }

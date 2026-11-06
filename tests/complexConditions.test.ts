@@ -223,6 +223,44 @@ describe('useComplexConditions: переключение, отражение и 
     expect(rule.value).toBe('00000000')
   })
 
+  it('rebuilds overlapping random groups after editing and removing the earlier group', async () => {
+    const { api, rule, options } = setup({ options: { 1: '01' } })
+    const first = add(api, '{"001":1}')
+    const second = add(api, '{"001":[0,1,1]}')
+    api.toggleCondition(first)
+    api.toggleCondition(second)
+    await nextTick()
+    expect(api.activeCount.value).toBe(2)
+    api.beginEdit(first)
+    api.jsonInput.value = '{"001":1,"111":1}'
+    api.submit()
+    expect(rule.value).toBe('00000001')
+    expect(options.value).toEqual({ 1: '011' })
+    api.removeCondition(first)
+    expect(rule.value).toBe('00000000')
+    expect(options.value).toEqual({ 1: '011' })
+    api.toggleCondition(second)
+    expect(rule.value).toBe('00000000')
+    expect(options.value).toEqual({ 1: '01' })
+  })
+
+  it('recognizes its deferred prop update and discards snapshots after external option changes', async () => {
+    const { api, rule, options, apply } = setup({ deferred: true })
+    const group = add(api, '{"001":[1,0]}')
+    api.toggleCondition(group)
+    const written = apply.mock.calls[0][0]
+    rule.value = written.rule
+    options.value = written.options
+    await nextTick()
+    expect(group.enabled).toBe(true)
+    options.value = { 1: '101' }
+    await nextTick()
+    expect(group.enabled).toBe(false)
+    expect(group.previous).toBeNull()
+    expect(rule.value).toBe(written.rule)
+    expect(options.value).toEqual({ 1: '101' })
+  })
+
   it('отражает шаблон и не дублирует симметричный шаблон', () => {
     const { api, rule } = setup()
     const condition = add(api, '{ "001": 1, "101": 1 }', true)
@@ -561,8 +599,8 @@ describe('useComplexConditions: импорт и экспорт', () => {
     expect(payload).toEqual({
       type: 'ca-rule-with-conditions', states: 2, neighborhood: 3, depth: 1,
       rule: '00000000', options: { 1: '01' }, conditions: [
-        { name: 'first', json: '{"001":1}', mirror: false, enabled: true },
-        { name: 'second', json: '{"001":0,"111":[1,0]}', mirror: false, enabled: true },
+        { name: 'first', json: '{"001":1}', mirror: false, enabled: true, order: 1 },
+        { name: 'second', json: '{"001":0,"111":[1,0]}', mirror: false, enabled: true, order: 2 },
         { name: 'off', json: '{"000":1}', mirror: true, enabled: false },
       ],
     })

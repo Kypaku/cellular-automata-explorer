@@ -136,7 +136,9 @@ describe('useTagInteractions', () => {
   it.each(['class', 'orthogonal'] as const)('routes a passed %s result to its tag operation', (kind) => {
     const { api, tags } = tagHarness()
     const result: TagTestResult = { tag: 'result', passed: true, kind }
-    api.onApplyTestTag(result)
+    vi.mocked(testRuleAgainstAllTags).mockReturnValue([result])
+    api.onTestRuleTags()
+    api.onApplyTestTag(api.tagTestResults.value![0])
     const parts = { stateCount: 2, mode: 'totalistic', code: 6, localRule: '', neighborhood: 3, depth: 1 }
     if (kind === 'class') {
       expect(tags.applyAnalysisTag).toHaveBeenCalledExactlyOnceWith('result', parts, snapshot())
@@ -242,7 +244,7 @@ describe('useTagInteractions', () => {
     expect(signatureOf(tags.toggleTagOnRule.mock.calls[0]![1])).toBe(signature)
   })
 
-  it('reacts to all rule identity fields without capturing a snapshot', () => {
+  it('reacts to all rule identity fields, reading random options only in local mode', () => {
     const { api, deps } = tagHarness()
     vi.mocked(deps.tags.tagsForRule).mockImplementation((parts) => [signatureOf(parts)])
     expect(api.currentRuleTags.value).toEqual(['2|totalistic|6'])
@@ -262,7 +264,7 @@ describe('useTagInteractions', () => {
     expect(api.currentRuleTags.value).toEqual(['2|descendants|010|fixed|1'])
     deps.collisionFixed.value = 0
     expect(api.currentRuleTags.value).toEqual(['2|descendants|010|fixed|0'])
-    expect(deps.captureRuleSnapshot).not.toHaveBeenCalled()
+    expect(deps.captureRuleSnapshot).toHaveBeenCalledTimes(2)
   })
 })
 

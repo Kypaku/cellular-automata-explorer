@@ -272,7 +272,11 @@ export function useCaCanvasRender(deps: CaCanvasRenderDeps) {
    * the on-screen diagram without touching the interactive canvas.
    */
   function getRenderContext(): RenderContext {
-    const config = activeConfig()
+    const config: RenderContext['config'] = {
+      ...activeConfig(),
+      ...(mode.value === 'descendants' && energyEnabled.value
+        ? { energy: { initialEnergy: initialEnergy.value } } : {}),
+    }
     const sums = currentSums(config)
     const explicitRule = mode.value === 'local' ? currentLocalRule() : ''
     const emission = mode.value === 'descendants' ? currentEmissionTable() : null

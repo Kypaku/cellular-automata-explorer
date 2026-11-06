@@ -83,7 +83,9 @@ export function canMaterializeLocal(config: CaConfig): boolean {
 }
 
 /** Builds classifier `parts` (rule identity) from a snapshot or just its rule fields. */
-export function partsFromSnapshot(snapshot: RuleSnapshot | RuleParts): RuleParts {
+export function partsFromSnapshot(
+  snapshot: RuleParts & Pick<Partial<RuleSnapshot>, 'stochastic'>
+): RuleParts & Pick<Partial<RuleSnapshot>, 'stochastic'> {
   const stateCount = normalizeStateCount(snapshot.stateCount)
   if (snapshot.mode === 'descendants') {
     return {
@@ -105,7 +107,10 @@ export function partsFromSnapshot(snapshot: RuleSnapshot | RuleParts): RuleParts
     }
     return parts
   }
-  return { stateCount, mode: 'local', code: 0, localRule: snapshot.localRule || '', neighborhood, depth }
+  return {
+    stateCount, mode: 'local', code: 0, localRule: snapshot.localRule || '', neighborhood, depth,
+    ...(snapshot.stochastic?.rule === snapshot.localRule ? { stochastic: snapshot.stochastic } : {}),
+  }
 }
 
 /**

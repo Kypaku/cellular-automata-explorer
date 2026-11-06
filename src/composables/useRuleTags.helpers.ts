@@ -1,7 +1,7 @@
 // Pure, non-reactive helpers backing useRuleTags: localStorage (de)serialization,
 // id generation, record normalization and rule identity/name derivation.
-import type { RuleParts, TaggedRule } from '../types/ca'
-import { totalisticCodeText } from '../utils/caMath'
+import type { RuleParts, RuleSnapshot, TaggedRule } from '../types/ca'
+import { partsFromSnapshot, totalisticCodeText } from '../utils/caMath'
 import { trySetItem } from './useStorageWarning'
 
 export const TAGS_STORAGE_KEY = 'ca-rule-tags'
@@ -46,7 +46,9 @@ export function normalizeRule(rule: unknown): TaggedRule | null {
   return {
     id: typeof candidate.id === 'string' ? candidate.id : nextId(),
     name: typeof candidate.name === 'string' && candidate.name.trim() ? candidate.name : 'rule',
-    signature: typeof candidate.signature === 'string' ? candidate.signature : null,
+    signature: candidate.snapshot.stochastic
+      ? signatureOf(partsFromSnapshot(candidate.snapshot))
+      : typeof candidate.signature === 'string' ? candidate.signature : null,
     tags: Array.isArray(candidate.tags) ? candidate.tags.filter((t): t is string => typeof t === 'string') : [],
     snapshot: candidate.snapshot,
     createdAt: typeof candidate.createdAt === 'number' ? candidate.createdAt : Date.now(),
@@ -54,7 +56,7 @@ export function normalizeRule(rule: unknown): TaggedRule | null {
 }
 
 /** Canonical string identifying "the same rule" regardless of init/seed/height. */
-export function signatureOf(parts: RuleParts): string {
+export function signatureOf(parts: RuleParts & Pick<Partial<RuleSnapshot>, 'stochastic'>): string {
   if (parts.mode === 'descendants') {
     return `${parts.stateCount}|descendants|${parts.emissionRule || ''}|${parts.collisionMode || 'sum'}|${parts.collisionFixed ?? 0}`
   }
@@ -62,9 +64,12 @@ export function signatureOf(parts: RuleParts): string {
   // classic 3-cell single-row rule, so signatures saved before those features
   // existed stay valid.
   const shape = shapeSuffix(parts)
+  const options = parts.stochastic?.rule === parts.localRule ? parts.stochastic.options : null
+  const entries = Object.entries(options || {}).sort(([a], [b]) => Number(a) - Number(b))
+  const stochastic = entries.length ? `|stochastic|${JSON.stringify(entries)}` : ''
   return parts.mode === 'totalistic'
     ? `${parts.stateCount}|totalistic|${totalisticPartsCode(parts)}${shape}`
-    : `${parts.stateCount}|local|${parts.localRule}${shape}`
+    : `${parts.stateCount}|local|${parts.localRule}${shape}${stochastic}`
 }
 
 /**

@@ -1,4 +1,4 @@
-import { ref, reactive, computed, shallowRef } from 'vue'
+import { ref, reactive, computed, shallowRef, getCurrentScope, onScopeDispose } from 'vue'
 import { detectAgentSurvival } from '../utils/caAnalysis'
 import {
   agentFitness,
@@ -183,6 +183,7 @@ interface BestRecord {
  * stays responsive.
  */
 export function useAgentTreeSearch() {
+  if (getCurrentScope()) onScopeDispose(stop)
   const running = ref(false)
   const evaluations = ref(0)
   const uniqueRules = ref(0)
@@ -530,6 +531,8 @@ export function useAgentTreeSearch() {
      */
     function calibrate(children: TreeNode[]): void {
       for (let round = 0; round < 8 && children.length && height.value < maxHeight; round++) {
+        // Only raise the height if the entire set can be measured at it.
+        if (evaluations.value + children.length > maxRules) return
         const survivors = children.filter((child) => child.result.stopReason === 'survived').length
         if (survivors * 100 < survivorPercent * children.length) {
           return

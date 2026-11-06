@@ -1,4 +1,4 @@
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, getCurrentScope, onScopeDispose } from 'vue'
 import { AGENT_EVOLUTION_DEFAULTS } from '../constants/ca'
 import { detectAgentSurvival } from '../utils/caAnalysis'
 import {
@@ -118,6 +118,7 @@ interface Individual {
  * UI stays responsive.
  */
 export function useAgentEvolution() {
+  if (getCurrentScope()) onScopeDispose(stop)
   const running = ref(false)
   const generation = ref(0)
   const totalGenerations = ref(0)

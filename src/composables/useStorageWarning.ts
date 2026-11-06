@@ -6,6 +6,7 @@ import { ref } from 'vue'
  * search patterns / etc. silently stop auto-saving without the user noticing.
  */
 export const storageWarning = ref<string | null>(null)
+const failedKeys = new Set<string>()
 
 export function dismissStorageWarning(): void {
   storageWarning.value = null
@@ -19,9 +20,11 @@ export function dismissStorageWarning(): void {
 export function trySetItem(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value)
-    storageWarning.value = null
+    failedKeys.delete(key)
+    if (!failedKeys.size) storageWarning.value = null
     return true
   } catch {
+    failedKeys.add(key)
     storageWarning.value =
       'Browser storage is full — changes are no longer saved automatically. Free up space (e.g. delete some tagged rules or custom search patterns) or export your data.'
     return false

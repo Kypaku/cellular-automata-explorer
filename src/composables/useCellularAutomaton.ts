@@ -26,6 +26,7 @@ import {
   cycleTotalisticRuleDigit,
   stateChar,
   defaultEmissionRule,
+  emissionDigits,
   sanitizeEmissionRule,
   descendantsCodeMax,
   clampCollisionFixed,
@@ -576,25 +577,22 @@ export function useCellularAutomaton() {
     refresh()
   }
 
-  /** Captures everything needed to reproduce the current rule/init/height later. */
+  /** Reads a snapshot without mutating stores, so reactive consumers can use it too. */
   function captureRuleSnapshot(): RuleSnapshot {
-    storeCurrentRule()
-    storeCurrentSeed()
-    storeCurrentEmission()
     const totalisticRule = currentTotalisticRule()
     return {
       stateCount: stateCount.value,
       mode: mode.value,
       code: totalisticRule === undefined ? totalisticCodes[stateCount.value] : 0,
       ...(totalisticRule === undefined ? {} : { totalisticRule }),
-      localRule: localRules[stateCount.value],
+      localRule: sanitizeStateString(ruleInputValue.value, activeConfig().localDigits, stateCount.value),
       neighborhood: neighborhood.value,
       depth: depth.value,
-      emissionRule: emissionRules[stateCount.value],
+      emissionRule: sanitizeStateString(emissionInputValue.value, emissionDigits(stateCount.value), stateCount.value),
       collisionMode: collisionMode.value,
       collisionFixed: currentCollisionFixed(),
       init: init.value,
-      seed: seedValues[stateCount.value],
+      seed: sanitizeStateString(seedInputValue.value, W.value, stateCount.value),
       height: H.value,
       width: W.value,
       noise: noise.value,

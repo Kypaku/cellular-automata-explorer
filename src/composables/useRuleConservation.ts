@@ -181,8 +181,13 @@ export function useRuleConservation(options: RuleConservationOptions) {
     if (next === null) {
       return false
     }
-    const before = options.captureRuleSnapshot()
     const changed = countChanged(base, next)
+    const before = options.captureRuleSnapshot()
+    // Converting mode or removing random choices is still a meaningful change.
+    if (changed === 0 && options.mode.value === 'local' && !before.stochastic) {
+      lastChange.value = 'The rule already conserved this state; nothing changed.'
+      return false
+    }
     options.applyRule(next)
     previousSnapshot.value = before
     lastChange.value =
