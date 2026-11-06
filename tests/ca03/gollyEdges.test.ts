@@ -68,6 +68,26 @@ describe('decodeRLE', () => {
     expect(() => decodeRLE('x=2,y=1\n3o!')).toThrow(/declared x/)
   })
 
+  it('counts rows at $ against the declared y', () => {
+    expect(rows('x=1,y=2\no$o$!')).toEqual([[1], [1]])
+    expect(rows('x=1,y=2\n2$!')).toEqual([[0], [0]])
+    expect(() => decodeRLE('x=1,y=2\n4$!')).toThrow(/declared y/)
+  })
+
+  it('gives two states to a binary pattern, even with no live cell', () => {
+    expect(decodeRLE('x=2,y=1\n2b!').k).toBe(2)
+    expect(decodeRLE('x=1,y=1\n!').k).toBe(2)
+  })
+
+  it('reports the missing end when the text stops after a count', () => {
+    expect(() => decodeRLE('x=1,y=1\n3')).toThrow(/closing/)
+  })
+
+  it('refuses a size beyond exact integers as a bad dimension', () => {
+    expect(() => decodeRLE('x=9007199254740992,y=1\n!')).toThrow(/invalid x or y/)
+    expect(() => decodeRLE('x=1,y=9007199254740992\n!')).toThrow(/invalid x or y/)
+  })
+
   it('reads header fields in any order and case', () => {
     expect(decodeRLE('Y = 1 , rule = W30 , X = 2\no!')).toMatchObject({ width: 2, rule: 'W30' })
     expect(decodeRLE('x=1,y=1,rule=W30\r\no!').rule).toBe('W30')
