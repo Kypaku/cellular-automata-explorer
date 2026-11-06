@@ -108,3 +108,21 @@ describe('caInverse', () => {
     expect(countPreimages(eca(0), new Uint8Array(53))).toBe(Infinity)
   })
 })
+
+describe('listPreimages on a long ring', () => {
+  it('does not explode on dead ends and returns true preimages', () => {
+    const rule = { k: 2, n: 3, table: Array.from({ length: 8 }, (_, p) => (110 >> p) & 1) }
+    let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) >> 8
+    const x = Uint8Array.from({ length: 2001 }, () => rnd() & 1)
+    const L = x.length
+    const y = Uint8Array.from(x, (_, j) => rule.table[4 * x[(j + L - 1) % L] + 2 * x[j] + x[(j + 1) % L]])
+    const start = Date.now()
+    const found = listPreimages(rule, y, 8)
+    expect(Date.now() - start).toBeLessThan(3000)
+    expect(found.length).toBeGreaterThan(0)
+    for (const f of found) {
+      const image = Uint8Array.from(f, (_, j) => rule.table[4 * f[(j + L - 1) % L] + 2 * f[j] + f[(j + 1) % L]])
+      expect(Array.from(image)).toEqual(Array.from(y))
+    }
+  })
+})

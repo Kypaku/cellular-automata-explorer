@@ -85,6 +85,22 @@ export function listPreimages(rule: CARule, row: Uint8Array, limit: number): Uin
   }
   const V = k ** (n - 1), kp = k ** Math.max(0, n - 2);
   const x = new Uint8Array(L);
+  // alive[i*V+v] = 1: из окна v на позиции i ещё можно замкнуться в s. Без этого среза
+  // DFS уходит в экспоненту по тупикам на длинном кольце.
+  const alive = new Uint8Array((L + 1) * V);
+  const next = (v: number, a: number): number => (n === 1 ? 0 : (v % kp) * k + a);
+  const prepare = (s: number): boolean => {
+    alive.fill(0);
+    alive[L * V + s] = 1;
+    for (let i = L - 1; i >= 0; i--) {
+      for (let v = 0; v < V; v++) {
+        for (let a = 0; a < k; a++) {
+          if (table[v * k + a] === row[i] && alive[(i + 1) * V + next(v, a)]) { alive[i * V + v] = 1; break; }
+        }
+      }
+    }
+    return alive[s] === 1;
+  };
   // DFS по рёбрам с меткой y_i; путь длины L, замкнувшийся в стартовое окно s, — предок
   const dfs = (s: number, v: number, i: number): void => {
     if (i === L) {
@@ -92,13 +108,14 @@ export function listPreimages(rule: CARule, row: Uint8Array, limit: number): Uin
       return;
     }
     for (let a = 0; a < k; a++) {
-      if (table[v * k + a] !== row[i]) continue;
+      if (table[v * k + a] !== row[i] || !alive[(i + 1) * V + next(v, a)]) continue;
       x[(radius + i) % L] = a; // right edge of the centered window at i
-      dfs(s, (n === 1 ? 0 : (v % kp) * k + a), i + 1);
+      dfs(s, next(v, a), i + 1);
       if (res.length >= limit) return;
     }
   };
   for (let s = 0; s < V && res.length < limit; s++) {
+    if (!prepare(s)) continue;
     for (let j = 0; j < n - 1; j++) x[(j - radius + L) % L] = Math.floor(s / k ** (n - 2 - j)) % k;
     dfs(s, s, 0);
   }
