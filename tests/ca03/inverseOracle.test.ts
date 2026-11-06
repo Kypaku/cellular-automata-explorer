@@ -195,3 +195,20 @@ describe('Z parameter against direct enumeration', () => {
     expect(z.right).toBeCloseTo(expectedSide(rule, rule.n - 1), 12)
   })
 })
+
+describe('listPreimages limits and dead ends', () => {
+  it.each([
+    ['ring walk', { k: 2, n: 3, table: new Array(8).fill(0) }, 6],
+    ['window wider than the ring', { k: 2, n: 5, table: new Array(32).fill(0) }, 2],
+    ['empty row', { k: 2, n: 3, table: new Array(8).fill(0) }, 0],
+  ])('%s: a limit of zero or less lists nothing', (_, rule, length) => {
+    expect(listPreimages(rule, new Uint8Array(length), 0)).toEqual([])
+    expect(listPreimages(rule, new Uint8Array(length), -1)).toEqual([])
+  })
+
+  it('cuts off walks that cannot close, instead of trying all of them', () => {
+    const row = new Uint8Array(60)
+    row[59] = 1 // W0 never outputs 1, but only the last cell shows it.
+    expect(listPreimages(eca(0), row, 8)).toEqual([])
+  })
+})
