@@ -101,23 +101,35 @@ export function listPreimages(rule: CARule, row: Uint8Array, limit: number): Uin
     }
     return alive[s] === 1;
   };
-  // DFS по рёбрам с меткой y_i; путь длины L, замкнувшийся в стартовое окно s, — предок
-  const dfs = (s: number, v: number, i: number): void => {
-    if (i === L) {
-      if (v === s) res.push(x.slice());
-      return;
-    }
-    for (let a = 0; a < k; a++) {
-      if (table[v * k + a] !== row[i] || !alive[(i + 1) * V + next(v, a)]) continue;
+  // DFS по рёбрам с меткой y_i; путь длины L, замкнувшийся в стартовое окно s, — предок.
+  // Явный стек: на широком кольце рекурсия переполняет стек вызовов.
+  const windows = new Int32Array(L + 1), tried = new Int32Array(L + 1);
+  const walk = (s: number): void => {
+    let i = 0;
+    windows[0] = s;
+    tried[0] = 0;
+    while (i >= 0) {
+      if (i === L) {
+        if (windows[L] === s) res.push(x.slice());
+        if (res.length >= limit) return;
+        i--;
+        continue;
+      }
+      const v = windows[i];
+      let a = tried[i];
+      while (a < k && (table[v * k + a] !== row[i] || !alive[(i + 1) * V + next(v, a)])) a++;
+      if (a === k) { i--; continue; }
+      tried[i] = a + 1;
       x[(radius + i) % L] = a; // right edge of the centered window at i
-      dfs(s, next(v, a), i + 1);
-      if (res.length >= limit) return;
+      windows[i + 1] = next(v, a);
+      tried[i + 1] = 0;
+      i++;
     }
   };
   for (let s = 0; s < V && res.length < limit; s++) {
     if (!prepare(s)) continue;
     for (let j = 0; j < n - 1; j++) x[(j - radius + L) % L] = Math.floor(s / k ** (n - 2 - j)) % k;
-    dfs(s, s, 0);
+    walk(s);
   }
   return res;
 }

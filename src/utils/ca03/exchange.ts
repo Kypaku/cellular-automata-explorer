@@ -122,6 +122,9 @@ function importRle(text: string, context: ImportContext): ImportResult {
   }
   const declared = Number(WIDTH_COMMENT.exec(text)?.[1] ?? NaN)
   const width = Number.isFinite(declared) ? declared : decoded.width
+  if (width > EXPORT_MAX_CELLS) {
+    throw new RangeError(`The declared width ${width} is too large; the limit is ${EXPORT_MAX_CELLS} cells.`)
+  }
   const row = new Uint8Array(width)
   if (decoded.rows[0]) row.set(decoded.rows[0].subarray(0, width))
   result.seed = rowSeed(row, k, context.width, notes)

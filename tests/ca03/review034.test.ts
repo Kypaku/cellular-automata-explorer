@@ -19,9 +19,7 @@ describe('cx034: inverse count', () => {
     expect(runPreimageCount(rule, new Uint8Array(width))).toEqual({ count: Infinity })
   })
 
-  // cx034: recursive DFS overflows on a permitted field width. An iterative
-  // traversal exceeds 30 changed lines; rejecting such widths needs a UX decision.
-  it.skip('lists preimages at width 100000 without overflowing the call stack', () => {
+  it('lists preimages at width 100000 without overflowing the call stack', () => {
     expect(runPreimageList(gollyToRule('W204')!, new Uint8Array(100000), 8))
       .toEqual({ rows: [new Uint8Array(100000)] })
   })
@@ -42,10 +40,24 @@ describe('cx034: malformed imports', () => {
     expect(() => parseRuleTable(text)).toThrow(/999.*state|line 7/)
   })
 
-  // cx034: no import allocation budget exists. Choosing maximum dimensions,
-  // expanded cells and input bytes requires a behavior decision. The allocation
-  // spy keeps this reproducer safe even before an early guard is implemented.
-  it.skip('rejects huge RLE dimensions before allocating the declared row', () => {
+  it.each([
+    'x=4000000000,y=4000000000\no!',
+    'x=4000001,y=1\no!',
+    'x=2000001,y=2\no!',
+  ])('rejects RLE header dimensions over the cell limit before allocating: %s', (text) => {
+    const NativeArray = Uint8Array
+    const allocate = vi.fn((size: number) => new NativeArray(size))
+    vi.stubGlobal('Uint8Array', allocate)
+    expect(() => parseExchange(text, context)).toThrow(/too large/i)
+    expect(allocate).not.toHaveBeenCalled()
+  })
+
+  it('still accepts an RLE header exactly at the cell limit', () => {
+    expect(decodeRLE('x=4000000,y=1\no!').width).toBe(4000000)
+  })
+
+  // The allocation spy keeps this reproducer safe if the guard is ever removed.
+  it('rejects huge RLE dimensions before allocating the declared row', () => {
     const NativeArray = Uint8Array
     const allocate = vi.fn((size: number) => {
       if (size > 4_000_000) throw new Error('unsafe allocation reached')

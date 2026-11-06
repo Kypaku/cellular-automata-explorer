@@ -5,6 +5,9 @@
 import type { CARule } from './rule'
 export type { CARule } from './rule'
 
+// Заголовок RLE задаёт размер памяти, поэтому x·y ограничен до выделения.
+const RLE_MAX_CELLS = 4_000_000;
+
 // Ошибка разбора: pos — номер символа (0-based) в исходном тексте.
 const fail = (pos: number, msg: string): never => {
   throw new SyntaxError(`${msg} (char ${pos})`);
@@ -78,6 +81,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
   }
   if (width < 0) fail(i, 'the header has no x field');
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || height < 1) fail(i, 'invalid x or y dimensions');
+  if (width * height > RLE_MAX_CELLS) fail(i, `the pattern is too large: x * y is limited to ${RLE_MAX_CELLS} cells`);
   const rows: number[][] = [];
   let cur: number[] = [];
   let maxState = 0;
