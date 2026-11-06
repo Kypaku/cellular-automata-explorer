@@ -206,6 +206,35 @@ describe('.rule tables', () => {
     expect(() => parseRuleTable(body(2, 'symmetries: rotate4'))).toThrow(/does not apply/)
   })
 
+  it.each(['2,0,0,1', '0,0,0,2'])('rejects a state equal to n_states in %s', (line) => {
+    expect(() => parseRuleTable(body(2, line))).toThrow(/neither a state below 2/)
+  })
+
+  it('walks a variable in the order it was written, which decides the first match under reflect', () => {
+    // a=0, b=1 writes W=0,E=1 and, reflected, W=1,E=0 with output 0, before a=1 can claim either.
+    const ascending = parseRuleTable(body(2, 'symmetries: reflect', 'var a={0,1}', 'var b={0,1}', '0,a,b,a')).rule
+    expect([ascending.table[1], ascending.table[4]]).toEqual([0, 0])
+    // Here y=1 comes first, including through the variable x.
+    const written = parseRuleTable(body(2, 'symmetries: reflect', 'var x={0}', 'var y={1,x}', 'var b={0,1}', '0,y,b,y')).rule
+    expect([written.table[1], written.table[4]]).toEqual([1, 1])
+  })
+
+  describe('expansion limit', () => {
+    const list = (count: number) => Array.from({ length: count }, (_, i) => i).join(',')
+    const vars = [`var a={${list(36)}}`, `var b={${list(36)}}`, `var c={${list(36)}}`, `var s={${list(16)}}`, `var t={${list(20)}}`]
+    // 38580 lines of 36^2 and one of 16 * 20 make exactly 5e7 expansions; e = 0 keeps the table from filling up.
+    const exact = [...vars, ...new Array<string>(38580).fill('a,b,0,0'), 's,t,0,0']
+
+    it('expands exactly the limit and refuses one more', { timeout: 120_000 }, () => {
+      expect(parseRuleTable(body(36, ...exact)).rule.k).toBe(36)
+      expect(() => parseRuleTable(body(36, ...exact, '0,0,0,0'))).toThrow(/too large to expand/)
+    })
+
+    it('stops counting once the table is full', () => {
+      expect(parseRuleTable(body(36, ...vars, ...new Array<string>(1100).fill('a,b,c,0'))).rule.table[1]).toBe(0)
+    })
+  })
+
   it('reads text of exactly the size limit and refuses one character more', () => {
     const base = body(2, '#')
     const filled = base + 'x'.repeat(2_000_000 - base.length)
