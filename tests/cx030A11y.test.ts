@@ -86,3 +86,21 @@ describe('cx030: text and keyboard focus contrast in both themes', () => {
     })
   }
 })
+
+describe('cx030: panel titles and legend cells became buttons without changing their look', () => {
+  it('the base button:focus ring stays off for a mouse click, on for the keyboard', () => {
+    const baseRing = theme.match(/button:focus,\s*button:focus-visible\s*\{([^}]+)\}/)?.[1] ?? ''
+    expect(baseRing).toMatch(/outline:/)
+    for (const selector of ['.ca-wrap .ca-panel-title--toggle', '.ca-sq--clickable']) {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const mouse = css.match(new RegExp(`${escaped}:focus:not\\(:focus-visible\\)[^{]*\\{([^}]+)\\}`))?.[1] ?? ''
+      expect(mouse).toMatch(/outline:\s*none;/)
+      expect(css).toMatch(new RegExp(`${escaped}:focus-visible[^{]*\\{[^}]*outline:\\s*2px solid`))
+    }
+  })
+
+  it('a legend cell shows its new color at once, without the base button fade', () => {
+    expect(declaration(theme, 'button', 'transition')).toContain('background-color')
+    expect(declaration(css, '.ca-sq--clickable', 'transition')).toBe('none')
+  })
+})

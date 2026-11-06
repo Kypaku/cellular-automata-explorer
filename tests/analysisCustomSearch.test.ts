@@ -2,7 +2,7 @@
 // cells, wildcards, equality variables) slid over the evolved space-time diagram.
 import { describe, expect, it } from 'vitest'
 import { codeToLocalRule } from '../src/utils/caMath'
-import { detectCustomSearch } from '../src/utils/analysis/customSearch'
+import { detectCustomSearch, templateSetEntries } from '../src/utils/analysis/customSearch'
 import type { CustomPattern, CustomSearchOptions, RuleParts } from '../src/types/ca'
 
 /** Elementary (2-state, radius-1) rule built from its Wolfram code. */
@@ -128,5 +128,32 @@ describe('detectCustomSearch (template matching)', () => {
     expect(res.matchedX).toBeLessThanOrEqual(6)
     expect(res.matchedY).toBeGreaterThanOrEqual(0)
     expect(res.matchedY).toBeLessThanOrEqual(3)
+  })
+})
+
+// Found in the browser: a foreign JSON used to wipe the drawn templates, with no message.
+describe('templateSetEntries', () => {
+  const template = { id: 'a', width: 1, height: 1, cells: [1] }
+
+  it('takes the file the panel saves, and a bare list', () => {
+    expect(templateSetEntries({ patterns: [template] })).toEqual([template])
+    expect(templateSetEntries([template])).toEqual([template])
+  })
+
+  it('leaves out only the entries that are not templates', () => {
+    expect(templateSetEntries({ patterns: [template, 5, null, { width: 3 }, { cells: 'x' }] })).toEqual([template])
+  })
+
+  it.each([
+    ['object', { hello: 'world' }],
+    ['tags library', { tags: [], rules: [] }],
+    ['numbers', [1, 2, 3]],
+    ['null', null],
+    ['number', 42],
+    ['no templates', { patterns: [] }],
+    ['empty list', []],
+    ['entries without cells', { patterns: [{ width: 'x' }] }],
+  ])('gives nothing for a file with no templates: %s', (_name, data) => {
+    expect(templateSetEntries(data)).toEqual([])
   })
 })

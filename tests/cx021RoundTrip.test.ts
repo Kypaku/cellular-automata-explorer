@@ -6,6 +6,7 @@ import ts from 'typescript'
 import * as constants from '../src/constants/ca'
 import * as math from '../src/utils/caMath'
 import * as targetTag from '../src/utils/targetTag'
+import * as customSearch from '../src/utils/analysis/customSearch'
 import * as storageWarning from '../src/composables/useStorageWarning'
 import { useCellularAutomaton } from '../src/composables/useCellularAutomaton'
 import { useRuleTags } from '../src/composables/useRuleTags'
@@ -117,6 +118,7 @@ interface PatternPanel {
   patterns: CustomPattern[]
   savePatternsToFile: () => void
   onFileChosen: (event: Event) => Promise<void>
+  loadError: { value: string }
 }
 function compilePatternPanel(): () => PatternPanel {
   const filename = 'CustomSearchPanel.vue'
@@ -129,6 +131,7 @@ function compilePatternPanel(): () => PatternPanel {
   const modules: Record<string, unknown> = {
     vue, '../../constants/ca': constants, '../../utils/caMath': math,
     '../../utils/targetTag': targetTag, '../../composables/useStorageWarning': storageWarning,
+    '../../utils/analysis/customSearch': customSearch,
   }
   const exported: { default?: { setup: (props: unknown, context: unknown) => PatternPanel } } = {}
   new Function('require', 'exports', compiled.outputText)((name: string) => {
@@ -401,6 +404,27 @@ describe('cx021: malformed inputs never escape as exceptions', () => {
       const panel = scoped(createPatternPanel)
       await expect(panel.onFileChosen({ target: { files: [fileWithText(raw)], value: '' } } as unknown as Event), message).resolves.toBeUndefined()
     }
+  })
+
+  // Found in the browser: a foreign file wiped the drawn templates, a broken one was ignored in silence.
+  it.each([
+    ['{"hello":"world"}', 'does not hold a template set'], ['{"tags":[],"rules":[]}', 'does not hold a template set'],
+    ['[1,2,3]', 'does not hold a template set'], ['null', 'does not hold a template set'],
+    ['{"patterns":[]}', 'does not hold a template set'], ['[]', 'does not hold a template set'],
+    ['{"patterns":[{"width":"x"}]}', 'does not hold a template set'],
+    ['{"patterns":[', 'not valid JSON'], ['', 'not valid JSON'],
+  ])('load set refuses %j and keeps the templates', async (raw, message) => {
+    const panel = scoped(createPatternPanel)
+    const drawn: CustomPattern = { id: 'mine', width: 1, height: 1, varCount: 0, cells: [1] }
+    panel.patterns.splice(0, panel.patterns.length, drawn)
+    await panel.onFileChosen({ target: { files: [fileWithText(raw)], value: 'x.json' } } as unknown as Event)
+    expect(panel.loadError.value).toContain(message)
+    expect(panel.patterns).toEqual([drawn])
+
+    const good = JSON.stringify({ patterns: [{ id: 'new', width: 1, height: 1, varCount: 0, cells: [0] }] })
+    await panel.onFileChosen({ target: { files: [fileWithText(good)], value: 'y.json' } } as unknown as Event)
+    expect(panel.loadError.value).toBe('')
+    expect(panel.patterns.map((p) => p.id)).toEqual(['new'])
   })
 
   it.each(['', 'null', '{}', '[]', '42', '"🧬"', '{broken', '[null,{},0,"x"]'])('handles structured/empty storage %j', raw => {

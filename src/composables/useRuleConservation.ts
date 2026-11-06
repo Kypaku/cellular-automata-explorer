@@ -124,8 +124,8 @@ export function useRuleConservation(options: RuleConservationOptions) {
   const particle = ref(1)
   /** Rule that was current before the last "make conserving", for undo. */
   const previousSnapshot = shallowRef<RuleSnapshot | null>(null)
-  /** Short report of the last "make conserving" (empty when there was none). */
-  const lastChange = ref('')
+  /** Short report of the last "make conserving", with the rule and the state it speaks of. */
+  const report = shallowRef<{ text: string; rule: string; particle: number } | null>(null)
 
   const config = computed(() => getConfig(options.stateCount.value, options.neighborhood.value, options.depth.value))
 
@@ -165,6 +165,12 @@ export function useRuleConservation(options: RuleConservationOptions) {
     ruleTable.value === null ? null : describeConservation(ruleTable.value, config.value, activeParticle.value)
   )
 
+  /** The report while its rule and state are still the current ones, else empty. */
+  const lastChange = computed(() => {
+    const last = report.value
+    return last && last.rule === ruleTable.value && last.particle === activeParticle.value ? last.text : ''
+  })
+
   const canUndo = computed(() => previousSnapshot.value !== null)
 
   function setParticle(value: number): void {
@@ -185,15 +191,23 @@ export function useRuleConservation(options: RuleConservationOptions) {
     const before = options.captureRuleSnapshot()
     // Converting mode or removing random choices is still a meaningful change.
     if (changed === 0 && options.mode.value === 'local' && !before.stochastic) {
-      lastChange.value = 'The rule already conserved this state; nothing changed.'
+      report.value = {
+        text: 'The rule already conserved this state; nothing changed.',
+        rule: base,
+        particle: activeParticle.value,
+      }
       return false
     }
     options.applyRule(next)
     previousSnapshot.value = before
-    lastChange.value =
-      changed === 0
-        ? 'The rule already conserved this state; nothing changed.'
-        : `Applied: ${changed} of ${next.length} templates changed.`
+    report.value = {
+      text:
+        changed === 0
+          ? 'The rule already conserved this state; nothing changed.'
+          : `Applied: ${changed} of ${next.length} templates changed.`,
+      rule: next,
+      particle: activeParticle.value,
+    }
     return true
   }
 
@@ -204,7 +218,7 @@ export function useRuleConservation(options: RuleConservationOptions) {
       return
     }
     previousSnapshot.value = null
-    lastChange.value = ''
+    report.value = null
     options.applyRuleSnapshot(snapshot)
   }
 

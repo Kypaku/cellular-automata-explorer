@@ -269,6 +269,7 @@ src/
                                    lines, chaos, chaos2, allStates, agentSurvival, evolution
                                    (genetic / tree search), subAnalysis, tagTest (all tests on
                                    one rule); helpers evolve, patternMap, patches, shared
+    ca03/                        — next version modules with their tests; not connected to the interface yet
 scripts/
   demo-gif.ts                    — npm run demo-gif: headless animated GIF of a rule
   release.mjs                    — npm run release: build and sync dist/ into the site folder

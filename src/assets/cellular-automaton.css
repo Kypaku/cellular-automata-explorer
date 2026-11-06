@@ -437,6 +437,7 @@ html.dark .ca-wrap {
   cursor: pointer;
   padding: 0;
   box-sizing: content-box;
+  transition: none; /* The base button style fades its background, a new state must show at once. */
 }
 .ca-sq--clickable:hover {
   border-color: var(--ca-text-secondary);
@@ -873,6 +874,11 @@ html.dark .ca-count-chip.ca-sub-ok {
 .ca-sq--clickable:focus-visible {
   outline: 2px solid var(--ca-chip-text);
   outline-offset: 2px;
+}
+/* The base button:focus ring also fires on a mouse click; these keep it for the keyboard only. */
+.ca-wrap .ca-panel-title--toggle:focus:not(:focus-visible),
+.ca-sq--clickable:focus:not(:focus-visible) {
+  outline: none;
 }
 /* Keep the full indicator inside the scrolling results viewport. */
 .ca-sub-result:focus-visible {

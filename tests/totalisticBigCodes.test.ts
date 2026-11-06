@@ -133,3 +133,63 @@ describe('totalistic codes past 2^53', () => {
     expect(ruleCodeExceedsSafeInteger('totalistic', 2, 7, 8)).toBe(true) // 2^57 codes
   })
 })
+
+// Found in the browser: the code field could show a number the rule does not have.
+describe('code field after the typed value is committed', () => {
+  const typed = (value: string) => {
+    const target = { value }
+    return { event: { target } as unknown as Event, target }
+  }
+  const commit = (ca: ReturnType<typeof useCellularAutomaton>, value: string) => {
+    const { event, target } = typed(value)
+    ca.onCodeNumberInput(event)
+    ca.onCodeNumberChange(event)
+    return target.value
+  }
+
+  it('a number field reads exponent notation as the number, not its first digit', () => {
+    const ca = totalisticExplorer(2, 7, 7)
+    const max = getConfig(2, 7, 7).totalisticMax
+    ca.onCodeNumberInput(typed('42').event)
+    ca.onCodeNumberInput(typed('1e20').event)
+    expect(ca.codeValue.value).toBe(max)
+    ca.onCodeNumberInput(typed('2e3').event)
+    expect(ca.codeValue.value).toBe(2000)
+    ca.onCodeNumberInput(typed('12.5').event)
+    expect(ca.codeValue.value).toBe(12)
+    ca.onCodeNumberInput(typed('-1').event)
+    expect(ca.codeValue.value).toBe(0)
+  })
+
+  it('a number field past the maximum shows the code the rule got, also when the rule is already there', () => {
+    const ca = totalisticExplorer(2, 7, 7)
+    const max = getConfig(2, 7, 7).totalisticMax
+    expect(commit(ca, String(max))).toBe(String(max))
+    expect(commit(ca, '9007199254740993')).toBe(String(max))
+    expect(ca.codeValue.value).toBe(max)
+  })
+
+  it('a number field left empty goes back to the current code', () => {
+    const ca = totalisticExplorer(2, 7, 7)
+    commit(ca, '42')
+    expect(commit(ca, '')).toBe('42')
+  })
+
+  it('the exact text field never keeps text the rule did not take', () => {
+    const ca = totalisticExplorer(2, 7, 8)
+    const max = '144115188075855871'
+    expect(commit(ca, '9007199254740993')).toBe('9007199254740993')
+    expect(ca.codeText.value).toBe('9007199254740993')
+    expect(commit(ca, max)).toBe(max)
+    expect(commit(ca, '144115188075855872')).toBe(max)
+    for (const junk of ['abc', '1e20', '-5', '12.5', '']) {
+      expect(commit(ca, junk), junk).toBe(max)
+      expect(ca.codeText.value, junk).toBe(max)
+    }
+  })
+
+  it('works without an event, as the old change handler did', () => {
+    const ca = totalisticExplorer(2, 7, 7)
+    expect(() => ca.onCodeNumberChange()).not.toThrow()
+  })
+})

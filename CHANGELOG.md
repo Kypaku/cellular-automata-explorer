@@ -3,9 +3,25 @@
 ## Unreleased
 
 ### Added
-- Tests: 1480 (were 160) — every module in `src/utils` and `src/composables`, the batch-analysis detectors, PNG export, and seeded round-trip properties for links, rule JSON, saved rules and tags (`tests/cx021RoundTrip.test.ts`).
+- Tests: 1692 (were 160) — every module in `src/utils` and `src/composables`, the batch-analysis detectors, PNG export, and seeded round-trip properties for links, rule JSON, saved rules and tags (`tests/cx021RoundTrip.test.ts`).
+- Groundwork for the next version: pure modules in `src/utils/ca03` with their tests. Nothing in the interface uses them yet, so the app does not change. They cover rule metrics (Langton's λ, entropies, damage spreading, mirror and complement rules), inverse dynamics (preimages, Garden of Eden rows, surjective and injective rules), attractor basins on a ring, exchange with Golly (RLE, rule names, `.rule` text), reproducible seeds with CSV and JSON export, and rules written as a formula.
+
+### Changed
+- Keyboard and screen readers: the analysis panel titles and the legend cells are real buttons now. Enter or Space opens a panel or moves a legend cell to the next state, Shift+Enter moves the cell back like a right-click, and keyboard focus shows a clear outline. Legend cells, tag buttons and fields have names for screen readers (e.g. "Template 001, state 1"). Closing the pattern view or a tag's rule list returns focus to the button that opened it. With a mouse, panels and cells look and work as before.
+- Contrast: the storage warning, render warnings in the dark theme and the captions on Famous rules cards reach 4.5:1.
 
 ### Fixed
+- Custom search, "load set": a JSON file with no templates, or a broken one, gets a refusal message and the drawn templates stay (a foreign file used to wipe them, a broken one was ignored in silence).
+- Tags import: a JSON file that is not a tags/rules library, or cannot be read, now gets a refusal message and the library stays as it was (a foreign file used to wipe it). If two files are picked in quick succession, the last one picked wins.
+- Tags: a rule with random outputs and a plain rule with the same digits are two rules now (they used to overwrite each other); libraries saved earlier are matched the new way. A "test current rule for tags" result can no longer be applied after the rule has changed; the list is cleared instead.
+- Browser storage: blocked storage no longer breaks the page on load, and the theme toggle works with blocked or full storage (the choice lasts for the session). The "storage is full" warning stays until the data that failed is saved, and it now also covers complex conditions.
+- Complex conditions: overlapping conditions can be switched off or edited in any order and the rule comes back correctly; switching one off after loading another rule no longer writes the old digits into it; a saved file keeps the order the conditions were switched on in.
+- Particle conservation: when "make it conserve" draws the same rule, nothing changes and it offers no undo of its own; undo still returns the rule from before the last real change. On a rule that already conserves the state the button can still draw another conserving rule.
+- Particle conservation: the report of the last "make it conserve" ("Applied: 5 of 8 templates changed.") no longer stays on screen next to the verdict for another rule or state.
+- PNG export: a descendants rule with the energy view on evolves the same way as on screen (the file used to ignore energy).
+- Tree search: raising the height no longer goes past the limit on the number of rules.
+- Code field: a value past the maximum, or text that is not a code, no longer stays in the field after you leave it while the rule keeps another code; `1e20` in the number field gives the maximum, not rule 1.
+- Exact codes at 2^53 and above: a code exactly representable as a number gives the right digits for totalistic and local rules, and a link gives the same rule for its exponent and decimal spellings. A link with a code just past the maximum is refused (it used to read as rule 0).
 - Saved rules: an emptied template or descendants rule came back as the rule derived from the old code (126 / `111`); a stored totalistic code was not clamped to the new maximum after changing states and then cells/rows; a link with another number of states cut the previous seed to the link's width.
 - Rule JSON: the all-zero rule is written as `"000": 0` (empty braces did not read back); a list that repeats states as weights (`[0, 0, 1]`) now survives a link.
 - Links: an empty custom seed is kept.
@@ -13,8 +29,9 @@
 - Analyses: starting an analysis that is already running no longer wipes its undo history; non-numeric range bounds no longer loop forever; Stop inside a batch stops at once; the classifier window never exceeds the diagram height; the tag test skips unusable templates.
 - Tags: the current rule's tag accounts for descendants mode, cells per row and previous rows; navigation after removing a tag and the tag counter; an empty target tag counts the fallback tag the run actually uses.
 - Complex conditions: two import/export bugs.
+- Complex conditions import: a JSON file that merely has a `rule` field, or a saved file with another `type`, is refused (it used to replace the rule and wipe the conditions, or say "saved for undefined states"); unusable random outputs in a hand-edited file are dropped (a non-text value froze the page).
 - Descendants: an empty emission rule is no longer replaced by the default one.
-- Diagram continuation: the history when H < depth, and the energy grid is cleared.
+- Diagram continuation: the history when H < depth (with several previous rows and a short diagram the oldest row is no longer lost), and the energy grid is cleared.
 - Panels: agent-evolution width is limited to 16–1000 (a larger one threw and left the run stuck); the agent analysis keeps its page while results arrive; the PNG size label shows the size of the file actually made; the custom seed accepts the full width.
 - Tree search: `jitterGenome` changes exactly `count` distinct genes.
 - Texts: README, CONTRIBUTING, RELEASE and in-app hints now match the code (random start, what a link restores, Fields/Gliders/NoLines/agent conditions, CI jobs); the highest state is named by its symbol (`0-b`), not its number (`0-11`).
