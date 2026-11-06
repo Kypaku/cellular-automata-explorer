@@ -84,7 +84,6 @@ const {
   keyText,
   grid,
   run,
-  refresh,
   continueSimulation,
   onExtraRowsInput,
   setInit,
