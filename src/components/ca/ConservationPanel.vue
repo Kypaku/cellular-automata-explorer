@@ -38,8 +38,10 @@ function onParticleInput(event: Event): void {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title ca-panel-title--toggle" @click="collapsed = !collapsed">
-      <span class="ca-panel-toggle-icon">{{ collapsed ? '▶' : '▼' }}</span> Particle conservation
+    <h3 class="ca-panel-title">
+      <button type="button" class="ca-panel-title--toggle" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        <span class="ca-panel-toggle-icon" aria-hidden="true">{{ collapsed ? '▶' : '▼' }}</span> Particle conservation
+      </button>
     </h3>
     <div v-if="!collapsed" class="ca-control ca-control--wide">
       <label class="ca-label">
@@ -69,6 +71,7 @@ function onParticleInput(event: Event): void {
           min="0"
           :max="stateCount - 1"
           step="1"
+          aria-label="state k"
           :value="particle"
           :disabled="!supported"
           @change="onParticleInput"

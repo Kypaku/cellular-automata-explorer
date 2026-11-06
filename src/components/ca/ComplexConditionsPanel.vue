@@ -62,9 +62,10 @@ watch(editingId, (id) => {
           on — can be saved to a file and loaded back.
         </div>
 
-        <input v-model="nameInput" class="ca-input ca-complex-name-input" placeholder="condition name" />
+        <input v-model="nameInput" class="ca-input ca-complex-name-input" placeholder="condition name" aria-label="Condition name" />
         <textarea
           v-model="jsonInput"
+          aria-label="Complex condition JSON"
           class="ca-input ca-json-textarea"
           rows="5"
           spellcheck="false"

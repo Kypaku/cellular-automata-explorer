@@ -231,9 +231,12 @@ const { theme, toggleTheme } = useTheme()
   border-radius: 10px;
   border: 1px solid #c0392b;
   background: rgba(192, 57, 43, 0.12);
-  color: #c0392b;
+  color: #a93226;
   font-weight: 600;
   font-size: 0.9em;
+}
+html.dark .app-storage-warning {
+  color: #ff9b90;
 }
 .app-storage-warning-close {
   flex: none;

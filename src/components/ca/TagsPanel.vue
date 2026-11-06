@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import type { TaggedRule } from '../../types/ca'
 import type { TagTestResult } from '../../utils/analysis/tagTest'
 
@@ -38,6 +38,18 @@ const newTagName = ref('')
 const editingTag = ref<string | null>(null)
 const editValue = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
+let browseTrigger: HTMLButtonElement | null = null
+
+function browseTag(tag: string, event: MouseEvent): void {
+  browseTrigger = event.currentTarget as HTMLButtonElement
+  emit('browse-tag', tag)
+}
+
+async function closeBrowse(): Promise<void> {
+  emit('close-browse')
+  await nextTick()
+  browseTrigger?.focus()
+}
 
 function submitNewTag(): void {
   const value = newTagName.value.trim()
@@ -109,6 +121,7 @@ function triggerImport(): void {
               class="ca-tag-edit"
               type="text"
               v-model="editValue"
+              :aria-label="`Rename tag ${tag}`"
               @keyup.enter="commitEdit"
               @keyup.esc="cancelEdit"
               @blur="commitEdit"
@@ -123,9 +136,9 @@ function triggerImport(): void {
               >
                 {{ tag }}<span class="ca-tag-count">{{ tagCounts[tag] || 0 }}</span>
               </button>
-              <button type="button" class="ca-tag-icon" title="show all rules with this tag" @click="emit('browse-tag', tag)">☰</button>
-              <button type="button" class="ca-tag-icon" title="rename tag" @click="startEdit(tag)">✎</button>
-              <button type="button" class="ca-tag-icon" title="delete tag" @click="removeTag(tag)">×</button>
+              <button type="button" class="ca-tag-icon" title="show all rules with this tag" :aria-label="`Show all rules with tag ${tag}`" @click="browseTag(tag, $event)">☰</button>
+              <button type="button" class="ca-tag-icon" title="rename tag" :aria-label="`Rename tag ${tag}`" @click="startEdit(tag)">✎</button>
+              <button type="button" class="ca-tag-icon" title="delete tag" :aria-label="`Delete tag ${tag}`" @click="removeTag(tag)">×</button>
             </template>
           </span>
           <span v-if="!tags.length" class="ca-meter">no tags yet</span>
@@ -135,6 +148,7 @@ function triggerImport(): void {
             class="ca-input ca-tag-input"
             type="text"
             placeholder="new tag"
+            aria-label="New tag"
             v-model="newTagName"
             @keyup.enter="submitNewTag"
           />
@@ -175,7 +189,7 @@ function triggerImport(): void {
           <div class="ca-inline">
             <button type="button" @click="emit('prev-rule')">← prev.</button>
             <button type="button" @click="emit('next-rule')">next →</button>
-            <button type="button" @click="emit('close-browse')">close list</button>
+            <button type="button" @click="closeBrowse">close list</button>
           </div>
           <ul class="ca-rule-list">
             <li
@@ -185,13 +199,13 @@ function triggerImport(): void {
               :class="{ active: index === activeIndex }"
             >
               <button type="button" class="ca-rule-name" @click="emit('jump-to-rule', index)">{{ rule.name }}</button>
-              <button type="button" class="ca-tag-icon" title="delete rule" @click="removeRule(rule.id)">×</button>
+              <button type="button" class="ca-tag-icon" title="delete rule" :aria-label="`Delete rule ${rule.name}`" @click="removeRule(rule.id)">×</button>
             </li>
           </ul>
         </template>
         <div class="ca-meter" v-else>
           no saved rules with this tag
-          <button type="button" @click="emit('close-browse')">close</button>
+          <button type="button" @click="closeBrowse">close</button>
         </div>
       </div>
     </div>

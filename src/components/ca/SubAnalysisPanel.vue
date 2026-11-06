@@ -123,8 +123,10 @@ function onRun(config: AnalysisRunConfig): void {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title ca-panel-title--toggle" @click="collapsed = !collapsed">
-      <span class="ca-panel-toggle-icon">{{ collapsed ? '▶' : '▼' }}</span> Sub-analysis ({{ LARGE_STRUCTURES_TAG }})
+    <h3 class="ca-panel-title">
+      <button type="button" class="ca-panel-title--toggle" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        <span class="ca-panel-toggle-icon" aria-hidden="true">{{ collapsed ? '▶' : '▼' }}</span> Sub-analysis ({{ LARGE_STRUCTURES_TAG }})
+      </button>
     </h3>
     <AnalysisRunControls
       v-show="!collapsed"
@@ -233,6 +235,7 @@ function onRun(config: AnalysisRunConfig): void {
               tabindex="0"
               @click="emit('select-rule', row.snapshot)"
               @keydown.enter.prevent="emit('select-rule', row.snapshot)"
+              @keydown.space.prevent="emit('select-rule', row.snapshot)"
             >
               <span class="ca-count-chip" :class="row.foundWidth === null ? 'ca-sub-miss' : 'ca-sub-ok'">
                 {{ row.foundWidth === null ? 'no width' : `W ${row.foundWidth}` }}

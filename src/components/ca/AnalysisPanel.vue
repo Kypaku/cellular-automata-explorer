@@ -66,8 +66,10 @@ function onRun(config: AnalysisRunConfig): void {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title ca-panel-title--toggle" @click="collapsed = !collapsed">
-      <span class="ca-panel-toggle-icon">{{ collapsed ? '▶' : '▼' }}</span> Rule Analysis
+    <h3 class="ca-panel-title">
+      <button type="button" class="ca-panel-title--toggle" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        <span class="ca-panel-toggle-icon" aria-hidden="true">{{ collapsed ? '▶' : '▼' }}</span> Rule Analysis
+      </button>
     </h3>
     <AnalysisRunControls
       v-show="!collapsed"

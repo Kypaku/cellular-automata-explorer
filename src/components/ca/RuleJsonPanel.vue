@@ -101,6 +101,7 @@ watch(
           likely). Every template that is not listed produces 0.
         </div>
         <textarea
+          aria-label="JSON rule"
           class="ca-input ca-json-textarea"
           rows="10"
           spellcheck="false"

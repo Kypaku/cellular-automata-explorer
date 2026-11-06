@@ -17,6 +17,13 @@ const blockSize = ref(4)
 const palette = ref<PatternPalette>('color')
 const patternMap = ref<PatternMap | null>(null)
 const mapCanvasRef = ref<HTMLCanvasElement | null>(null)
+const convertButton = ref<HTMLButtonElement | null>(null)
+
+async function hidePatterns(): Promise<void> {
+  patternMap.value = null
+  await nextTick()
+  convertButton.value?.focus()
+}
 
 interface LegendPreview {
   index: number
@@ -129,8 +136,8 @@ watch(palette, () => {
             grayscale
           </button>
         </div>
-        <button type="button" @click="convert" :disabled="!hasGrid">▦ convert to patterns</button>
-        <button type="button" v-if="patternMap" @click="patternMap = null">✕ hide patterns</button>
+        <button ref="convertButton" type="button" @click="convert" :disabled="!hasGrid">▦ convert to patterns</button>
+        <button type="button" v-if="patternMap" @click="hidePatterns">✕ hide patterns</button>
       </div>
 
       <div class="ca-meter" v-if="!hasGrid">build the diagram first (field is empty)</div>

@@ -168,8 +168,10 @@ function onTagBest(): void {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title ca-panel-title--toggle" @click="collapsed = !collapsed">
-      <span class="ca-panel-toggle-icon">{{ collapsed ? '▶' : '▼' }}</span> Evolutionary search (agent survival)
+    <h3 class="ca-panel-title">
+      <button type="button" class="ca-panel-title--toggle" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        <span class="ca-panel-toggle-icon" aria-hidden="true">{{ collapsed ? '▶' : '▼' }}</span> Evolutionary search (agent survival)
+      </button>
     </h3>
 
     <div class="ca-control ca-control--wide" v-show="!collapsed">
@@ -324,6 +326,7 @@ function onTagBest(): void {
               tabindex="0"
               @click="emit('select-rule', row.snapshot)"
               @keydown.enter.prevent="emit('select-rule', row.snapshot)"
+              @keydown.space.prevent="emit('select-rule', row.snapshot)"
             >
               <span class="ca-count-chip" :class="row.stopReason === 'died' ? 'ca-sub-ok' : 'ca-sub-miss'">
                 {{ REASON_LABEL[row.stopReason] || row.stopReason }}

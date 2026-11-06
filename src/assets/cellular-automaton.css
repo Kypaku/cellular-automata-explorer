@@ -435,6 +435,8 @@ html.dark .ca-wrap {
 }
 .ca-sq--clickable {
   cursor: pointer;
+  padding: 0;
+  box-sizing: content-box;
 }
 .ca-sq--clickable:hover {
   border-color: var(--ca-text-secondary);
@@ -574,14 +576,14 @@ html.dark .ca-wrap {
 }
 .ca-famous-class {
   font: 500 10px/1.2 ui-monospace, monospace;
-  color: var(--ca-text-muted);
+  color: var(--ca-text-secondary);
 }
 .ca-famous-note {
   color: var(--ca-text-secondary);
 }
 .ca-famous-meta {
   font-size: 11px;
-  color: var(--ca-text-muted);
+  color: var(--ca-text-secondary);
 }
 
 .ca-tags {
@@ -734,7 +736,15 @@ html.dark .ca-wrap {
   font-weight: 700;
   color: var(--ca-chip-text);
 }
-.ca-panel-title--toggle {
+.ca-wrap .ca-panel-title--toggle {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   user-select: none;
   display: flex;
@@ -857,7 +867,16 @@ html.dark .ca-count-chip.ca-sub-ok {
 .ca-sub-result:hover,
 .ca-sub-result:focus-visible {
   background: var(--ca-chip-bg);
-  outline: none;
+}
+.ca-sub-result:focus-visible,
+.ca-wrap .ca-panel-title--toggle:focus-visible,
+.ca-sq--clickable:focus-visible {
+  outline: 2px solid var(--ca-chip-text);
+  outline-offset: 2px;
+}
+/* Keep the full indicator inside the scrolling results viewport. */
+.ca-sub-result:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Agent-survival panel: filter / sort / paging controls around the detail list */
@@ -986,6 +1005,9 @@ html.dark .ca-count-chip.ca-sub-ok {
 .ca-render-warn {
   color: #c0392b;
   font-weight: 600;
+}
+html.dark .ca-render-warn {
+  color: #ff9b90;
 }
 .ca-render-download {
   display: inline-flex;

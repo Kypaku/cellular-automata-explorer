@@ -154,8 +154,10 @@ function onUndoFound(): void {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title ca-panel-title--toggle" @click="collapsed = !collapsed">
-      <span class="ca-panel-toggle-icon">{{ collapsed ? '▶' : '▼' }}</span> Agent survival ({{ AGENT_TAG }})
+    <h3 class="ca-panel-title">
+      <button type="button" class="ca-panel-title--toggle" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        <span class="ca-panel-toggle-icon" aria-hidden="true">{{ collapsed ? '▶' : '▼' }}</span> Agent survival ({{ AGENT_TAG }})
+      </button>
     </h3>
     <AnalysisRunControls
       v-show="!collapsed"
@@ -284,6 +286,7 @@ function onUndoFound(): void {
                 tabindex="0"
                 @click="emit('select-rule', row.snapshot)"
                 @keydown.enter.prevent="emit('select-rule', row.snapshot)"
+                @keydown.space.prevent="emit('select-rule', row.snapshot)"
               >
                 <span class="ca-count-chip" :class="row.survived ? 'ca-sub-ok' : 'ca-sub-miss'">
                   {{ REASON_LABEL[row.stopReason] || row.stopReason }}

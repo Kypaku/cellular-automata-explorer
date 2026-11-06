@@ -107,7 +107,7 @@ function onCellClick(index: number, event: MouseEvent): void {
   emit('cell-click', index, 1)
 }
 
-function onCellRightClick(index: number, event: MouseEvent): void {
+function onCellRightClick(index: number, event: MouseEvent | KeyboardEvent): void {
   event.preventDefault()
   if (props.mode === 'local' && probabilityCells.value.length > 0) {
     cycleLocalCondition(index, -1)
@@ -191,6 +191,12 @@ function conditionCaption(item: LegendItem, index: number): string {
   const condition = item.caption.split('->')[0]
   return `${condition}->[${picks.split('').join(',')}]`
 }
+
+function conditionLabel(item: LegendItem, index: number): string {
+  const [pattern, output] = conditionCaption(item, index).split('->')
+  const state = output ?? stateChar(props.colors.indexOf(item.color))
+  return `Template ${pattern}, state ${state}`
+}
 </script>
 
 <template>
@@ -248,6 +254,7 @@ function conditionCaption(item: LegendItem, index: number): string {
         <input
           class="ca-input ca-legend-search-input"
           type="search"
+          aria-label="Search rule conditions"
           placeholder="Search rule conditions…"
           v-model="searchQuery"
         />
@@ -257,13 +264,16 @@ function conditionCaption(item: LegendItem, index: number): string {
 
     <div class="ca-legend" :class="{ 'ca-legend--local': legendModeLocal }">
       <div class="ca-cell" v-for="{ item, index } in visibleIndexedItems" :key="index">
-        <div
+        <button
+          type="button"
           class="ca-sq ca-sq--clickable"
           :style="conditionStyle(item, index)"
+          :aria-label="conditionLabel(item, index)"
           title="click for the next state or probability cell, right-click for the previous one"
           @click="onCellClick(index, $event)"
           @contextmenu="onCellRightClick(index, $event)"
-        ></div>
+          @keydown.shift.enter.prevent="onCellRightClick(index, $event)"
+        ></button>
         <div class="ca-cap">{{ conditionCaption(item, index) }}</div>
       </div>
       <div v-if="isSearching && filteredIndexedItems.length === 0" class="ca-meter">No matching conditions.</div>

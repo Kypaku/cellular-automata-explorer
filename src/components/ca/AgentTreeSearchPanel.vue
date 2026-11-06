@@ -272,8 +272,10 @@ function onTagBest(): void {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title ca-panel-title--toggle" @click="collapsed = !collapsed">
-      <span class="ca-panel-toggle-icon">{{ collapsed ? '▶' : '▼' }}</span> Tree search (agent survival)
+    <h3 class="ca-panel-title">
+      <button type="button" class="ca-panel-title--toggle" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+        <span class="ca-panel-toggle-icon" aria-hidden="true">{{ collapsed ? '▶' : '▼' }}</span> Tree search (agent survival)
+      </button>
     </h3>
 
     <div class="ca-control ca-control--wide" v-show="!collapsed">
@@ -508,6 +510,7 @@ function onTagBest(): void {
               :tabindex="entry.genome ? 0 : undefined"
               @click="entry.genome && emit('select-entry', entry)"
               @keydown.enter.prevent="entry.genome && emit('select-entry', entry)"
+              @keydown.space.prevent="entry.genome && emit('select-entry', entry)"
             >
               <span
                 class="ca-count-chip"

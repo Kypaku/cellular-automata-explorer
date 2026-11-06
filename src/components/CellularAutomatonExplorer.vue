@@ -513,6 +513,7 @@ const {
             max="5000"
             step="1"
             :value="extraRows"
+            aria-label="Continue simulating: number of generations"
             @input="onExtraRowsInput"
           />
           <button type="button" @click="continueSimulation">continue {{ extraRows }} generations</button>
