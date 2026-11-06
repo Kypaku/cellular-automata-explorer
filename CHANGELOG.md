@@ -16,7 +16,8 @@
 - Tags: a rule with random outputs and a plain rule with the same digits are two rules now (they used to overwrite each other); libraries saved earlier are matched the new way. A "test current rule for tags" result can no longer be applied after the rule has changed; the list is cleared instead.
 - Browser storage: blocked storage no longer breaks the page on load, and the theme toggle works with blocked or full storage (the choice lasts for the session). The "storage is full" warning stays until the data that failed is saved, and it now also covers complex conditions.
 - Complex conditions: overlapping conditions can be switched off or edited in any order and the rule comes back correctly; switching one off after loading another rule no longer writes the old digits into it; a saved file keeps the order the conditions were switched on in.
-- Particle conservation: pressing "make it conserve" on a rule that already conserves the state changes nothing and offers no undo of its own; undo still returns the rule from before the last real change.
+- Particle conservation: when "make it conserve" draws the same rule, nothing changes and it offers no undo of its own; undo still returns the rule from before the last real change. On a rule that already conserves the state the button can still draw another conserving rule.
+- Particle conservation: the report of the last "make it conserve" ("Applied: 5 of 8 templates changed.") no longer stays on screen next to the verdict for another rule or state.
 - PNG export: a descendants rule with the energy view on evolves the same way as on screen (the file used to ignore energy).
 - Tree search: raising the height no longer goes past the limit on the number of rules.
 - Code field: a value past the maximum, or text that is not a code, no longer stays in the field after you leave it while the rule keeps another code; `1e20` in the number field gives the maximum, not rule 1.
