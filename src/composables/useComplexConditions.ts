@@ -5,7 +5,7 @@
 import { computed, ref, toRaw, watch } from 'vue'
 import { COMPLEX_CONDITIONS_STORAGE_KEY } from '../constants/ca'
 import { canMaterializeLocal, getConfig, padRight, sanitizeStateString, stateChar } from '../utils/caMath'
-import { mirrorTemplateIndex, parseRuleJsonPatch } from '../utils/caRuleJson'
+import { mirrorTemplateIndex, parseRuleJsonPatch, validProbabilityCells } from '../utils/caRuleJson'
 import { trySetItem } from './useStorageWarning'
 
 export interface ComplexCondition {
@@ -311,6 +311,25 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
     }
   }
 
+  /** The random outputs of a saved rule, without entries a hand-edited file could break the legend with. */
+  function fileOptions(options: unknown): Record<string, string> {
+    const clean: Record<string, string> = {}
+    if (!options || typeof options !== 'object' || Array.isArray(options)) {
+      return clean
+    }
+    for (const [key, picks] of Object.entries(options)) {
+      if (
+        /^\d+$/.test(key) &&
+        Number(key) < config.value.localDigits &&
+        typeof picks === 'string' &&
+        validProbabilityCells([picks], ctx.stateCount()).length
+      ) {
+        clean[key] = picks
+      }
+    }
+    return clean
+  }
+
   /** Lays a set of template values over a rule without touching the explorer. */
   function applyValues(state: RuleState, values: Record<string, string>): RuleState {
     const digits = config.value.localDigits
@@ -392,7 +411,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
       return
     }
     const payload = data as RuleFilePayload | null
-    if (!payload || typeof payload !== 'object' || typeof payload.rule !== 'string') {
+    if (!payload || typeof payload !== 'object' || payload.type !== RULE_FILE_TYPE || typeof payload.rule !== 'string') {
       error.value = 'This file does not hold a saved rule.'
       return
     }
@@ -422,7 +441,7 @@ export function useComplexConditions(ctx: ComplexConditionsContext) {
 
     // One write: switching the conditions on one by one would read back a rule
     // the explorer has not received yet.
-    let state = makeState(payload.rule, payload.options)
+    let state = makeState(payload.rule, fileOptions(payload.options))
     loaded.map((condition, index) => ({ condition, index }))
       .sort((a, b) => (stored[a.index].order ?? a.index) - (stored[b.index].order ?? b.index))
       .forEach(({ condition, index }) => {

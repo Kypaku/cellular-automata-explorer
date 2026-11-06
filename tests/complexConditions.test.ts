@@ -528,6 +528,40 @@ describe('useComplexConditions: импорт и экспорт', () => {
       expect(apply).not.toHaveBeenCalled()
     })
 
+  // Найдено в браузере: посторонний JSON с полем rule подменял правило и стирал группы.
+  it.each([
+    { rule: '01101110' },
+    { type: 'something-else', states: 2, neighborhood: 3, depth: 1, rule: '11111111' },
+    { states: 2, neighborhood: 3, depth: 1, rule: 'hello world' },
+  ])('отклоняет чужой JSON с полем rule (%j), не трогая правило и группы', async (foreign) => {
+    const { api, rule, apply } = setup({ rule: '01101110' })
+    const existing = add(api)
+    await api.importFromFile(fileText(JSON.stringify(foreign)))
+    expect(api.error.value).toBe('This file does not hold a saved rule.')
+    expect(api.conditions.value).toEqual([existing])
+    expect(rule.value).toBe('01101110')
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  // Найдено в браузере: значение-число валило легенду (picks.split is not a function), строка разворачивалась по буквам.
+  it.each([
+    ['строка', 'abc'],
+    ['массив', ['01']],
+    ['не строка и чужие ключи', { 1: 5, 99: '01', x: null, '1e0': '01', '-1': '01' }],
+    ['одна цифра и чужие состояния', { 1: '0', 2: '09', 3: 'zz' }],
+  ])('выбрасывает негодные случайные варианты из файла: %s', async (_name, fileOptions) => {
+    const { api, options } = setup()
+    await api.importFromFile(savedFile({ options: fileOptions }))
+    expect(api.error.value).toBe('')
+    expect(options.value).toEqual({})
+  })
+
+  it('оставляет годные случайные варианты рядом с негодными', async () => {
+    const { api, options } = setup()
+    await api.importFromFile(savedFile({ options: { 1: '01', 3: 5, 7: '10' } }))
+    expect(options.value).toEqual({ 1: '01', 7: '10' })
+  })
+
   it('обрабатывает ошибку чтения файла', async () => {
     const { api, apply } = setup()
     await api.importFromFile({ text: async () => { throw new Error('read failed') } } as unknown as File)

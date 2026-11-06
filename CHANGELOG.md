@@ -26,6 +26,7 @@
 - Analyses: starting an analysis that is already running no longer wipes its undo history; non-numeric range bounds no longer loop forever; Stop inside a batch stops at once; the classifier window never exceeds the diagram height; the tag test skips unusable templates.
 - Tags: the current rule's tag accounts for descendants mode, cells per row and previous rows; navigation after removing a tag and the tag counter; an empty target tag counts the fallback tag the run actually uses.
 - Complex conditions: two import/export bugs.
+- Complex conditions import: a JSON file that merely has a `rule` field, or a saved file with another `type`, is refused (it used to replace the rule and wipe the conditions, or say "saved for undefined states"); unusable random outputs in a hand-edited file are dropped (a non-text value froze the page).
 - Descendants: an empty emission rule is no longer replaced by the default one.
 - Diagram continuation: the history when H < depth (with several previous rows and a short diagram the oldest row is no longer lost), and the energy grid is cleared.
 - Panels: agent-evolution width is limited to 16–1000 (a larger one threw and left the run stuck); the agent analysis keeps its page while results arrive; the PNG size label shows the size of the file actually made; the custom seed accepts the full width.
