@@ -111,6 +111,26 @@ export const CA03_HELP = {
     tip: 'Tags saved for this exact rule in your library.',
     help: 'The tags come from the Tags & analysis tab: the ones you set by hand and those the batch analysis writes (Dead, Periodic, Chaotic, Complex and others). The card only shows them; tag the rule in that tab. Limitation: tags belong to the exact rule — an equivalent rule from the class keeps its own tags, or none.',
   },
+  ensemble: {
+    label: 'Ensemble',
+    tip: 'Many random starting rows instead of one: averages and spread at every step.',
+    help: 'The rule is run from many random rows drawn from one seeded generator, and every number is averaged over the runs at each step; σ is the standard deviation between runs. The same seed and sizes always give the same numbers, so a result can be repeated and compared. Limitation: the rows are random rings of one width — a single cell, a hand-made seed or another width can behave differently.',
+  },
+  ensembleShares: {
+    label: 'State shares',
+    tip: 'The average share of cells in each state at every step, with the spread between runs.',
+    help: 'For every step the share of cells in each state is averaged over the runs; the band shows one standard deviation between runs. A flat line means the rule keeps that density, a line running to 0 or 1 means a state dies out or takes over. Limitation: shares say nothing about where the cells are — stripes and noise can have the same shares.',
+  },
+  ensembleEntropy: {
+    label: 'Mean row entropy',
+    tip: 'Shannon entropy of the row, averaged over the runs, step by step.',
+    help: 'The Shannon entropy H = −Σ p·log₂p of the symbol frequencies of each row is averaged over the runs. It falls when one state crowds out the others and stays near log₂k while all states remain equally common. Limitation: it sees only the mix of symbols, not their order, so an ordered and a random row can score the same.',
+  },
+  ensembleDamage: {
+    label: 'Damage spreading',
+    tip: 'Each run is paired with a copy that differs in one cell: how many cells differ and how wide the difference is.',
+    help: 'Every random row is run next to a copy with one cell changed. One curve is the average number of cells that differ (the Hamming distance); the other is the width of the damage, from the leftmost to the rightmost differing cell. The front speed is the slope of the width (cells per step, at most the neighbourhood size minus 1), and the log₂ slope is the growth rate of the Hamming distance; both are fitted up to the dashed line, where the damage could wrap around the ring. Limitation: for an additive rule such as rule 90 the width grows steadily by 2 while the Hamming distance jumps up and down, so read the two together.',
+  },
 } satisfies Record<string, Ca03HelpEntry>
 
 export type Ca03HelpTopic = keyof typeof CA03_HELP

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import BasinFieldPanel from '../../src/components/ca/BasinFieldPanel.vue'
 import BasinFieldView from '../../src/components/ca/BasinFieldView.vue'
+import EnsemblePanel from '../../src/components/ca/EnsemblePanel.vue'
 import GollyExchangePanel from '../../src/components/ca/GollyExchangePanel.vue'
 import InverseDynamicsPanel from '../../src/components/ca/InverseDynamicsPanel.vue'
 import RuleFormulaPanel from '../../src/components/ca/RuleFormulaPanel.vue'
@@ -24,7 +25,7 @@ import {
   type TestNode,
 } from './panelHarness'
 
-const PANELS: Component[] = [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel, GollyExchangePanel]
+const PANELS: Component[] = [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, EnsemblePanel, RuleFormulaPanel, GollyExchangePanel]
 
 vi.setConfig({ testTimeout: 30000 })
 
@@ -75,6 +76,8 @@ async function show(panel: Component, api: ReturnType<typeof setup>['api']): Pro
   return root
 }
 
+const allNodesOf = (root: TestNode): TestNode[] => [root, ...root.children.flatMap(allNodesOf)]
+const allLabels = (root: TestNode) => allNodesOf(root).map((el) => el.props['aria-label']).filter(Boolean)
 const currentTable = (ca: ReturnType<typeof setup>['ca']) => Array.from(toTable(partsFromSnapshot(ca.captureRuleSnapshot())).table)
 const expected = (code: number) => Array.from({ length: 8 }, (_, i) => (code >> i) & 1)
 
@@ -97,7 +100,7 @@ describe('0.3 panels: common behaviour', () => {
     const { ca, api } = setup()
     ca.setMode('descendants')
     await nextTick()
-    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
+    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, EnsemblePanel, RuleFormulaPanel]) {
       const root = await show(panel, api)
       expect(textOf(root)).toContain('Descendants rules have no template table')
     }
@@ -107,7 +110,7 @@ describe('0.3 panels: common behaviour', () => {
     const { ca, api } = setup()
     ca.setDepth(2)
     await nextTick()
-    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
+    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, EnsemblePanel, RuleFormulaPanel]) {
       const root = await show(panel, api)
       expect(textOf(root)).toContain('works only at depth 1')
       expect(textOf(root)).toContain('block of 2 rows')
@@ -125,7 +128,7 @@ describe('0.3 panels: common behaviour', () => {
       applySeed() {},
     })
     expect(api.rule.value).toBeNull()
-    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
+    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, EnsemblePanel, RuleFormulaPanel]) {
       expect(textOf(await show(panel, api))).toContain('4782969 templates')
     }
   })
@@ -520,6 +523,126 @@ describe('0.3 panels: Golly and export', () => {
   })
 })
 
+describe('0.3 panels: ensemble', () => {
+  it('does nothing until asked, and starts from the size of the field', async () => {
+    const start = vi.spyOn(taskRunner, 'startTask')
+    const { ca, api } = setup(90)
+    const root = await show(EnsemblePanel, api)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(start).not.toHaveBeenCalled()
+    expect(labelled(root, 'ensemble runs').props.value).toBe(64)
+    expect(labelled(root, 'ensemble width').props.value).toBe(ca.grid.value[0].length)
+    expect(labelled(root, 'ensemble steps').props.value).toBe(ca.grid.value.length - 1)
+    expect(hasButton(root, 'download CSV')).toBe(false)
+  })
+
+  it('rule 90: the damage widens by 2 cells a step, with charts of all three curves', async () => {
+    const { api } = setup(90)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble runs', '8')
+    await change(root, 'ensemble width', '101')
+    await change(root, 'ensemble steps', '40')
+    await clickButton(root, 'run ensemble')
+    await waitForText(root, 'front speed 2.000 cells per step (at most 2)')
+    expect(textOf(root)).toContain('8 runs of 40 steps on 101 cells, seed 1')
+    expect(textOf(root)).toContain('81.0 ± 0.0 cells wide')
+    expect(textOf(root)).toContain('spreads')
+    expect(textOf(root)).toContain('of 1.000 bits')
+    const charts = byType(root, 'svg')
+    expect(charts.map((el) => el.props['aria-label'])).toEqual([
+      'Share of each state by step', 'Mean row entropy by step', 'Damage from one changed cell by step',
+    ])
+    expect(byType(charts[0], 'polyline')).toHaveLength(2)
+    expect(byType(charts[2], 'polygon')).toHaveLength(2)
+    expect(hasButton(root, 'run again')).toBe(true)
+  })
+
+  it('rule 0: zeros take over and the damage dies out', async () => {
+    const { api } = setup(0)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble steps', '5')
+    await clickButton(root, 'run ensemble')
+    await waitForText(root, 'state 0: 1.000 ± 0.000')
+    expect(textOf(root)).toContain('state 1: 0.000 ± 0.000')
+    expect(textOf(root)).toContain('dies out')
+    expect(textOf(root)).toContain('log₂ slope — per step')
+  })
+
+  it('the seed repeats the numbers, a word is a seed too, and density is asked for only in its mode', async () => {
+    const { api } = setup(30)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble steps', '10')
+    const shares = () => byClass(root, 'ca-meter').map(textOf).filter((text) => text.startsWith('state 1:'))[0]
+    await clickButton(root, 'run ensemble')
+    await waitForText(root, 'seed 1;')
+    const first = shares()
+    await type(root, 'ensemble seed', 'ca2026')
+    await clickButton(root, 'run again')
+    await waitFor(() => !textOf(root).includes('seed 1;') && textOf(root).includes('runs of 10 steps'))
+    expect(shares()).not.toBe(first)
+    await type(root, 'ensemble seed', '1')
+    await clickButton(root, 'run again')
+    await waitForText(root, 'seed 1;')
+    expect(shares()).toBe(first)
+    expect(allLabels(root)).not.toContain('ensemble density')
+    await clickButton(root, 'non-zero with probability p')
+    await change(root, 'ensemble density', '0')
+    await change(root, 'ensemble steps', '1')
+    await clickButton(root, 'run again')
+    await waitForText(root, 'runs of 1 steps')
+    // rule 30 keeps an empty row empty
+    expect(textOf(root)).toContain('state 0: 1.000 ± 0.000')
+  })
+
+  it('keeps typed sizes inside their limits', async () => {
+    const { api } = setup(30)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble runs', '99999')
+    expect(labelled(root, 'ensemble runs').props.value).toBe(1024)
+    await change(root, 'ensemble runs', '0')
+    expect(labelled(root, 'ensemble runs').props.value).toBe(1)
+    await change(root, 'ensemble width', 'abc')
+    await change(root, 'ensemble width', '100000')
+    expect(labelled(root, 'ensemble width').props.value).toBe(4096)
+    await change(root, 'ensemble steps', '-3')
+    expect(labelled(root, 'ensemble steps').props.value).toBe(1)
+  })
+
+  it('says in words when the work is over the limit', async () => {
+    const { api } = setup(30)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble runs', '1024')
+    await change(root, 'ensemble width', '4096')
+    await change(root, 'ensemble steps', '2000')
+    await clickButton(root, 'run ensemble')
+    await waitForText(root, 'the limit is')
+    const alert = allNodesOf(root).find((el) => el.props.role === 'alert')
+    expect(alert && textOf(alert)).toContain('1024 runs of 2000 steps on 4096 cells')
+    expect(hasButton(root, 'download CSV')).toBe(false)
+  })
+
+  it('downloads the curves as CSV, named after the rule and the sizes', async () => {
+    const saved: Array<{ text: string; name: string }> = []
+    let blob: Blob | null = null
+    vi.stubGlobal('URL', { createObjectURL: (b: Blob) => { blob = b; return 'blob:x' }, revokeObjectURL() {} })
+    vi.stubGlobal('document', { createElement: () => ({ download: '', click() { saved.push({ text: '', name: this.download }) } }) })
+    const { api } = setup(204)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble runs', '4')
+    await change(root, 'ensemble width', '20')
+    await change(root, 'ensemble steps', '3')
+    await clickButton(root, 'run ensemble')
+    await waitForText(root, 'download CSV')
+    await clickButton(root, 'download CSV')
+    expect(saved[0].name).toBe('ensemble-rule_204-N4-w20-t3-seed1.csv')
+    const lines = (await blob!.text()).split('\n')
+    expect(lines[0]).toBe('t,state0_mean,state0_sd,state1_mean,state1_sd,entropy_mean,entropy_sd,hamming_mean,hamming_sd,span_mean,span_sd')
+    expect(lines).toHaveLength(5)
+    // identity: every step repeats the first
+    expect(lines.slice(2).map((line) => line.slice(2))).toEqual(new Array(3).fill(lines[1].slice(2)))
+  })
+})
+
 function controlledTasks() {
   vi.useFakeTimers()
   interface ControlledTask {
@@ -664,6 +787,62 @@ describe('cx034: panel regressions', () => {
     resolve('W90')
     await reading
     expect(currentTable(ca)).toEqual(expected(110))
+  })
+
+  it('ensemble: waiting is announced, cancel stops the worker and keeps the last result', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(90)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble steps', '4')
+    await clickButton(root, 'run ensemble')
+    expect(pending).toHaveLength(1)
+    expect(pending[0].request).toMatchObject({ kind: 'ensemble', params: { runs: 64, steps: 4, seed: 1, init: 'uniform' } })
+    const status = allNodesOf(root).find((el) => el.props.role === 'status')
+    expect(status && textOf(status)).toBe('Calculating…')
+    pending[0].finish()
+    await flush()
+    expect(textOf(root)).toContain('64 runs of 4 steps')
+    expect(allNodesOf(root).some((el) => el.props.role === 'status')).toBe(false)
+    await clickButton(root, 'run again')
+    await clickButton(root, 'cancel')
+    await flush()
+    expect(pending[1].cancel).toHaveBeenCalled()
+    expect(hasButton(root, 'cancel')).toBe(false)
+    expect(textOf(root)).toContain('64 runs of 4 steps')
+  })
+
+  it('ensemble: a new rule drops the result and the running work, and a late answer is ignored', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(90)
+    const root = await show(EnsemblePanel, api)
+    await change(root, 'ensemble steps', '4')
+    await clickButton(root, 'run ensemble')
+    pending[0].finish()
+    await flush()
+    expect(hasButton(root, 'download CSV')).toBe(true)
+    await clickButton(root, 'run again')
+    const late = runTask(pending[1].request)
+    api.applyRule({ k: 2, n: 3, table: Array(8).fill(0) }, 'new', 'golly')
+    await nextTick()
+    expect(pending[1].cancel).toHaveBeenCalled()
+    expect(textOf(root)).not.toContain('64 runs of 4 steps')
+    expect(hasButton(root, 'download CSV')).toBe(false)
+    pending[1].finish(late)
+    await flush()
+    expect(hasButton(root, 'download CSV')).toBe(false)
+    expect(hasButton(root, 'run ensemble')).toBe(true)
+    expect(pending).toHaveLength(2)
+  })
+
+  it('ensemble: a failed calculation is reported as an alert', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(90)
+    const root = await show(EnsemblePanel, api)
+    await clickButton(root, 'run ensemble')
+    pending[0].fail('Stopped after 30 s: this rule and size take too long here.')
+    await flush()
+    const alert = allNodesOf(root).find((el) => el.props.role === 'alert')
+    expect(alert && textOf(alert)).toContain('Stopped after 30 s')
   })
 })
 

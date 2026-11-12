@@ -11,6 +11,7 @@ import {
 } from './inverse'
 import { ruleToGolly } from './golly'
 import { equivalenceClass, ruleNumber, type Symmetry } from './passport'
+import { ensembleCost, runEnsemble, type EnsembleParams, type EnsembleResult } from './ensemble'
 import type { RuleTable } from './rule'
 
 export const LIMITS = {
@@ -28,6 +29,8 @@ export const LIMITS = {
   basinGraph: 8192,
   /** Cells for one damage run, steps·N·n. */
   damage: 5e7,
+  /** Cell reads of an ensemble, 2·runs·steps·width·n. */
+  ensemble: 1e9,
 } as const
 
 export interface TooLarge { tooLarge: string }
@@ -112,6 +115,7 @@ export type TaskRequest =
   | { kind: 'preimageCount'; rule: RuleTable; row: Uint8Array }
   | { kind: 'preimageList'; rule: RuleTable; row: Uint8Array; limit: number }
   | { kind: 'basins'; rule: RuleTable; L: number; maxBasins: number }
+  | { kind: 'ensemble'; rule: RuleTable; params: EnsembleParams }
 
 export interface TaskResultMap {
   metrics: MetricsResult
@@ -122,6 +126,7 @@ export interface TaskResultMap {
   preimageCount: { count: number } | TooLarge
   preimageList: PreimageListResult | TooLarge
   basins: BasinsResult | TooLarge
+  ensemble: EnsembleResult | TooLarge
 }
 
 export type TaskKind = keyof TaskResultMap
@@ -310,6 +315,14 @@ export function runBasins(rule: RuleTable, L: number, maxBasins: number): Basins
   }
 }
 
+export function runEnsembleTask(rule: RuleTable, params: EnsembleParams): EnsembleResult | TooLarge {
+  const cost = ensembleCost(rule.n, params)
+  if (cost > LIMITS.ensemble) {
+    return { tooLarge: `${params.runs} runs of ${params.steps} steps on ${params.width} cells take ${short(cost)} cell reads; the limit is ${short(LIMITS.ensemble)}.` }
+  }
+  return runEnsemble(rule, params)
+}
+
 export function runTask(request: TaskRequest): TaskResultMap[TaskKind] {
   switch (request.kind) {
     case 'metrics': return runMetrics(request.rule, request.row)
@@ -320,5 +333,6 @@ export function runTask(request: TaskRequest): TaskResultMap[TaskKind] {
     case 'preimageCount': return runPreimageCount(request.rule, request.row)
     case 'preimageList': return runPreimageList(request.rule, request.row, request.limit)
     case 'basins': return runBasins(request.rule, request.L, request.maxBasins)
+    case 'ensemble': return runEnsembleTask(request.rule, request.params)
   }
 }
