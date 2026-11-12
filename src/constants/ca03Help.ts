@@ -58,8 +58,8 @@ export const CA03_HELP = {
   },
   zParam: {
     label: 'Z-parameter',
-    tip: 'How much the output leans on the outer cell of the neighbourhood, left and right.',
-    help: "Z measures how often changing just the outermost cell of the neighbourhood changes the output; two values are shown, for the left and right edges. A zero means that side's cell is ignored and the neighbourhood could be narrowed; higher Z means heavier reliance on the edges. Limitation: it is a static property of the rule table and only a rough guide to behaviour.",
+    tip: "Wuensche's Z: the chance that the next cell of a preimage is forced, building left to right / right to left.",
+    help: "Wuensche's Z (Complexity, 1999) is the probability that, while a preimage of a row is built cell by cell, the next unknown cell has exactly one possible value. Z_left is for building from left to right (the known cells are on the left, the cell sought is the rightmost of the neighbourhood), Z_right for the opposite way; Z is the larger of the two. Z = 1 means preimages are never ambiguous in that direction (typical of chaotic rules), low Z means many states share preimages and the dynamics converge (order). For two colours this is Wuensche's formula; for more colours it is the same count generalised here. Limitation: it is a static property of the rule table and only a rough guide to behaviour.",
   },
   equivClass: {
     label: 'Related rules',
@@ -94,7 +94,7 @@ export const CA03_HELP = {
   passportSummary: {
     label: 'In short',
     tip: 'A sentence or two put together only from the numbers on this card.',
-    help: 'Each clause comes from a number on the card: surjective or reversible from the de Bruijn graph check, left- or right-permutive from Z = 1, an ignored outer cell from Z = 0, symmetry and equivalent rules from the class, the Wolfram class from the gallery. Nothing is read off the picture. Limitation: a number that was not computed (the table is too large) leaves its clause out, so a short description does not mean the rule lacks those properties.',
+    help: 'Each clause comes from a number on the card: surjective or reversible from the de Bruijn graph check, left- or right-permutive when every change of that outer cell changes the output, an ignored outer cell when no change does, symmetry and equivalent rules from the class, the Wolfram class from the gallery. Nothing is read off the picture. Limitation: a number that was not computed (the table is too large) leaves its clause out, so a short description does not mean the rule lacks those properties.',
   },
   passportClass: {
     label: 'Equivalence class',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countPreimages, listPreimages, shortestGardenOfEden, shortestOrphan, zParameter } from '../../src/utils/ca03/inverse'
+import { countPreimages, listPreimages, shortestGardenOfEden, shortestOrphan, zParameter, edgeSensitivity } from '../../src/utils/ca03/inverse'
 import { isSurjective, isInjective } from '../../src/utils/ca03/inverse'
 // Project table index: 4l + 2c + r.
 const eca = (c: number) => ({ k: 2, n: 3, D: 1 as const, mode: 'local' as const, table: Array.from({ length: 8 }, (_, p) => (c >> p) & 1) })
@@ -50,10 +50,37 @@ describe('caInverse', () => {
     expect(isInjective(eca(204))).toBe(true); expect(isInjective(eca(170))).toBe(true)
     expect(isSurjective(eca(0))).toBe(false); expect(isInjective(eca(30))).toBe(false)
   })
-  it('Z: 30 -> {1, 0.5}, 110 -> {0.25, 0.75}, 90 -> {1, 1}', () => {
-    expect(zParameter(eca(30))).toEqual({ left: 1, right: 0.5 })
-    expect(zParameter(eca(110))).toEqual({ left: 0.25, right: 0.75 })
+  // Wuensche, "Classifying cellular automata automatically", Complexity 4(3) 1999, sec. 6.2:
+  // Z_left is for the reverse algorithm run left to right (it fixes the RIGHT cell of the
+  // neighbourhood), Z_right the converse, Z = max; Z = R_k + R_(k-1)(1 - R_k) + ...
+  // Rule 110 is printed by DDLab as "zl=0.75 zr=0.625 Z=0.75" (Exploring Discrete Dynamics,
+  // 2023 update, sec. 27.4.1). By hand from the tables (111 ... 000):
+  //  30 = 00011110: right-cell pairs differ for 2 of 4 -> Z_left 1/2; left cell always -> Z_right 1.
+  //  45 = 00101101 (left XOR (centre OR NOT right)): the same, 1/2 and 1.
+  //  90 = 01011010 (left XOR right): 1 and 1.
+  // 110 = 01101110: right pairs 3 of 4 -> 3/4; left pairs 1 of 4 (R_3 = 1/4) plus the 4-tuple
+  //       (*,0,0)->0 / (*,1,0)->1 (R_2 = 1/2) -> Z_right = 1/4 + 1/2 * 3/4 = 5/8.
+  it('Z (Wuensche 1999): 30, 45, 90, 110 by hand; 110 as printed by DDLab', () => {
+    expect(zParameter(eca(30))).toEqual({ left: 0.5, right: 1 })
+    expect(zParameter(eca(45))).toEqual({ left: 0.5, right: 1 })
     expect(zParameter(eca(90))).toEqual({ left: 1, right: 1 })
+    expect(zParameter(eca(110))).toEqual({ left: 0.75, right: 0.625 })
+  })
+  it('Z counts the deeper blocks: a rule that ignores an outer cell can still have Z = 1', () => {
+    // 102 = centre XOR right: the left cell is ignored, yet building right to left the centre
+    // cell is always forced (R_2 = 1), so Z_right = 1; building left to right the right cell is.
+    expect(zParameter(eca(102))).toEqual({ left: 1, right: 1 })
+    expect(edgeSensitivity(eca(102))).toEqual({ left: 0, right: 1 })
+    // 240 copies the left cell: only the whole-table block (R_1) forces a cell, the left one.
+    expect(zParameter(eca(240))).toEqual({ left: 1, right: 1 })
+    expect(zParameter(eca(0))).toEqual({ left: 0, right: 0 })
+    expect(zParameter(eca(204))).toEqual({ left: 1, right: 1 })
+  })
+  it('Z for three colours: a permutation in the right cell forces it, Z_left = 1', () => {
+    const table = Array.from({ length: 27 }, (_, p) => (p % 3 + Math.floor(p / 9)) % 3) // right + left mod 3
+    expect(zParameter({ k: 3, n: 3, table })).toEqual({ left: 1, right: 1 })
+    const constant = { k: 3, n: 3, table: new Array(27).fill(1) }
+    expect(zParameter(constant)).toEqual({ left: 0, right: 0 })
   })
   it('one-cell neighborhoods and the empty row keep counts and lists consistent', () => {
     const rule = { k: 3, n: 1, table: [2, 0, 1] }

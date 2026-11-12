@@ -93,7 +93,8 @@ export interface PassportFacts {
   numbered: boolean
   mirrorSelf: boolean
   complementSelf: boolean
-  z: { left: number; right: number }
+  /** Outer-cell sensitivity (not Wuensche's Z): 1 — permutive in that cell, 0 — the cell is ignored. */
+  edges: { left: number; right: number }
   surjectivity: { surjective: boolean; injective: boolean } | null
   /** The famous-rules gallery entry of this class, if any. */
   gallery: { name: string; wolframClass: number; same: boolean } | null
@@ -105,7 +106,7 @@ export function passportFacts(
     members: ReadonlyArray<{ label: string; number: string | null; via: readonly Symmetry[] }>
     mirrorSelf: boolean
     complementSelf: boolean
-    z: { left: number; right: number }
+    edges: { left: number; right: number }
     surjectivity: { surjective: boolean; injective: boolean } | { tooLarge: string }
   },
   gallery: { rule: FamousRule; same: boolean } | null,
@@ -116,7 +117,7 @@ export function passportFacts(
     numbered: result.members.every((member) => member.number !== null),
     mirrorSelf: result.mirrorSelf,
     complementSelf: result.complementSelf,
-    z: result.z,
+    edges: result.edges,
     surjectivity: 'surjective' in result.surjectivity ? result.surjectivity : null,
     gallery: gallery && { name: gallery.rule.name, wolframClass: gallery.rule.wolframClass, same: gallery.same },
   }
@@ -127,13 +128,13 @@ export function describePassport(facts: PassportFacts): string {
   const parts: string[] = []
   const s = facts.surjectivity
   if (s) parts.push(s.injective ? 'reversible' : s.surjective ? 'surjective, not reversible' : 'not surjective')
-  const { left, right } = facts.z
-  if (left === 1 && right === 1) parts.push('permutive on both sides (Z_left = Z_right = 1)')
-  else if (left === 1) parts.push('left-permutive (Z_left = 1)')
-  else if (right === 1) parts.push('right-permutive (Z_right = 1)')
-  if (left === 0 && right === 0) parts.push('ignores both outer cells (Z_left = Z_right = 0)')
-  else if (left === 0) parts.push('ignores its leftmost cell (Z_left = 0)')
-  else if (right === 0) parts.push('ignores its rightmost cell (Z_right = 0)')
+  const { left, right } = facts.edges
+  if (left === 1 && right === 1) parts.push('permutive on both sides')
+  else if (left === 1) parts.push('left-permutive')
+  else if (right === 1) parts.push('right-permutive')
+  if (left === 0 && right === 0) parts.push('ignores both outer cells')
+  else if (left === 0) parts.push('ignores its leftmost cell')
+  else if (right === 0) parts.push('ignores its rightmost cell')
   if (facts.mirrorSelf && facts.complementSelf) parts.push('left-right symmetric and self-complementary')
   else if (facts.mirrorSelf) parts.push('left-right symmetric')
   else if (facts.complementSelf) parts.push('self-complementary')

@@ -88,7 +88,7 @@ function applyRelated(entry: RelatedEntry): void {
           </Ca03Fact>
           <Ca03Fact topic="zParam">
             <strong class="ca03-num">{{ fixed(m.z.left) }} / {{ fixed(m.z.right) }}</strong>
-            <span class="ca-meter">left / right</span>
+            <span class="ca-meter">Z_left / Z_right; Z is the larger</span>
           </Ca03Fact>
           <Ca03Fact topic="entropy">
             <strong class="ca03-num">{{ fixed(m.entropy) }}</strong>

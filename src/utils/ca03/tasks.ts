@@ -7,7 +7,7 @@ import {
   canonicalRule, complementRule, damageSpreading, langtonLambda, mirrorRule, rowEntropy, blockEntropy, stepRow, type Rule,
 } from './metrics'
 import {
-  countPreimages, isInjective, isSurjective, listPreimages, shortestGardenOfEden, shortestOrphan, zParameter,
+  countPreimages, isInjective, isSurjective, listPreimages, shortestGardenOfEden, shortestOrphan, zParameter, edgeSensitivity,
 } from './inverse'
 import { ruleToGolly } from './golly'
 import { equivalenceClass, ruleNumber, type Symmetry } from './passport'
@@ -74,7 +74,10 @@ export interface PassportResult {
   mirrorSelf: boolean
   complementSelf: boolean
   lambda: number
+  /** Wuensche's Z_left / Z_right (Z is the larger). */
   z: { left: number; right: number }
+  /** Share of outer-cell changes that change the output: 1 permutive, 0 ignored. */
+  edges: { left: number; right: number }
   surjectivity: SurjectivityResult | TooLarge
 }
 
@@ -233,6 +236,7 @@ export function runPassport(rule: RuleTable): PassportResult | TooLarge {
     complementSelf: cls.complementSelf,
     lambda: langtonLambda(asRule(rule)),
     z: zParameter(rule),
+    edges: edgeSensitivity(rule),
     surjectivity: runSurjectivity(rule),
   }
 }

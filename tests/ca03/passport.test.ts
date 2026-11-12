@@ -101,7 +101,8 @@ describe('passport: task and description', () => {
     expect(r.members.map((m) => m.label)).toEqual(['rule 30', 'rule 86', 'rule 135', 'rule 149'])
     expect(r.members[0].via).toEqual(['identity'])
     expect(r.lambda).toBe(0.5)
-    expect(r.z).toEqual({ left: 1, right: 0.5 })
+    expect(r.z).toEqual({ left: 0.5, right: 1 }) // Wuensche: building left to right fixes the right cell
+    expect(r.edges).toEqual({ left: 1, right: 0.5 })
     expect(r.surjectivity).toEqual({ surjective: true, injective: false })
     expect(runTask({ kind: 'passport', rule: eca(30) })).toEqual(r)
   })
@@ -123,7 +124,7 @@ describe('passport: task and description', () => {
     const members = equivalenceClass(eca(30)).members
     const facts = passportFacts(r, galleryMatch(members, 2, 3, FAMOUS_RULES))
     expect(describePassport(facts)).toBe(
-      'Surjective, not reversible; left-permutive (Z_left = 1); equivalent to rules 86, 135, 149. Wolfram class 3 in the famous-rules gallery.',
+      'Surjective, not reversible; left-permutive; equivalent to rules 86, 135, 149. Wolfram class 3 in the famous-rules gallery.',
     )
   })
 
@@ -133,7 +134,7 @@ describe('passport: task and description', () => {
     const gallery = galleryMatch(equivalenceClass(eca(86)).members, 2, 3, FAMOUS_RULES)
     expect(gallery && gallery.rule.name).toBe('Rule 30')
     expect(describePassport(passportFacts(r, gallery))).toBe(
-      'Surjective, not reversible; right-permutive (Z_right = 1); equivalent to rules 30, 135, 149; canonical form rule 30. '
+      'Surjective, not reversible; right-permutive; equivalent to rules 30, 135, 149; canonical form rule 30. '
       + 'Wolfram class 3, as its equivalent Rule 30 in the famous-rules gallery.',
     )
   })
@@ -145,17 +146,17 @@ describe('passport: task and description', () => {
       return describePassport(passportFacts(r, galleryMatch(equivalenceClass(eca(code)).members, 2, 3, FAMOUS_RULES)))
     }
     expect(text(110)).toBe('Not surjective; equivalent to rules 124, 137, 193. Wolfram class 4 in the famous-rules gallery.')
-    expect(text(90)).toMatch(/^Surjective, not reversible; permutive on both sides \(Z_left = Z_right = 1\); left-right symmetric; equivalent to rule 165\./)
+    expect(text(90)).toMatch(/^Surjective, not reversible; permutive on both sides; left-right symmetric; equivalent to rule 165\./)
     expect(text(150)).toMatch(/left-right symmetric and self-complementary; alone in its class\./)
-    expect(text(204)).toMatch(/^Reversible; ignores both outer cells \(Z_left = Z_right = 0\);/)
+    expect(text(204)).toMatch(/^Reversible; ignores both outer cells;/)
   })
 
   it('leaves out what was not computed, and counts the class without numbers', () => {
     const facts: PassportFacts = {
       memberLabels: ['0101…', '1010…'], current: 1, numbered: false, mirrorSelf: true, complementSelf: false,
-      z: { left: 0.5, right: 0 }, surjectivity: null, gallery: null,
+      edges: { left: 0.5, right: 0 }, surjectivity: null, gallery: null,
     }
-    expect(describePassport(facts)).toBe('Ignores its rightmost cell (Z_right = 0); left-right symmetric; equivalent to 1 other rule.')
+    expect(describePassport(facts)).toBe('Ignores its rightmost cell; left-right symmetric; equivalent to 1 other rule.')
   })
 
   it('a totalistic gallery rule is found through its table, also from its complement', () => {

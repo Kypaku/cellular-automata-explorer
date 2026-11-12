@@ -119,7 +119,7 @@ function applyMember(member: PassportMember): void {
             </Ca03Fact>
             <Ca03Fact topic="zParam">
               <strong class="ca03-num">{{ fixed(result.z.left) }} / {{ fixed(result.z.right) }}</strong>
-              <span class="ca-meter">left / right</span>
+              <span class="ca-meter">Z_left / Z_right; Z is the larger</span>
             </Ca03Fact>
             <Ca03Fact topic="surjective">
               <template v-if="surj">

@@ -91,10 +91,10 @@ describe('tasks', () => {
     const a = runMetrics(eca(110), row)
     expect(a.lambda).toBeCloseTo(5 / 8, 9)
     expect(a.quiescent).toBeCloseTo(3 / 8, 9)
-    expect(a.z).toEqual({ left: 0.25, right: 0.75 })
+    expect(a.z).toEqual({ left: 0.75, right: 0.625 }) // DDLab: zl=0.75 zr=0.625
     const b = runMetrics(eca(30), row)
     expect(b.lambda).toBeCloseTo(0.5, 9)
-    expect(b.z).toEqual({ left: 1, right: 0.5 })
+    expect(b.z).toEqual({ left: 0.5, right: 1 })
     expect(b.entropyMax).toBe(1)
     expect(b.block).toEqual({ L: expect.any(Number), value: expect.any(Number) })
     expect(b.block!.L).toBe(3) // 10·2^3 ≤ 101 < 10·2^4

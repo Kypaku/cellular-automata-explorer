@@ -3,7 +3,7 @@
 // Written after a mutation run showed which conditions the older tests never tell apart.
 import { describe, expect, it } from 'vitest'
 import {
-  countPreimages, isInjective, isSurjective, listPreimages, shortestGardenOfEden, shortestOrphan, zParameter,
+  countPreimages, isInjective, isSurjective, listPreimages, shortestGardenOfEden, shortestOrphan, edgeSensitivity,
 } from '../../src/utils/ca03/inverse'
 
 interface TestRule { k: number; n: number; table: number[] }
@@ -167,7 +167,7 @@ describe('surjectivity and injectivity', () => {
   })
 })
 
-describe('Z parameter against direct enumeration', () => {
+describe('outer-cell sensitivity against direct enumeration', () => {
   function expectedSide(rule: TestRule, position: number): number {
     let total = 0
     let different = 0
@@ -190,7 +190,7 @@ describe('Z parameter against direct enumeration', () => {
     ['k=3 n=5', seededRule(3, 5, 33)],
     ['k=2 n=5', seededRule(2, 5, 34)],
   ])('%s', (_, rule) => {
-    const z = zParameter(rule)
+    const z = edgeSensitivity(rule)
     expect(z.left).toBeCloseTo(expectedSide(rule, 0), 12)
     expect(z.right).toBeCloseTo(expectedSide(rule, rule.n - 1), 12)
   })
