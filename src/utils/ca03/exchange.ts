@@ -149,7 +149,8 @@ export function parseExchange(input: string, context: ImportContext): ImportResu
     if (!rule) throw new RangeError(`${text.toUpperCase()} is out of range: W-numbers go from W0 to W255.`)
     return { kind: 'rule-string', rule, ruleLabel: text.toUpperCase(), notes: [] }
   }
-  if (/^\s*(@RULE|@TABLE|n_states\s*:)/im.test(text)) {
+  // [ 	]*, not \s*: with the m flag \s* runs over blank lines from every line start, quadratic in their number.
+  if (/^[ 	]*(@RULE|@TABLE|n_states\s*:)/im.test(text)) {
     const { name, rule } = parseRuleTable(text)
     return { kind: 'rule-file', rule, ruleLabel: name, notes: [] }
   }

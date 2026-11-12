@@ -142,6 +142,12 @@ function onDown(e: PointerEvent): void {
 }
 function onMove(e: PointerEvent): void {
   if (!drag || e.pointerId !== drag.id) return
+  // Released outside the picture before the capture: no pointerup came here, so end the drag now.
+  if (e.buttons === 0) {
+    drag = null
+    dragging.value = false
+    return
+  }
   const dx = e.clientX - drag.x
   const dy = e.clientY - drag.y
   if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) {

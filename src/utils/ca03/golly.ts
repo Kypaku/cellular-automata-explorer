@@ -7,6 +7,9 @@ export type { CARule } from './rule'
 
 // Заголовок RLE задаёт размер памяти, поэтому x·y ограничен до выделения.
 const RLE_MAX_CELLS = 4_000_000;
+// Каждая строка — отдельный массив, даже пустая: число строк ограничено само по себе,
+// иначе «x = 0, y = 10^15» проходит проверку x·y и тело «N$» съедает всю память.
+const RLE_MAX_ROWS = 100_000;
 
 // Ошибка разбора: pos — номер символа (0-based) в исходном тексте.
 const fail = (pos: number, msg: string): never => {
@@ -82,6 +85,7 @@ export function decodeRLE(text: string): { rows: Uint8Array[]; width: number; k:
   if (width < 0) fail(i, 'the header has no x field');
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || height < 1) fail(i, 'invalid x or y dimensions');
   if (width * height > RLE_MAX_CELLS) fail(i, `the pattern is too large: x * y is limited to ${RLE_MAX_CELLS} cells`);
+  if (height > RLE_MAX_ROWS) fail(i, `the pattern is too large: y is limited to ${RLE_MAX_ROWS} rows`);
   const rows: number[][] = [];
   let cur: number[] = [];
   let maxState = 0;
@@ -209,7 +213,11 @@ export function parseRuleTable(text: string): { name: string; rule: CARule } {
     const setting = /^(n_states|neighborhood|symmetries)\s*:\s*(\S+)$/.exec(line);
     if (setting) {
       const [, key, value] = setting;
-      if (key === 'n_states') k = +value;
+      if (key === 'n_states') {
+        // Переменные и переходы уже проверены по прежнему числу состояний.
+        if ((vars.size > 0 || lines.length > 0) && +value !== k) bad(no, 'n_states cannot change after variables or transitions');
+        k = +value;
+      }
       else if (key === 'neighborhood') neighborhood = value;
       else if (value === 'reflect' || value === 'permute') reflect = true;
       else if (value !== 'none') bad(no, `Symmetry "${value}" does not apply to a 1D rule`);
