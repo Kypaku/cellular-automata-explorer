@@ -485,6 +485,33 @@ html.dark .ca-wrap {
   image-rendering: pixelated;
   background: var(--ca-panel);
 }
+/* Drawing the initial row: horizontal drags go to the canvas, vertical ones still scroll the page. */
+.ca-canvas--draw {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.ca-draw-toggle {
+  padding: 7px 13px;
+  font-size: 13px;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 999px;
+  background: var(--ca-chip-bg);
+  color: var(--ca-text-secondary);
+}
+.ca-draw-toggle.on {
+  background: var(--ca-chip-active);
+  color: var(--ca-chip-text);
+}
+.ca-draw-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ca-draw-swatch.on {
+  box-shadow: 0 0 0 2px var(--ca-chip-text);
+}
 .ca-pattern-map {
   margin: 10px 0;
 }

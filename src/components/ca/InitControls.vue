@@ -5,6 +5,12 @@ defineProps<{
   seedInputValue: string
   seedStatusText: string
   seedPlaceholder: string
+  /** "Draw the initial row on the diagram" mode is on. */
+  drawMode: boolean
+  /** The state a stroke puts into the cells. */
+  drawState: number
+  /** State colours (index = state value); one swatch per state. */
+  colors: string[]
   height: number
   heightStatusText: string
   width: number
@@ -16,6 +22,9 @@ defineProps<{
 const emit = defineEmits([
   'set-init',
   'seed-input',
+  'toggle-draw',
+  'set-draw-state',
+  'clear-seed',
   'height-slider-input',
   'height-number-input',
   'height-number-change',
@@ -41,7 +50,33 @@ const emit = defineEmits([
           <button type="button" :class="{ on: init === 'random' }" @click="emit('set-init', 'random')">random</button>
           <button type="button" :class="{ on: init === 'custom' }" @click="emit('set-init', 'custom')">custom field</button>
         </span>
+        <button
+          type="button"
+          class="ca-draw-toggle"
+          :class="{ on: drawMode }"
+          :aria-pressed="drawMode"
+          aria-label="Draw the initial row on the diagram with the pointer"
+          @click="emit('toggle-draw')"
+        >draw</button>
       </div>
+    </div>
+
+    <div v-if="drawMode" class="ca-draw-bar" role="group" aria-label="Drawing the initial row">
+      <span class="ca-label">Paint with</span>
+      <button
+        v-for="(color, state) in colors"
+        :key="state"
+        type="button"
+        class="ca-sq ca-sq--clickable ca-draw-swatch"
+        :class="{ on: drawState === state }"
+        :style="{ background: color }"
+        :aria-pressed="drawState === state"
+        :aria-label="`Paint with state ${state}`"
+        :title="`state ${state}`"
+        @click="emit('set-draw-state', state)"
+      ></button>
+      <button type="button" class="ca-link-btn" aria-label="Clear the initial row" @click="emit('clear-seed')">clear</button>
+      <span class="ca-meter">Click or drag along the top edge of the diagram; the diagram is recomputed on release.</span>
     </div>
 
     <div class="ca-panel mt-2">
