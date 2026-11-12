@@ -47,6 +47,7 @@ import RuleFormulaPanel from './ca/RuleFormulaPanel.vue'
 import GollyExchangePanel from './ca/GollyExchangePanel.vue'
 import FamousRulesPanel from './ca/FamousRulesPanel.vue'
 import { famousRuleSnapshot } from '../utils/famousRules'
+import { useSeedDraw } from '../composables/useSeedDraw'
 import type { FamousRule } from '../types/ca'
 
 const ca = useCellularAutomaton()
@@ -131,6 +132,9 @@ const {
 
 // Link to the current rule in the URL hash (applied on load / hashchange, kept up to date).
 const { shareUrl, linkWarning, start: startShareLink } = useCaShareLink({ shareState, applyShareState })
+// Drawing the initial row with the pointer on the diagram (off unless switched on in Initial Conditions).
+const seedDraw = useSeedDraw({ canvasRef, grid, W, stateCount, palette: COL, seedInputValue, applySeed })
+const { drawMode, drawState } = seedDraw
 
 const tagsApi = useRuleTags()
 const { tags, rules, activeTag, activeIndex, rulesForActiveTag, navStatusText, tagCounts, addTag, renameTag, deleteTag, closeBrowse, deleteRule, exportToFile } = tagsApi
@@ -362,6 +366,9 @@ const initControlsProps = computed(() => ({
   seedInputValue: unref(seedInputValue),
   seedStatusText: unref(seedStatusText),
   seedPlaceholder: unref(seedPlaceholder),
+  drawMode: unref(drawMode),
+  drawState: unref(drawState),
+  colors: unref(COL),
   height: unref(H),
   heightStatusText: unref(heightStatusText),
   width: unref(W),
@@ -373,6 +380,9 @@ const initControlsProps = computed(() => ({
 const initControlsHandlers = {
   setInit,
   seedInput: onSeedInput,
+  toggleDraw: seedDraw.toggleDrawMode,
+  setDrawState: seedDraw.setDrawState,
+  clearSeed: seedDraw.clearSeed,
   heightSliderInput: onHeightSliderInput,
   heightNumberInput: onHeightNumberInput,
   heightNumberChange: run,
@@ -512,8 +522,15 @@ const {
       <canvas
         ref="canvasRef"
         class="ca-canvas"
+        :class="{ 'ca-canvas--draw': drawMode }"
         role="img"
-        aria-label="Spatiotemporal diagram of the cellular automaton"
+        :aria-label="drawMode
+          ? 'Spatiotemporal diagram of the cellular automaton; drawing mode: drag along the top edge to set the initial row'
+          : 'Spatiotemporal diagram of the cellular automaton'"
+        @pointerdown="seedDraw.onPointerDown"
+        @pointermove="seedDraw.onPointerMove"
+        @pointerup="seedDraw.onPointerUp"
+        @pointercancel="seedDraw.onPointerUp"
       ></canvas>
     <!-- </div> -->
 
