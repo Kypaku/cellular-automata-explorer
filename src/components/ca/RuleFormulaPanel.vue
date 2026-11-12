@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Ca03RuleApi } from '../../composables/useCa03Rule'
+import { useCa03Task } from '../../composables/useCa03Task'
 import { compileRule, ruleToFormula } from '../../utils/ca03/formula'
 import { ruleLabel } from '../../utils/ca03/tasks'
 import Ca03Fact from './Ca03Fact.vue'
@@ -14,6 +15,9 @@ const PREVIEW_TEMPLATES = 4096
 const collapsed = ref(true)
 const text = ref('')
 const error = ref('')
+// A long formula on a big table takes seconds: it is compiled in the 0.3 worker.
+const task = useCa03Task<'formula'>()
+const compiling = computed(() => task.status.value === 'pending')
 
 const k = computed(() => rule.value?.k ?? 2)
 const n = computed(() => rule.value?.n ?? 3)
@@ -57,17 +61,30 @@ function fromCurrent(): void {
 function apply(): void {
   const source = text.value.trim()
   if (!source) {
+    task.cancel()
     error.value = 'Type a formula first, for example l ^ (c | r).'
     return
   }
-  try {
-    const compiled = compileRule(source, k.value, n.value)
-    error.value = ''
-    props.api.applyRule(compiled, `the formula as ${ruleLabel(compiled)}`, 'formula')
-  } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : String(reason)
-  }
+  error.value = ''
+  task.run({ kind: 'formula', source, k: k.value, n: n.value })
 }
+
+watch(task.status, (status) => {
+  if (status === 'failed') {
+    error.value = task.error.value
+    return
+  }
+  const compiled = task.result.value
+  if (status !== 'done' || !compiled) return
+  task.clear()
+  props.api.applyRule(compiled, `the formula as ${ruleLabel(compiled)}`, 'formula')
+})
+
+// A formula compiled for another rule's k and n, or for a closed panel, is not applied.
+watch(
+  () => (collapsed.value ? null : rule.value),
+  () => task.cancel(),
+)
 </script>
 
 <template>
@@ -96,7 +113,9 @@ function apply(): void {
           />
           <button type="submit">apply</button>
         </form>
+        <p class="sr-only" role="status">{{ compiling ? 'Compiling the formula…' : '' }}</p>
         <div v-if="error" class="ca-meter ca-render-warn" role="alert">{{ error }}</div>
+        <div v-else-if="compiling" class="ca-meter" aria-hidden="true">Compiling the formula…</div>
         <div v-else-if="preview" class="ca-meter">{{ preview }}</div>
         <div class="ca-inline ca03-wrap">
           <span class="ca-field-cap">try</span>

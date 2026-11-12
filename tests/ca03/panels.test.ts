@@ -362,16 +362,22 @@ describe('0.3 panels: basins', () => {
 })
 
 describe('0.3 panels: rule formula', () => {
+  // The formula is compiled as a 0.3 task; without workers it finishes on a later tick.
+  async function applyFormula(root: TestNode): Promise<void> {
+    await submit(root)
+    await waitFor(() => !textOf(root).includes('Compiling the formula'), 'the formula to compile')
+  }
+
   it('applies a formula: rule 30 and rule 110', async () => {
     const { ca, api } = setup()
     const root = await show(RuleFormulaPanel, api)
     await type(root, 'formula', 'l ^ (c | r)')
     expect(textOf(root)).toContain('gives rule 30')
-    await submit(root)
+    await applyFormula(root)
     expect(currentTable(ca)).toEqual(expected(30))
     expect(ca.mode.value).toBe('local')
     await type(root, 'formula', '(c + r + c*r + l*c*r) % 2')
-    await submit(root)
+    await applyFormula(root)
     expect(currentTable(ca)).toEqual(expected(110))
   })
 
@@ -379,15 +385,15 @@ describe('0.3 panels: rule formula', () => {
     const { ca, api } = setup(30)
     const root = await show(RuleFormulaPanel, api)
     await type(root, 'formula', 'l ^^ (c')
-    await submit(root)
+    await applyFormula(root)
     expect(textOf(byClass(root, 'ca-render-warn')[0])).toMatch(/Unexpected character .*at position 3/)
     expect(currentTable(ca)).toEqual(expected(30))
     await type(root, 'formula', 'x + 1')
     expect(byClass(root, 'ca-render-warn')).toHaveLength(0)
-    await submit(root)
+    await applyFormula(root)
     expect(textOf(byClass(root, 'ca-render-warn')[0])).toContain('x')
     await type(root, 'formula', '')
-    await submit(root)
+    await applyFormula(root)
     expect(textOf(byClass(root, 'ca-render-warn')[0])).toContain('Type a formula first')
   })
 
@@ -397,7 +403,7 @@ describe('0.3 panels: rule formula', () => {
     await clickButton(root, 'current rule')
     expect(textOf(root)).toContain('gives rule 110')
     await type(root, 'formula', 'l ^ r')
-    await submit(root)
+    await applyFormula(root)
     expect(currentTable(ca)).toEqual(expected(90))
     await clickButton(root, 'back to the previous rule')
     expect(currentTable(ca)).toEqual(expected(110))
@@ -412,11 +418,65 @@ describe('0.3 panels: rule formula', () => {
     expect(textOf(root)).toContain('For 3 states and 5 cells')
     expect(textOf(root)).toContain('s0, s1, s2, s3, s4')
     await type(root, 'formula', 'sum % k')
-    await submit(root)
+    await applyFormula(root)
     const table = toTable(partsFromSnapshot(ca.captureRuleSnapshot()))
     expect([table.k, table.n, table.table.length]).toEqual([3, 5, 243])
     expect(table.table[1]).toBe(1) // 0 0 0 0 1
     expect(table.table[242]).toBe(1) // 2 2 2 2 2, sum 10
+  })
+
+  const statusText = (root: TestNode) => allNodes(root).filter((el) => el.props.role === 'status').map(textOf).join(' ')
+
+  it('compiles the formula as a task and applies it only when the task finishes', async () => {
+    const pending = controlledTasks()
+    const { ca, api } = setup(110)
+    const root = await show(RuleFormulaPanel, api)
+    await type(root, 'formula', 'l ^ (c | r)')
+    await submit(root)
+    expect(pending.map((task) => task.request)).toEqual([{ kind: 'formula', source: 'l ^ (c | r)', k: 2, n: 3 }])
+    expect(statusText(root)).toContain('Compiling the formula')
+    expect(currentTable(ca)).toEqual(expected(110))
+    pending[0].finish()
+    await flush()
+    expect(currentTable(ca)).toEqual(expected(30))
+    expect(statusText(root)).toBe('')
+    expect(textOf(root)).toContain('the formula as rule 30')
+  })
+
+  it('cancels an unfinished compilation when the rule changes or the panel closes', async () => {
+    const pending = controlledTasks()
+    const { ca, api } = setup(110)
+    const root = await show(RuleFormulaPanel, api)
+    await type(root, 'formula', 'l ^ r')
+    await submit(root)
+    api.applyRule({ k: 2, n: 3, table: expected(30) }, 'new', 'golly')
+    await nextTick()
+    expect(pending[0].cancel).toHaveBeenCalledTimes(1)
+    pending[0].finish()
+    await flush()
+    expect(currentTable(ca)).toEqual(expected(30))
+    expect(statusText(root)).toBe('')
+
+    await submit(root)
+    expect(pending).toHaveLength(2)
+    await openPanel(root) // the title button closes it
+    expect(pending[1].cancel).toHaveBeenCalledTimes(1)
+    pending[1].finish()
+    await flush()
+    expect(currentTable(ca)).toEqual(expected(30))
+  })
+
+  it('shows a failed compilation as an alert and keeps the rule', async () => {
+    const pending = controlledTasks()
+    const { ca, api } = setup(110)
+    const root = await show(RuleFormulaPanel, api)
+    await type(root, 'formula', 'l ^ r')
+    await submit(root)
+    pending[0].fail('Stopped after 8 s: this rule and size take too long here.')
+    await flush()
+    const alert = allNodes(root).find((el) => el.props.role === 'alert')!
+    expect(textOf(alert)).toBe('Stopped after 8 s: this rule and size take too long here.')
+    expect(currentTable(ca)).toEqual(expected(110))
   })
 })
 

@@ -178,3 +178,11 @@ describe('tasks', () => {
     await expect(handle.promise).rejects.toThrow(/Cancelled/)
   })
 })
+
+describe('formula task', () => {
+  it('returns the plain table and keeps the parse error message', async () => {
+    expect(runTask({ kind: 'formula', source: 'l ^ (c | r)', k: 2, n: 3 })).toEqual(eca(30))
+    expect(() => runTask({ kind: 'formula', source: 'l ^^ (c', k: 2, n: 3 })).toThrow(/Unexpected character .*at position 3/)
+    await expect(startTask({ kind: 'formula', source: 'x + 1', k: 2, n: 3 }).promise).rejects.toThrow(/x/)
+  })
+})

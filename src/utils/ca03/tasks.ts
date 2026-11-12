@@ -12,6 +12,7 @@ import {
 import { ruleToGolly } from './golly'
 import { equivalenceClass, ruleNumber, type Symmetry } from './passport'
 import { ensembleCost, runEnsemble, type EnsembleParams, type EnsembleResult } from './ensemble'
+import { compileRule } from './formula'
 import type { RuleTable } from './rule'
 
 export const LIMITS = {
@@ -119,6 +120,7 @@ export type TaskRequest =
   | { kind: 'preimageList'; rule: RuleTable; row: Uint8Array; limit: number }
   | { kind: 'basins'; rule: RuleTable; L: number; maxBasins: number }
   | { kind: 'ensemble'; rule: RuleTable; params: EnsembleParams }
+  | { kind: 'formula'; source: string; k: number; n: number }
 
 export interface TaskResultMap {
   metrics: MetricsResult
@@ -130,6 +132,7 @@ export interface TaskResultMap {
   preimageList: PreimageListResult | TooLarge
   basins: BasinsResult | TooLarge
   ensemble: EnsembleResult | TooLarge
+  formula: RuleTable
 }
 
 export type TaskKind = keyof TaskResultMap
@@ -338,5 +341,10 @@ export function runTask(request: TaskRequest): TaskResultMap[TaskKind] {
     case 'preimageList': return runPreimageList(request.rule, request.row, request.limit)
     case 'basins': return runBasins(request.rule, request.L, request.maxBasins)
     case 'ensemble': return runEnsembleTask(request.rule, request.params)
+    // A formula error is thrown as is: its message is what the panel shows.
+    case 'formula': {
+      const { k, n, table } = compileRule(request.source, request.k, request.n)
+      return { k, n, table }
+    }
   }
 }

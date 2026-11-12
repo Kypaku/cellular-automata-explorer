@@ -73,5 +73,6 @@ export function startTask<K extends TaskKind>(
 }
 
 function plainRequest(request: TaskRequest): TaskRequest {
+  if (!('rule' in request)) return request
   return { ...request, rule: { k: request.rule.k, n: request.rule.n, table: Array.from(request.rule.table) } }
 }
