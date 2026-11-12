@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Rule passport panel (Tags & analysis tab, above Rule metrics): one card for the current rule — its class under mirroring and colour complement (i → k−1−i), listed by rule number with the smallest as canonical, each member one click away (one-step undo); Wolfram's class when the rule or an equivalent one is in the famous-rules gallery; library tags of the rule; Langton's λ, Z left/right and surjectivity; and a sentence or two built only from those numbers (e.g. "Surjective, not reversible; left-permutive (Z_left = 1); equivalent to rules 86, 135, 149."). Computed in the 0.3 worker (`passport` task). Logic: `utils/ca03/passport.ts`; tests in `tests/ca03/passport.test.ts` (88 elementary classes and the classes of 30, 110, 90 checked against a definition-based reference) and `tests/ca03/panels.test.ts`.
+
 ## 0.2.0 — 2026-11-09
 
 ### Added

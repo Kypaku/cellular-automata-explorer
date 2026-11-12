@@ -5,6 +5,7 @@ import GollyExchangePanel from '../../src/components/ca/GollyExchangePanel.vue'
 import InverseDynamicsPanel from '../../src/components/ca/InverseDynamicsPanel.vue'
 import RuleFormulaPanel from '../../src/components/ca/RuleFormulaPanel.vue'
 import RuleMetricsPanel from '../../src/components/ca/RuleMetricsPanel.vue'
+import RulePassportPanel from '../../src/components/ca/RulePassportPanel.vue'
 import { useCa03Rule } from '../../src/composables/useCa03Rule'
 import { useCellularAutomaton } from '../../src/composables/useCellularAutomaton'
 import { exportRowDigits } from '../../src/utils/ca03/exchange'
@@ -18,7 +19,7 @@ import {
   type TestNode,
 } from './panelHarness'
 
-const PANELS: Component[] = [RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel, GollyExchangePanel]
+const PANELS: Component[] = [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel, GollyExchangePanel]
 
 vi.setConfig({ testTimeout: 30000 })
 
@@ -91,7 +92,7 @@ describe('0.3 panels: common behaviour', () => {
     const { ca, api } = setup()
     ca.setMode('descendants')
     await nextTick()
-    for (const panel of [RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
+    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
       const root = await show(panel, api)
       expect(textOf(root)).toContain('Descendants rules have no template table')
     }
@@ -101,7 +102,7 @@ describe('0.3 panels: common behaviour', () => {
     const { ca, api } = setup()
     ca.setDepth(2)
     await nextTick()
-    for (const panel of [RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
+    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
       const root = await show(panel, api)
       expect(textOf(root)).toContain('works only at depth 1')
       expect(textOf(root)).toContain('block of 2 rows')
@@ -119,7 +120,7 @@ describe('0.3 panels: common behaviour', () => {
       applySeed() {},
     })
     expect(api.rule.value).toBeNull()
-    for (const panel of [RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
+    for (const panel of [RulePassportPanel, RuleMetricsPanel, InverseDynamicsPanel, BasinFieldPanel, RuleFormulaPanel]) {
       expect(textOf(await show(panel, api))).toContain('4782969 templates')
     }
   })
@@ -129,6 +130,66 @@ describe('0.3 panels: common behaviour', () => {
     ca.noise.value = 1
     const root = await show(RuleMetricsPanel, api)
     expect(textOf(root)).toContain('The field is drawn with noise')
+  })
+})
+
+describe('0.3 panels: rule passport', () => {
+  it('rule 30: the class, the numbers and the description', async () => {
+    const { api } = setup(30)
+    const root = await show(RulePassportPanel, api)
+    await waitForText(root, 'Surjective, not reversible; left-permutive (Z_left = 1); equivalent to rules 86, 135, 149.')
+    const text = textOf(root)
+    expect(text).toContain('Wolfram class 3 in the famous-rules gallery.')
+    expect(text).toContain('rule 30 (this rule, canonical)')
+    expect(text).toContain('rule 86 (mirror)')
+    expect(text).toContain('rule 135 (complement)')
+    expect(text).toContain('rule 149 (mirror + complement)')
+    expect(text).toContain('4 rules in the class')
+    expect(text).toContain('1.000 / 0.500')
+    expect(text).toContain('chaotic, Rule 30 in the gallery')
+    expect(button(root, 'rule 30 (this rule').props.disabled).toBe(true)
+  })
+
+  it('rule 90: a class of two, left-right symmetric', async () => {
+    const { api } = setup(90)
+    const root = await show(RulePassportPanel, api)
+    await waitForText(root, '2 rules in the class; left-right symmetric')
+    expect(textOf(root)).toContain('rule 165 (complement)')
+    expect(textOf(root)).toContain('permutive on both sides')
+  })
+
+  it('applies a member of the class and takes it back', async () => {
+    const { ca, api } = setup(110)
+    const root = await show(RulePassportPanel, api)
+    await waitForText(root, 'rule 124 (mirror)')
+    expect(textOf(root)).toContain('Not surjective')
+    expect(textOf(root)).toContain('Wolfram class 4')
+    await clickButton(root, 'rule 124 (mirror)')
+    expect(currentTable(ca)).toEqual(expected(124))
+    await waitForText(root, 'rule 110 (mirror, canonical)')
+    expect(textOf(root)).toContain('canonical form rule 110')
+    expect(textOf(root)).toContain('as its equivalent Rule 110')
+    await clickButton(root, 'back to the previous rule')
+    expect(currentTable(ca)).toEqual(expected(110))
+    await waitForText(root, 'rule 110 (this rule, canonical)')
+  })
+
+  it('a rule outside the gallery says so; tags show only when given', async () => {
+    const { api } = setup(105)
+    const root = await show(RulePassportPanel, api)
+    await waitForText(root, 'not in the famous-rules gallery')
+    expect(textOf(root)).not.toMatch(/Wolfram class \d/)
+    expect(textOf(root)).toContain('alone in its class; left-right symmetric; self-complementary')
+    expect(textOf(root)).not.toContain('Tags')
+    const { root: tagged, unmount } = mountPanel(RulePassportPanel, { api, tags: ['Chaotic', 'Gliders'] })
+    unmounts.push(unmount)
+    await openPanel(tagged)
+    await waitForText(tagged, 'Chaotic')
+    expect(textOf(tagged)).toContain('Gliders')
+    const { root: empty, unmount: unmountEmpty } = mountPanel(RulePassportPanel, { api, tags: [] })
+    unmounts.push(unmountEmpty)
+    await openPanel(empty)
+    await waitForText(empty, 'no tags saved for this rule')
   })
 })
 
