@@ -44,6 +44,8 @@ import RuleMetricsPanel from './ca/RuleMetricsPanel.vue'
 import InverseDynamicsPanel from './ca/InverseDynamicsPanel.vue'
 import BasinFieldPanel from './ca/BasinFieldPanel.vue'
 import RuleFormulaPanel from './ca/RuleFormulaPanel.vue'
+import RuleTablePanel from './ca/RuleTablePanel.vue'
+import { useRuleTableEdit } from '../composables/useRuleTableEdit'
 import GollyExchangePanel from './ca/GollyExchangePanel.vue'
 import FamousRulesPanel from './ca/FamousRulesPanel.vue'
 import { famousRuleSnapshot } from '../utils/famousRules'
@@ -236,6 +238,12 @@ const ca03Api = useCa03Rule({
   hasRandomTemplates: () => unref(stochasticOptions) !== null,
   applyRuleSnapshot,
   applySeed,
+})
+const { cycle: onRuleTableCycle } = useRuleTableEdit({
+  snapshot: captureRuleSnapshot,
+  randomTemplates: () => unref(stochasticOptions),
+  cycleLegendCell: onLegendCellClick,
+  applyRuleJson,
 })
 const {
   particle: conservationParticle,
@@ -651,6 +659,9 @@ const {
       />
     </div>
 
+    <div class="ca-row">
+      <RuleTablePanel :api="ca03Api" :colors="COL" :random-templates="stochasticOptions" @cycle="onRuleTableCycle" />
+    </div>
     <div class="ca-row"><RuleMetricsPanel :api="ca03Api" /></div>
     <div class="ca-row"><InverseDynamicsPanel :api="ca03Api" /></div>
     <div class="ca-row"><BasinFieldPanel :api="ca03Api" /></div>

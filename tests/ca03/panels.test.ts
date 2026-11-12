@@ -1,20 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, ref, type Component } from 'vue'
+import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import BasinFieldPanel from '../../src/components/ca/BasinFieldPanel.vue'
 import GollyExchangePanel from '../../src/components/ca/GollyExchangePanel.vue'
 import InverseDynamicsPanel from '../../src/components/ca/InverseDynamicsPanel.vue'
 import RuleFormulaPanel from '../../src/components/ca/RuleFormulaPanel.vue'
 import RuleMetricsPanel from '../../src/components/ca/RuleMetricsPanel.vue'
+import RuleTablePanel from '../../src/components/ca/RuleTablePanel.vue'
+import { useRuleTableEdit } from '../../src/composables/useRuleTableEdit'
 import { useCa03Rule } from '../../src/composables/useCa03Rule'
 import { useCellularAutomaton } from '../../src/composables/useCellularAutomaton'
 import { exportRowDigits } from '../../src/utils/ca03/exchange'
 import { toTable } from '../../src/utils/ca03/rule'
-import { partsFromSnapshot } from '../../src/utils/caMath'
+import { localRuleToCode, partsFromSnapshot } from '../../src/utils/caMath'
 import type { RuleSnapshot } from '../../src/types/ca'
 import { runTask, type TaskRequest } from '../../src/utils/ca03/tasks'
 import * as taskRunner from '../../src/utils/ca03/taskRunner'
 import {
-  button, byClass, byType, change, click, clickButton, hasButton, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
+  button, byClass, byType, hasClass, change, click, clickButton, hasButton, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
   type TestNode,
 } from './panelHarness'
 
@@ -597,5 +599,169 @@ describe('cx034: panel regressions', () => {
     resolve('W90')
     await reading
     expect(currentTable(ca)).toEqual(expected(110))
+  })
+})
+
+describe('0.3 panels: rule table', () => {
+  const COLORS = ['#000', '#111', '#222', '#333', '#444']
+
+  /** The panel wired the way the explorer wires it. */
+  async function showTable(env: ReturnType<typeof setup>): Promise<TestNode> {
+    const edit = useRuleTableEdit({
+      snapshot: env.ca.captureRuleSnapshot,
+      randomTemplates: () => env.ca.stochasticOptions.value,
+      cycleLegendCell: env.ca.onLegendCellClick,
+      applyRuleJson: env.ca.applyRuleJson,
+    })
+    // A parent that re-renders, so the props follow the rule as they do in the explorer.
+    const host = defineComponent({
+      setup: () => () => h(RuleTablePanel, {
+        api: env.api, colors: COLORS, randomTemplates: env.ca.stochasticOptions.value, onCycle: edit.cycle,
+      }),
+    })
+    const { root, unmount } = mountPanel(host, {})
+    unmounts.push(unmount)
+    await openPanel(root)
+    return root
+  }
+
+  const outputs = (root: TestNode) => byClass(root, 'ca03-rule-out')
+  const labels = (root: TestNode) => outputs(root).map((el) => el.props['aria-label'])
+  const background = (el: TestNode) => (el.props.style as { background: string }).background
+  const wolfram = (env: ReturnType<typeof setup>) => localRuleToCode(env.ca.captureRuleSnapshot().localRule, 2)
+
+  it('stays collapsed until asked and builds nothing before that', async () => {
+    const env = setup(30)
+    const { root, unmount } = mountPanel(RuleTablePanel, { api: env.api, colors: COLORS })
+    unmounts.push(unmount)
+    expect(outputs(root)).toHaveLength(0)
+    expect(byClass(root, 'ca-panel-title--toggle')[0].props['aria-expanded']).toBe(false)
+    await openPanel(root)
+    expect(outputs(root)).toHaveLength(8)
+  })
+
+  it('rule 30: neighborhoods 111 … 000 as coloured cells, outputs 0,0,0,1,1,1,1,0', async () => {
+    const root = await showTable(setup(30))
+    expect(labels(root)).toEqual([
+      'neighborhood 1 1 1 → 0, click to change', 'neighborhood 1 1 0 → 0, click to change',
+      'neighborhood 1 0 1 → 0, click to change', 'neighborhood 1 0 0 → 1, click to change',
+      'neighborhood 0 1 1 → 1, click to change', 'neighborhood 0 1 0 → 1, click to change',
+      'neighborhood 0 0 1 → 1, click to change', 'neighborhood 0 0 0 → 0, click to change',
+    ])
+    expect(outputs(root).map(background)).toEqual([0, 0, 0, 1, 1, 1, 1, 0].map((state) => COLORS[state]))
+    const pictures = byClass(root, 'ca03-rule-cells')
+    expect(pictures).toHaveLength(8)
+    expect(byClass(pictures[1], 'ca03-rule-cell').map(background)).toEqual([COLORS[1], COLORS[1], COLORS[0]])
+    for (const el of outputs(root)) expect(el.type).toBe('button')
+    expect(textOf(root)).toContain('8 neighborhoods of 3 cells')
+  })
+
+  it('a click steps the output, Shift+click and Shift+Enter step it back; the rule number follows', async () => {
+    const env = setup(30)
+    const root = await showTable(env)
+    await click(outputs(root)[1]) // 110: 0 → 1
+    expect(wolfram(env)).toBe(94)
+    expect(env.ca.codeValue.value).toBe(94)
+    expect(labels(root)[1]).toBe('neighborhood 1 1 0 → 1, click to change')
+    expect(textOf(root)).toContain('110→1')
+
+    const shiftClick = outputs(root)[1].props.onClick as (event: unknown) => void
+    shiftClick({ shiftKey: true, preventDefault() {} })
+    await nextTick()
+    expect(wolfram(env)).toBe(30)
+
+    await click(outputs(root)[7]) // 000: 0 → 1
+    expect(wolfram(env)).toBe(31)
+    const keydown = outputs(root)[7].props.onKeydown as (event: unknown) => void
+    keydown({ key: 'Enter', shiftKey: true, preventDefault() {} })
+    await nextTick()
+    expect(wolfram(env)).toBe(30)
+    keydown({ key: 'Enter', shiftKey: false, preventDefault() {} })
+    await nextTick()
+    expect(wolfram(env)).toBe(30) // plain Enter is the button's own click, not this handler
+  })
+
+  it('the field is redrawn with the edited rule', async () => {
+    const env = setup(30)
+    const root = await showTable(env)
+    const before = env.ca.grid.value.map((row) => row.join('')).join('|')
+    await click(outputs(root)[6]) // 001: 1 → 0, rule 28
+    expect(wolfram(env)).toBe(28)
+    expect(env.ca.grid.value.map((row) => row.join('')).join('|')).not.toBe(before)
+    expect(Array.from(env.api.rule.value?.table ?? [])).toEqual([0, 0, 1, 1, 1, 0, 0, 0])
+  })
+
+  it('three states cycle 0 → 1 → 2 → 0', async () => {
+    const env = setup()
+    env.ca.applyRuleSnapshot({ ...env.ca.captureRuleSnapshot(), stateCount: 3, mode: 'local', localRule: '0'.repeat(27), neighborhood: 3, depth: 1 })
+    await nextTick()
+    const root = await showTable(env)
+    expect(outputs(root)).toHaveLength(27)
+    expect(labels(root)[0]).toBe('neighborhood 2 2 2 → 0, click to change')
+    const seen: unknown[] = []
+    for (let step = 0; step < 3; step++) {
+      await click(outputs(root)[0])
+      seen.push(labels(root)[0])
+    }
+    expect(seen).toEqual([
+      'neighborhood 2 2 2 → 1, click to change', 'neighborhood 2 2 2 → 2, click to change', 'neighborhood 2 2 2 → 0, click to change',
+    ])
+  })
+
+  it('a totalistic rule shows its sums and stays totalistic after a click', async () => {
+    const env = setup()
+    env.ca.applyRuleSnapshot({ ...env.ca.captureRuleSnapshot(), stateCount: 3, mode: 'totalistic', code: 1599, neighborhood: 3, depth: 1 })
+    await nextTick()
+    const root = await showTable(env)
+    expect(labels(root)).toEqual([2, 0, 1, 2, 0, 2, 0].map((out, at) => `neighbor sum ${6 - at} → ${out}, click to change`))
+    expect(textOf(root)).toContain('7 neighbor sums')
+    await click(outputs(root)[6]) // sum 0: 0 → 1
+    expect(env.ca.mode.value).toBe('totalistic')
+    expect(env.ca.codeValue.value).toBe(1600)
+    expect(env.ca.captureRuleSnapshot()).toMatchObject({ mode: 'totalistic', code: 1600 })
+    expect(labels(root)[6]).toBe('neighbor sum 0 → 1, click to change')
+  })
+
+  it('hides the grid past 256 entries and says why', async () => {
+    const env = setup()
+    env.ca.applyRuleSnapshot({ ...env.ca.captureRuleSnapshot(), stateCount: 4, mode: 'local', localRule: '', neighborhood: 5, depth: 1 })
+    await nextTick()
+    const root = await showTable(env)
+    expect(outputs(root)).toHaveLength(0)
+    expect(textOf(root)).toContain('4 states and 5 cells give 1024 neighborhoods, more than the 256')
+  })
+
+  it('explains itself on descendants rules and at depth 2', async () => {
+    const env = setup(30)
+    env.ca.setDepth(2)
+    await nextTick()
+    const root = await showTable(env)
+    expect(outputs(root)).toHaveLength(0)
+    expect(textOf(root)).toContain('blocks of 2 rows')
+    env.ca.setMode('descendants')
+    await nextTick()
+    expect(textOf(root)).toContain('Descendants rules have no table of neighborhoods')
+  })
+
+  it('keeps the other random templates when one template is clicked', async () => {
+    const env = setup(30)
+    env.ca.applyRuleJson(env.ca.captureRuleSnapshot().localRule, { 0: '01', 5: '01' })
+    await nextTick()
+    const root = await showTable(env)
+    expect(textOf(root)).toContain('Templates with a random output')
+    expect(outputs(root).filter((el) => hasClass(el, 'ca03-rule-out--random'))).toHaveLength(2)
+    await click(outputs(root)[7]) // template 000 becomes fixed: 0 → 1
+    expect(wolfram(env)).toBe(31)
+    expect(env.ca.stochasticOptions.value).toEqual({ 5: '01' })
+    await click(outputs(root)[1]) // an ordinary template
+    expect(wolfram(env)).toBe(95)
+    expect(env.ca.stochasticOptions.value).toEqual({ 5: '01' })
+  })
+
+  it('opens its help on request', async () => {
+    const root = await showTable(setup(30))
+    expect(textOf(root)).not.toContain('order, the largest input on the left')
+    await click(labelled(root, 'About Rule table'))
+    expect(textOf(root)).toContain('order, the largest input on the left')
   })
 })

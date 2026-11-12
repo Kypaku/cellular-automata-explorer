@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Rule table panel (Tags & analysis, next to the other 0.3 panels): every input of the current rule as a small picture of coloured cells with the output cell under it, in Wolfram's order (111, 110, … 000 for an elementary rule; the largest neighbor sum first for a totalistic one). Clicking an output cell steps it to the next state, Shift+click or Shift+Enter steps back; the rule, its code and the link follow at once, the same way as a click on a legend square, and a totalistic rule stays totalistic. The grid is drawn for up to 256 entries and one previous row; otherwise the panel says why it is hidden. Logic: `utils/ca03/ruleTable.ts`, tests in `tests/ca03/ruleTable.test.ts` and `tests/ca03/panels.test.ts`.
+
 ## 0.2.0 — 2026-11-09
 
 ### Added

@@ -1171,6 +1171,39 @@ html.dark .ca-render-warn {
 .ca03-table th:last-child {
   text-align: left;
 }
+.ca03-rule-table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ca03-rule-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.ca03-rule-cells {
+  display: flex;
+  gap: 1px;
+}
+.ca03-rule-cell {
+  width: 12px;
+  height: 12px;
+  border: 0.5px solid var(--ca-border);
+  box-sizing: border-box;
+}
+.ca-wrap .ca03-rule-out {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.ca-wrap .ca03-rule-out--random {
+  border-style: dashed;
+  border-color: var(--ca-text-secondary);
+}
 .ca03-formula {
   display: flex;
   gap: 8px;
