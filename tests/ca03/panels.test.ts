@@ -1,20 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, type Component } from 'vue'
 import BasinFieldPanel from '../../src/components/ca/BasinFieldPanel.vue'
+import BasinFieldView from '../../src/components/ca/BasinFieldView.vue'
 import GollyExchangePanel from '../../src/components/ca/GollyExchangePanel.vue'
 import InverseDynamicsPanel from '../../src/components/ca/InverseDynamicsPanel.vue'
 import RuleFormulaPanel from '../../src/components/ca/RuleFormulaPanel.vue'
 import RuleMetricsPanel from '../../src/components/ca/RuleMetricsPanel.vue'
 import { useCa03Rule } from '../../src/composables/useCa03Rule'
 import { useCellularAutomaton } from '../../src/composables/useCellularAutomaton'
+import { layoutRuleBasins } from '../../src/utils/ca03/basinLayout'
 import { exportRowDigits } from '../../src/utils/ca03/exchange'
+import { gollyToRule } from '../../src/utils/ca03/golly'
 import { toTable } from '../../src/utils/ca03/rule'
 import { partsFromSnapshot } from '../../src/utils/caMath'
 import type { RuleSnapshot } from '../../src/types/ca'
 import { runTask, type TaskRequest } from '../../src/utils/ca03/tasks'
 import * as taskRunner from '../../src/utils/ca03/taskRunner'
 import {
-  button, byClass, byType, change, click, clickButton, hasButton, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
+  button, byClass, byType, change, click, clickButton, hasButton, hasClass, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
   type TestNode,
 } from './panelHarness'
 
@@ -597,5 +600,44 @@ describe('cx034: panel regressions', () => {
     resolve('W90')
     await reading
     expect(currentTable(ca)).toEqual(expected(110))
+  })
+})
+
+describe('review 035: a drag of the basin field ends with the button', () => {
+  const pointer = (extra: Record<string, unknown>) => ({ preventDefault() {}, button: 0, pointerId: 1, ...extra })
+  const fire = (el: TestNode, name: string, event: unknown) => (el.props[name] as (e: unknown) => void)(event)
+
+  function mountView() {
+    const layouts = layoutRuleBasins(gollyToRule('W110')!, 4)
+    const view = mountPanel(BasinFieldView, { layouts, formatState: (id: number) => String(id) })
+    unmounts.push(view.unmount)
+    const svg = byClass(view.root, 'ca03-basin-svg')[0]
+    return { svg, transform: () => String(byType(svg, 'g')[0].props.transform) }
+  }
+
+  it('does not go on moving the picture after a release outside the picture', async () => {
+    const { svg, transform } = mountView()
+    const before = transform()
+    fire(svg, 'onPointerdown', pointer({ clientX: 10, clientY: 10, buttons: 1 }))
+    // The pointer left the picture in one jump and the button went up there, so no pointerup
+    // came here; then it comes back with no button held.
+    fire(svg, 'onPointermove', pointer({ clientX: 150, clientY: 90, buttons: 0 }))
+    fire(svg, 'onPointermove', pointer({ clientX: 220, clientY: 140, buttons: 0 }))
+    await nextTick()
+    expect(transform()).toBe(before)
+    expect(hasClass(svg, 'ca03-basin-svg--drag')).toBe(false)
+  })
+
+  it('still drags while the button is held', async () => {
+    const { svg, transform } = mountView()
+    const before = transform()
+    fire(svg, 'onPointerdown', pointer({ clientX: 10, clientY: 10, buttons: 1 }))
+    fire(svg, 'onPointermove', pointer({ clientX: 60, clientY: 40, buttons: 1 }))
+    await nextTick()
+    expect(transform()).not.toBe(before)
+    expect(transform()).toContain('translate(50 30)')
+    fire(svg, 'onPointerup', pointer({ clientX: 60, clientY: 40, buttons: 0 }))
+    await nextTick()
+    expect(hasClass(svg, 'ca03-basin-svg--drag')).toBe(false)
   })
 })
