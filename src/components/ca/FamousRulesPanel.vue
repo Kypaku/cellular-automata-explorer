@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { FAMOUS_RULES } from '../../constants/famousRules'
+import { FAMOUS_RULES, WOLFRAM_CLASS_NAMES as CLASS_NAMES } from '../../constants/famousRules'
 import { statePalette } from '../../constants/ca'
 import { evolveRows } from '../../utils/analysis/evolve'
 import { famousRuleParts, isCurrentFamousRule } from '../../utils/famousRules'
@@ -22,13 +22,6 @@ const emit = defineEmits<{
 // (CSS scales it up with pixelated rendering).
 const PREVIEW_WIDTH = 121
 const PREVIEW_HEIGHT = 60
-
-const CLASS_NAMES: Record<WolframClass, string> = {
-  1: 'uniform',
-  2: 'periodic',
-  3: 'chaotic',
-  4: 'complex',
-}
 
 type ClassFilter = 'all' | WolframClass
 const classFilter = ref<ClassFilter>('all')

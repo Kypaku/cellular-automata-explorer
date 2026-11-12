@@ -86,6 +86,26 @@ export const CA03_HELP = {
     tip: 'Save the evolution as CSV or JSON.',
     help: 'Saves the evolution — the sequence of rows — as a CSV file for spreadsheets or JSON for programs. You can then chart and process the data anywhere you like. Limitation: with very long evolutions the file can get large.',
   },
+  passportSummary: {
+    label: 'In short',
+    tip: 'A sentence or two put together only from the numbers on this card.',
+    help: 'Each clause comes from a number on the card: surjective or reversible from the de Bruijn graph check, left- or right-permutive from Z = 1, an ignored outer cell from Z = 0, symmetry and equivalent rules from the class, the Wolfram class from the gallery. Nothing is read off the picture. Limitation: a number that was not computed (the table is too large) leaves its clause out, so a short description does not mean the rule lacks those properties.',
+  },
+  passportClass: {
+    label: 'Equivalence class',
+    tip: 'Rules equal to this one up to mirroring and swapping colours; the smallest number is canonical.',
+    help: "Mirroring reads the neighbourhood right to left, f(x1..xn) → f(xn..x1); the complement swaps the symbols i ↔ k−1−i in the inputs and in the output (with two colours, black and white). Together they give one, two or four rules, listed by rule number; the smallest is the canonical representative, as in the 88 classes of elementary rules. Limitation: with three or more colours, other renamings of the symbols are not part of this class — the canonical form under all of them is under Rule metrics.",
+  },
+  wolframClass: {
+    label: 'Wolfram class',
+    tip: 'The behaviour class from the famous-rules gallery, when this rule or an equivalent one is listed there.',
+    help: 'Wolfram sorted rules into four classes: 1 uniform, 2 periodic, 3 chaotic, 4 complex. The class is not computed here; it is read from the famous-rules gallery, and a mirrored or complemented rule shares the class of its original. Limitation: only gallery rules have a class — for any other rule the card says so instead of guessing.',
+  },
+  ruleTags: {
+    label: 'Tags',
+    tip: 'Tags saved for this exact rule in your library.',
+    help: 'The tags come from the Tags & analysis tab: the ones you set by hand and those the batch analysis writes (Dead, Periodic, Chaotic, Complex and others). The card only shows them; tag the rule in that tab. Limitation: tags belong to the exact rule — an equivalent rule from the class keeps its own tags, or none.',
+  },
 } satisfies Record<string, Ca03HelpEntry>
 
 export type Ca03HelpTopic = keyof typeof CA03_HELP

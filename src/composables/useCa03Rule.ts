@@ -6,7 +6,7 @@ import { fromTable, toTable, type RuleTable } from '../utils/ca03/rule'
 import { ruleLabel } from '../utils/ca03/tasks'
 
 /** The panel that changed the rule; only it shows the note and the undo. */
-export type Ca03Source = 'metrics' | 'formula' | 'golly'
+export type Ca03Source = 'metrics' | 'formula' | 'golly' | 'passport'
 
 export interface Ca03RuleOptions {
   /** Current rule and settings; reads only, so it can back a computed. */

@@ -10,6 +10,7 @@ import {
   countPreimages, isInjective, isSurjective, listPreimages, shortestGardenOfEden, shortestOrphan, zParameter,
 } from './inverse'
 import { ruleToGolly } from './golly'
+import { equivalenceClass, ruleNumber, type Symmetry } from './passport'
 import type { RuleTable } from './rule'
 
 export const LIMITS = {
@@ -56,6 +57,24 @@ export interface RelatedResult {
 
 export interface SurjectivityResult { surjective: boolean; injective: boolean }
 
+export interface PassportMember {
+  label: string
+  /** The rule number, or null past 2^53 (then the label is the digit table). */
+  number: string | null
+  table: number[]
+  via: Symmetry[]
+}
+
+export interface PassportResult {
+  /** The class under mirror and complement, by ascending rule number: the first is canonical. */
+  members: PassportMember[]
+  mirrorSelf: boolean
+  complementSelf: boolean
+  lambda: number
+  z: { left: number; right: number }
+  surjectivity: SurjectivityResult | TooLarge
+}
+
 export interface GardensResult {
   garden: { word: string | null; searchedTo: number }
   orphan: { word: string | null; searchedTo: number } | null
@@ -85,6 +104,7 @@ export type TaskRequest =
   | { kind: 'metrics'; rule: RuleTable; row: Uint8Array }
   | { kind: 'related'; rule: RuleTable }
   | { kind: 'surjectivity'; rule: RuleTable }
+  | { kind: 'passport'; rule: RuleTable }
   | { kind: 'gardens'; rule: RuleTable; surjective: boolean | null }
   | { kind: 'preimageCount'; rule: RuleTable; row: Uint8Array }
   | { kind: 'preimageList'; rule: RuleTable; row: Uint8Array; limit: number }
@@ -94,6 +114,7 @@ export interface TaskResultMap {
   metrics: MetricsResult
   related: RelatedResult | TooLarge
   surjectivity: SurjectivityResult | TooLarge
+  passport: PassportResult | TooLarge
   gardens: GardensResult | TooLarge
   preimageCount: { count: number } | TooLarge
   preimageList: PreimageListResult | TooLarge
@@ -191,6 +212,23 @@ export function runSurjectivity(rule: RuleTable): SurjectivityResult | TooLarge 
   return { surjective: isSurjective(rule), injective: isInjective(rule) }
 }
 
+export function runPassport(rule: RuleTable): PassportResult | TooLarge {
+  if (rule.table.length > 200000) return { tooLarge: `The table has ${rule.table.length} templates; the limit here is 200000.` }
+  const cls = equivalenceClass(rule)
+  return {
+    members: cls.members.map((member) => {
+      const target = { k: rule.k, n: rule.n, table: member.table }
+      const number = ruleNumber(target)
+      return { label: number !== null ? `rule ${number}` : ruleLabel(target), number, table: member.table, via: member.via }
+    }),
+    mirrorSelf: cls.mirrorSelf,
+    complementSelf: cls.complementSelf,
+    lambda: langtonLambda(asRule(rule)),
+    z: zParameter(rule),
+    surjectivity: runSurjectivity(rule),
+  }
+}
+
 /** Longest word length whose full search stays within the operation budget. */
 function searchDepth(k: number, budget: number, costAt: (m: number) => number): number {
   let total = 0
@@ -270,6 +308,7 @@ export function runTask(request: TaskRequest): TaskResultMap[TaskKind] {
     case 'metrics': return runMetrics(request.rule, request.row)
     case 'related': return runRelated(request.rule)
     case 'surjectivity': return runSurjectivity(request.rule)
+    case 'passport': return runPassport(request.rule)
     case 'gardens': return runGardens(request.rule, request.surjective)
     case 'preimageCount': return runPreimageCount(request.rule, request.row)
     case 'preimageList': return runPreimageList(request.rule, request.row, request.limit)

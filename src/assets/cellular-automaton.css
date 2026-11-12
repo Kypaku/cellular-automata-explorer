@@ -1093,7 +1093,7 @@ html.dark .ca-render-warn {
   color: var(--ca-text);
 }
 
-/* 0.3 panels: metrics, inverse dynamics, basin field, formula, Golly. */
+/* 0.3 panels: passport, metrics, inverse dynamics, basin field, formula, Golly. */
 .ca03-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -1141,6 +1141,13 @@ html.dark .ca-render-warn {
   font-size: 12px;
   line-height: 1.45;
   color: var(--ca-text-secondary);
+}
+.ca03-passport-text {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ca-text);
 }
 .ca03-num {
   font: 600 15px/1.2 ui-monospace, monospace;
