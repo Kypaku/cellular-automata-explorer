@@ -43,8 +43,8 @@ export const CA03_HELP = {
   },
   lambda: {
     label: "Langton's λ",
-    tip: 'The share of transitions not into the quiescent state: 0 is frozen, around 0.5 typically chaotic.',
-    help: "λ is the fraction of the rule's transitions that lead anywhere but the quiescent state; for two colours and three cells, λ = number of 1-outputs / 8. Near zero a rule usually freezes, near 0.5 it tends to look chaotic, and in between complex behaviour is most likely. Limitation: λ alone does not fix the behaviour — rules with the same λ can act differently.",
+    tip: 'The share of transitions not into the quiescent state: 0 is frozen, around 1 − 1/k (0.5 for two colours) typically chaotic.',
+    help: "λ is the fraction of the rule's transitions that lead anywhere but the quiescent state; for two colours and three cells, λ = number of 1-outputs / 8. Near zero a rule usually freezes, near 1 − 1/k (0.5 for two colours, 0.67 for three) it tends to look chaotic — every state is then equally common among the outputs, Langton's point of most disorder — and in between complex behaviour is most likely. Limitation: λ alone does not fix the behaviour — rules with the same λ can act differently.",
   },
   entropy: {
     label: 'Entropy',
