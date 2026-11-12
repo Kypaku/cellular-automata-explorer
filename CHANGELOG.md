@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Ensemble panel (next to Rule metrics): statistics of the current rule over many random starting rows instead of one run. Set the number of runs (64 by default, up to 1024), width, steps, the starting rows (all states equally likely, or non-zero with probability p) and a seed; the same seed repeats the numbers. For every step it shows the mean share of each state, the mean Shannon entropy of the row and the damage from one changed cell (cells that differ and the width of the damage), each as a small chart with a ±σ band, plus the numbers at the last step, the front speed and the log₂ slope. **download CSV** saves all curves. It runs in a worker only when asked, can be cancelled, and a result is dropped when the rule changes. Logic: `utils/ca03/ensemble.ts`, tests in `tests/ca03/ensemble.test.ts`.
+
 ## 0.2.0 — 2026-11-09
 
 ### Added

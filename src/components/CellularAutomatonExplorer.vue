@@ -41,6 +41,7 @@ import AgentTreeSearchPanel from './ca/AgentTreeSearchPanel.vue'
 import SubAnalysisPanel from './ca/SubAnalysisPanel.vue'
 import ConservationPanel from './ca/ConservationPanel.vue'
 import RuleMetricsPanel from './ca/RuleMetricsPanel.vue'
+import EnsemblePanel from './ca/EnsemblePanel.vue'
 import InverseDynamicsPanel from './ca/InverseDynamicsPanel.vue'
 import BasinFieldPanel from './ca/BasinFieldPanel.vue'
 import RuleFormulaPanel from './ca/RuleFormulaPanel.vue'
@@ -652,6 +653,7 @@ const {
     </div>
 
     <div class="ca-row"><RuleMetricsPanel :api="ca03Api" /></div>
+    <div class="ca-row"><EnsemblePanel :api="ca03Api" /></div>
     <div class="ca-row"><InverseDynamicsPanel :api="ca03Api" /></div>
     <div class="ca-row"><BasinFieldPanel :api="ca03Api" /></div>
     <div class="ca-row"><RuleFormulaPanel :api="ca03Api" /></div>
