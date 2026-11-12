@@ -126,6 +126,7 @@ function setRow(event: Event): void {
                 <code class="ca03-state">{{ gardenResult.garden.word }}</code>
                 <span class="ca-meter">no predecessor on a ring of {{ gardenResult.garden.word.length }}</span>
               </template>
+              <span v-else-if="gardenResult.garden.tooSmall" class="ca-meter">{{ gardenResult.garden.tooSmall }}</span>
               <span v-else class="ca-meter">none up to length {{ gardenResult.garden.searchedTo }}</span>
             </template>
             <span v-else-if="gardenLimit" class="ca-meter">{{ gardenLimit }}</span>
@@ -136,6 +137,7 @@ function setRow(event: Event): void {
             <template v-if="gardenResult">
               <span v-if="!gardenResult.orphan" class="ca-meter">none: the rule is surjective</span>
               <code v-else-if="gardenResult.orphan.word" class="ca03-state">{{ gardenResult.orphan.word }}</code>
+              <span v-else-if="gardenResult.orphan.tooSmall" class="ca-meter">{{ gardenResult.orphan.tooSmall }}</span>
               <span v-else class="ca-meter">none up to length {{ gardenResult.orphan.searchedTo }}</span>
             </template>
             <span v-else class="ca-meter">—</span>

@@ -456,37 +456,37 @@ describe('0.3 panels: Golly and export', () => {
   })
 })
 
-describe('cx034: panel regressions', () => {
-  function controlledTasks() {
-    vi.useFakeTimers()
-    interface ControlledTask {
-      request: TaskRequest
-      cancel: ReturnType<typeof vi.fn>
-      finish: (result?: ReturnType<typeof runTask>) => void
-      fail: (message: string) => void
+function controlledTasks() {
+  vi.useFakeTimers()
+  interface ControlledTask {
+    request: TaskRequest
+    cancel: ReturnType<typeof vi.fn>
+    finish: (result?: ReturnType<typeof runTask>) => void
+    fail: (message: string) => void
+  }
+  const created: ControlledTask[] = []
+  vi.spyOn(taskRunner, 'startTask').mockImplementation((request) => {
+    let resolve!: (value: never) => void
+    let reject!: (error: Error) => void
+    const promise = new Promise<never>((yes, no) => { resolve = yes; reject = no })
+    const task = {
+      request,
+      cancel: vi.fn(() => reject(new taskRunner.TaskCancelledError())),
+      finish: (result = runTask(request)) => resolve(result as never),
+      fail: (message: string) => reject(new Error(message)),
     }
-    const created: ControlledTask[] = []
-    vi.spyOn(taskRunner, 'startTask').mockImplementation((request) => {
-      let resolve!: (value: never) => void
-      let reject!: (error: Error) => void
-      const promise = new Promise<never>((yes, no) => { resolve = yes; reject = no })
-      const task = {
-        request,
-        cancel: vi.fn(() => reject(new taskRunner.TaskCancelledError())),
-        finish: (result = runTask(request)) => resolve(result as never),
-        fail: (message: string) => reject(new Error(message)),
-      }
-      created.push(task)
-      return { promise, cancel: task.cancel }
-    })
-    return created
-  }
+    created.push(task)
+    return { promise, cancel: task.cancel }
+  })
+  return created
+}
 
-  async function flush() {
-    await Promise.resolve()
-    await nextTick()
-  }
+async function flush() {
+  await Promise.resolve()
+  await nextTick()
+}
 
+describe('cx034: panel regressions', () => {
   it('hides old metrics and related-rule actions as soon as the rule changes', async () => {
     const pending = controlledTasks()
     const { api } = setup(110)
@@ -639,5 +639,23 @@ describe('review 035: a drag of the basin field ends with the button', () => {
     fire(svg, 'onPointerup', pointer({ clientX: 60, clientY: 40, buttons: 0 }))
     await nextTick()
     expect(hasClass(svg, 'ca03-basin-svg--drag')).toBe(false)
+  })
+})
+
+describe('review 035: a garden search that cannot start', () => {
+  it('says the budget is too small instead of "none up to length 0"', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(InverseDynamicsPanel, api)
+    pending.find((w) => w.request.kind === 'surjectivity')!.finish({ tooLarge: 'too large' })
+    await flush()
+    const tooSmall = 'search budget too small for k=36, n=3'
+    pending.find((w) => w.request.kind === 'gardens')!.finish({
+      garden: { word: null, searchedTo: 0, tooSmall },
+      orphan: { word: null, searchedTo: 0, tooSmall },
+    })
+    await flush()
+    expect(textOf(root)).toContain(tooSmall)
+    expect(textOf(root)).not.toContain('none up to length 0')
   })
 })

@@ -77,7 +77,7 @@ describe('runGardens', () => {
   it('still looks for orphans when gardens are out of reach', () => {
     // k = 10, V = 10^4: one garden word costs 10 * 10^8 * 10; orphans cost 10^6, then 2 * 10^7, then 3 * 10^8.
     expect(runGardens(zeros(10, 5), null)).toEqual({
-      garden: { word: null, searchedTo: 0 },
+      garden: { word: null, searchedTo: 0, tooSmall: 'search budget too small for k=10, n=5' },
       orphan: { word: '1', searchedTo: 2 },
     })
   })
