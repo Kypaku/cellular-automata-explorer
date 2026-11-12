@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useCa03Task } from '../../composables/useCa03Task'
 import type { Ca03RuleApi } from '../../composables/useCa03Rule'
 import { formatRingState, ringStateToRow, toSVG } from '../../utils/ca03/basinLayout'
@@ -20,6 +20,8 @@ const collapsed = ref(true)
 const chosenLength = ref<number | null>(null)
 const selected = ref<number | null>(null)
 const task = useCa03Task<'basins'>()
+const lengthId = useId()
+const aboutId = useId()
 
 const k = computed(() => rule.value?.k ?? 2)
 const maxLength = computed(() => Math.floor(Math.log(LIMITS.basinStates) / Math.log(k.value) + 1e-9))
@@ -45,6 +47,7 @@ const limit = computed(() => {
   const r = task.result.value
   return r && 'tooLarge' in r ? r.tooLarge : ''
 })
+const calculating = computed(() => !view.value && task.status.value === 'pending')
 const hiddenBasins = computed(() => (view.value ? Math.max(0, view.value.basinCount - view.value.rows.length) : 0))
 
 const format = (id: number) => formatRingState(id, k.value, view.value?.L ?? ringLength.value)
@@ -81,10 +84,12 @@ function downloadSvg(): void {
     <div v-if="!collapsed" class="ca-control ca-control--wide">
       <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
-        <label class="ca-label">Where every state of a small ring ends up under {{ label }}.</label>
+        <div :id="aboutId" class="ca-label">Where every state of a small ring ends up under {{ label }}.</div>
         <div class="ca-inline ca03-wrap">
-          <span class="ca-field-cap">ring length</span>
+          <label class="ca-field-cap" :for="lengthId">ring length</label>
           <input
+            :id="lengthId"
+            :aria-describedby="aboutId"
             class="ca-number ca-number--sm"
             type="number"
             min="1"
@@ -98,7 +103,9 @@ function downloadSvg(): void {
         </div>
         <div v-if="limit" class="ca-meter">{{ limit }}</div>
         <div v-if="task.error.value" class="ca-meter ca-render-warn">{{ task.error.value }}</div>
-        <div v-if="!view && task.status.value === 'pending'" class="ca-meter">Calculating…</div>
+        <!-- One live region that is always there; the visible line is only for the eye. -->
+        <p class="sr-only" role="status">{{ calculating ? 'Calculating…' : '' }}</p>
+        <div v-if="calculating" class="ca-meter" aria-hidden="true">Calculating…</div>
         <template v-if="view">
           <Ca03Fact topic="basins">
             <span class="ca-meter">

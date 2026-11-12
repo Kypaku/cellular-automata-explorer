@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useCa03Task } from '../../composables/useCa03Task'
 import type { Ca03RuleApi } from '../../composables/useCa03Rule'
 import { exportRowDigits } from '../../utils/ca03/exchange'
@@ -18,6 +18,8 @@ const surjectivity = useCa03Task<'surjectivity'>()
 const gardens = useCa03Task<'gardens'>(15000)
 const count = useCa03Task<'preimageCount'>()
 const list = useCa03Task<'preimageList'>()
+const rowId = useId()
+const aboutId = useId()
 
 const lastIndex = computed(() => Math.max(0, rows.value.length - 1))
 const rowIndex = computed(() => Math.min(chosenRow.value ?? lastIndex.value, lastIndex.value))
@@ -72,6 +74,11 @@ const countText = computed(() => {
   if (!r || 'tooLarge' in r) return ''
   return Number.isFinite(r.count) ? String(r.count) : 'more than 2^53'
 })
+// The three waiting lines below, for one live region: three regions would speak at once.
+const calculating = computed(() =>
+  (!surj.value && !surjLimit.value && !surjectivity.error.value)
+  || (!gardenResult.value && !gardenLimit.value && !gardens.error.value)
+  || (!countText.value && !countLimit.value && !count.error.value))
 const countLimit = computed(() => {
   const r = count.result.value
   return r && 'tooLarge' in r ? r.tooLarge : ''
@@ -105,7 +112,9 @@ function setRow(event: Event): void {
     <div v-if="!collapsed" class="ca-control ca-control--wide">
       <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
-        <label class="ca-label">What can come before a row under {{ label }}: going backwards on the ring.</label>
+        <div :id="aboutId" class="ca-label">What can come before a row under {{ label }}: going backwards on the ring.</div>
+        <!-- One live region that is always there; the visible waiting lines are only for the eye. -->
+        <p class="sr-only" role="status">{{ calculating ? 'Calculating…' : '' }}</p>
         <div v-if="caveat" class="ca-meter">{{ caveat }}</div>
         <div class="ca03-facts">
           <Ca03Fact topic="surjective">
@@ -114,7 +123,7 @@ function setRow(event: Event): void {
             </template>
             <span v-else-if="surjLimit" class="ca-meter">{{ surjLimit }}</span>
             <span v-else-if="surjectivity.error.value" class="ca-meter ca-render-warn">{{ surjectivity.error.value }}</span>
-            <span v-else class="ca-meter">Calculating…</span>
+            <span v-else class="ca-meter" aria-hidden="true">Calculating…</span>
           </Ca03Fact>
           <Ca03Fact topic="injective">
             <span v-if="surj" class="ca-count-chip" :class="surj.injective ? 'ca-sub-ok' : 'ca-sub-miss'">{{ surj.injective ? 'reversible' : 'not reversible' }}</span>
@@ -131,7 +140,7 @@ function setRow(event: Event): void {
             </template>
             <span v-else-if="gardenLimit" class="ca-meter">{{ gardenLimit }}</span>
             <span v-else-if="gardens.error.value" class="ca-meter ca-render-warn">{{ gardens.error.value }}</span>
-            <span v-else class="ca-meter">Searching…</span>
+            <span v-else class="ca-meter" aria-hidden="true">Searching…</span>
           </Ca03Fact>
           <Ca03Fact topic="orphan">
             <template v-if="gardenResult">
@@ -146,8 +155,10 @@ function setRow(event: Event): void {
 
         <Ca03Fact topic="preimages">
           <div class="ca-inline ca03-wrap">
-            <span class="ca-field-cap">row of the field</span>
+            <label class="ca-field-cap" :for="rowId">row of the field</label>
             <input
+              :id="rowId"
+              :aria-describedby="aboutId"
               class="ca-number ca-number--sm"
               type="number"
               min="0"
@@ -167,7 +178,7 @@ function setRow(event: Event): void {
             </template>
             <span v-else-if="countLimit" class="ca-meter">{{ countLimit }}</span>
             <span v-else-if="count.error.value" class="ca-meter ca-render-warn">{{ count.error.value }}</span>
-            <span v-else class="ca-meter">Counting…</span>
+            <span v-else class="ca-meter" aria-hidden="true">Counting…</span>
           </div>
           <span v-if="list.error.value" class="ca-meter ca-render-warn">{{ list.error.value }}</span>
           <ol v-if="preimages.length" class="ca03-preimages">
