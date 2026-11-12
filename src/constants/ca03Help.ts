@@ -71,6 +71,11 @@ export const CA03_HELP = {
     tip: 'Define the rule by an expression such as l ^ (c | r) or (l+c+r) % 3.',
     help: 'Instead of the table, you type the rule as an expression over neighbourhood cells, for example l ^ (c | r) or (l+c+r) % 3, where l, c and r are the left, centre and right cells. Ordinary logical and arithmetic operators work, and the value produced is the new state. Limitation: the set of variables and functions is fixed, so not every expression is accepted.',
   },
+  ruleTable: {
+    label: 'Rule table',
+    tip: 'Every input of the rule as a picture, with the cell it gives; click the cell to change it.',
+    help: "Each entry shows one neighbourhood in the current colours and, under it, the cell the rule puts below its centre. The entries run in Wolfram's order, the largest input on the left, so an elementary rule reads 111, 110, … 000 and its outputs spell the rule number in binary. Click an output cell to step it to the next state, Shift+click to step back; the rule, its number and the link change at once. For a totalistic rule an entry stands for a neighbour sum and the picture is just one example with that sum. Limitation: the grid is drawn only for up to 256 entries and for rules that read one previous row.",
+  },
   golly: {
     label: 'Golly import/export',
     tip: 'Exchange with Golly: the pattern as RLE, the rule as a W-number like W110.',
