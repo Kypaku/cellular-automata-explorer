@@ -11,6 +11,9 @@ export const EXPORT_MAX_CELLS = 4_000_000
 /** RLE names states with b/o or A..X, so 25 states at most. */
 export const RLE_MAX_STATES = 25
 
+/** The state that the digit "w" stands for. */
+const W_DIGIT = 32
+
 const WIDTH_COMMENT = /^#C ca2026 width=(\d+)\s*$/m
 
 export function ruleName(rule: RuleTable): string {
@@ -144,10 +147,16 @@ function importJson(text: string, context: ImportContext): ImportResult {
 export function parseExchange(input: string, context: ImportContext): ImportResult {
   const text = input.trim()
   if (!text) throw new SyntaxError('Paste a W-number, a .rule file, RLE or JSON first.')
-  if (/^W\d+$/i.test(text)) {
+  // From 33 states on, "w" is a state digit (32), so "w12" is also a row. A capital W, as the
+  // W-number is written on export and in Golly, stays the rule; a small w is then the row.
+  const wordIsRow = context.stateCount > W_DIGIT
+  if (/^W\d+$/.test(text) || (/^w\d+$/.test(text) && !wordIsRow)) {
     const rule = gollyToRule(text)
     if (!rule) throw new RangeError(`${text.toUpperCase()} is out of range: W-numbers go from W0 to W255.`)
-    return { kind: 'rule-string', rule, ruleLabel: text.toUpperCase(), notes: [] }
+    const notes = wordIsRow
+      ? [`Read as a W-number. With ${context.stateCount} states a row may start with w (state ${W_DIGIT}): type it with a small w.`]
+      : []
+    return { kind: 'rule-string', rule, ruleLabel: text.toUpperCase(), notes }
   }
   // [ 	]*, not \s*: with the m flag \s* runs over blank lines from every line start, quadratic in their number.
   if (/^[ 	]*(@RULE|@TABLE|n_states\s*:)/im.test(text)) {
@@ -159,6 +168,9 @@ export function parseExchange(input: string, context: ImportContext): ImportResu
   if (/^[0-9a-z\s]+$/i.test(text)) {
     const digits = text.replace(/\s+/g, '').toLowerCase()
     const notes: string[] = []
+    if (wordIsRow && /^w\d+$/.test(text)) {
+      notes.push(`Read as a row: with ${context.stateCount} states, w is state ${W_DIGIT}. A W-number is typed with a capital W.`)
+    }
     const row = Uint8Array.from(digits, (ch) => parseInt(ch, 36))
     return { kind: 'digits', seed: rowSeed(row, context.stateCount, context.width, notes), notes }
   }

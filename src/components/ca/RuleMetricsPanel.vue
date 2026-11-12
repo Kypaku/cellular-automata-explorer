@@ -30,6 +30,7 @@ watch(
 const fixed = (value: number, digits = 3) => (Number.isFinite(value) ? value.toFixed(digits) : '—')
 
 const m = computed(() => metrics.result.value)
+const calculating = computed(() => !m.value && metrics.status.value === 'pending')
 const damage = computed(() => {
   const d = m.value?.damage
   return d && 'status' in d ? d : null
@@ -74,10 +75,12 @@ function applyRelated(entry: RelatedEntry): void {
     <div v-if="!collapsed" class="ca-control ca-control--wide">
       <div v-if="blocked" class="ca-meter">{{ blocked }}</div>
       <template v-else>
-        <label class="ca-label">Numbers for {{ label }}. The entropy and divergence read the last row of the field.</label>
+        <div class="ca-label">Numbers for {{ label }}. The entropy and divergence read the last row of the field.</div>
         <div v-if="caveat" class="ca-meter">{{ caveat }}</div>
         <div v-if="metrics.error.value" class="ca-meter ca-render-warn">{{ metrics.error.value }}</div>
-        <div v-if="!m && metrics.status.value === 'pending'" class="ca-meter">Calculating…</div>
+        <!-- One live region that is always there; the visible line is only for the eye. -->
+        <p class="sr-only" role="status">{{ calculating ? 'Calculating…' : '' }}</p>
+        <div v-if="calculating" class="ca-meter" aria-hidden="true">Calculating…</div>
         <div v-if="m" class="ca03-facts">
           <Ca03Fact topic="lambda">
             <strong class="ca03-num">{{ fixed(m.lambda) }}</strong>

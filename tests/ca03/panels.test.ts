@@ -20,7 +20,7 @@ import type { RuleSnapshot } from '../../src/types/ca'
 import { runTask, type TaskRequest } from '../../src/utils/ca03/tasks'
 import * as taskRunner from '../../src/utils/ca03/taskRunner'
 import {
-  button, byClass, byType, change, click, clickButton, hasButton, hasClass, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
+  allNodes, button, byClass, byType, change, click, clickButton, hasButton, hasClass, labelled, mountPanel, openPanel, submit, textOf, type, waitFor, waitForText,
   type TestNode,
 } from './panelHarness'
 
@@ -317,7 +317,8 @@ describe('0.3 panels: basins', () => {
     const root = await show(BasinFieldPanel, api)
     await waitForText(root, '256 states')
     const dot = byType(root, 'circle')[40]
-    const state = textOf(byType(dot, 'title')[0])
+    const state = /^state (\d+),/.exec(String(dot.props['aria-label']))![1]
+    expect(textOf(byType(dot, 'title')[0])).toBe(dot.props['aria-label'])
     await click(dot)
     const shown = byClass(root, 'ca03-state').map(textOf)
     const x = [...state].map(Number)
@@ -519,37 +520,37 @@ describe('0.3 panels: Golly and export', () => {
   })
 })
 
-describe('cx034: panel regressions', () => {
-  function controlledTasks() {
-    vi.useFakeTimers()
-    interface ControlledTask {
-      request: TaskRequest
-      cancel: ReturnType<typeof vi.fn>
-      finish: (result?: ReturnType<typeof runTask>) => void
-      fail: (message: string) => void
+function controlledTasks() {
+  vi.useFakeTimers()
+  interface ControlledTask {
+    request: TaskRequest
+    cancel: ReturnType<typeof vi.fn>
+    finish: (result?: ReturnType<typeof runTask>) => void
+    fail: (message: string) => void
+  }
+  const created: ControlledTask[] = []
+  vi.spyOn(taskRunner, 'startTask').mockImplementation((request) => {
+    let resolve!: (value: never) => void
+    let reject!: (error: Error) => void
+    const promise = new Promise<never>((yes, no) => { resolve = yes; reject = no })
+    const task = {
+      request,
+      cancel: vi.fn(() => reject(new taskRunner.TaskCancelledError())),
+      finish: (result = runTask(request)) => resolve(result as never),
+      fail: (message: string) => reject(new Error(message)),
     }
-    const created: ControlledTask[] = []
-    vi.spyOn(taskRunner, 'startTask').mockImplementation((request) => {
-      let resolve!: (value: never) => void
-      let reject!: (error: Error) => void
-      const promise = new Promise<never>((yes, no) => { resolve = yes; reject = no })
-      const task = {
-        request,
-        cancel: vi.fn(() => reject(new taskRunner.TaskCancelledError())),
-        finish: (result = runTask(request)) => resolve(result as never),
-        fail: (message: string) => reject(new Error(message)),
-      }
-      created.push(task)
-      return { promise, cancel: task.cancel }
-    })
-    return created
-  }
+    created.push(task)
+    return { promise, cancel: task.cancel }
+  })
+  return created
+}
 
-  async function flush() {
-    await Promise.resolve()
-    await nextTick()
-  }
+async function flush() {
+  await Promise.resolve()
+  await nextTick()
+}
 
+describe('cx034: panel regressions', () => {
   it('hides old metrics and related-rule actions as soon as the rule changes', async () => {
     const pending = controlledTasks()
     const { api } = setup(110)
@@ -866,5 +867,175 @@ describe('0.3 panels: rule table', () => {
     expect(textOf(root)).not.toContain('order, the largest input on the left')
     await click(labelled(root, 'About Rule table'))
     expect(textOf(root)).toContain('order, the largest input on the left')
+  })
+})
+
+describe('review 035: a garden search that cannot start', () => {
+  it('says the budget is too small instead of "none up to length 0"', async () => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(InverseDynamicsPanel, api)
+    pending.find((w) => w.request.kind === 'surjectivity')!.finish({ tooLarge: 'too large' })
+    await flush()
+    const tooSmall = 'search budget too small for k=36, n=3'
+    pending.find((w) => w.request.kind === 'gardens')!.finish({
+      garden: { word: null, searchedTo: 0, tooSmall },
+      orphan: { word: null, searchedTo: 0, tooSmall },
+    })
+    await flush()
+    expect(textOf(root)).toContain(tooSmall)
+    expect(textOf(root)).not.toContain('none up to length 0')
+  })
+})
+
+describe('review 035: the basin field from the keyboard and a screen reader', () => {
+  const layouts = () => layoutRuleBasins(gollyToRule('W110')!, 4)
+  const nodeOrder = () => layouts().flatMap((l) => l.nodes.map((n) => n.id))
+
+  function mountView(selected: number | null = null) {
+    const onSelect = vi.fn()
+    const view = mountPanel(BasinFieldView, {
+      layouts: layouts(), formatState: (id: number) => id.toString(2).padStart(4, '0'), selected, onSelect,
+    })
+    unmounts.push(view.unmount)
+    const dots = () => byType(view.root, 'circle')
+    const active = () => dots().filter((d) => d.props.tabindex === 0).map((d) => d.props['data-node'])
+    const key = async (id: number, k: string) => {
+      const event = { key: k, preventDefault: vi.fn() }
+      const dot = dots().find((d) => d.props['data-node'] === id)!
+      ;(dot.props.onKeydown as (e: unknown) => void)(event)
+      await nextTick()
+      return event
+    }
+    return { ...view, order: nodeOrder(), dots, active, key, onSelect }
+  }
+
+  it('is a group of named buttons, not an image with hidden controls', () => {
+    const { root, dots } = mountView()
+    const svg = byClass(root, 'ca03-basin-svg')[0]
+    expect(svg.props.role).toBe('group')
+    expect(String(svg.props['aria-label'])).toMatch(/^Basin field: \d+ basin\(s\), 16 states$/)
+    const hint = allNodes(root).find((el) => el.props.id === svg.props['aria-describedby'])!
+    expect(textOf(hint)).toMatch(/arrows.*Page Up.*Enter or Space/)
+    const depth = new Map(layouts().flatMap((l) => l.nodes.map((n) => [n.id, n.depth] as const)))
+    expect(dots()).toHaveLength(16)
+    for (const dot of dots()) {
+      const id = dot.props['data-node'] as number
+      expect(dot.props.role).toBe('button')
+      expect(String(dot.props['aria-label']).startsWith(`state ${id.toString(2).padStart(4, '0')}, basin `)).toBe(true)
+      expect(dot.props['aria-label']).toContain(`depth ${depth.get(id)}, ${depth.get(id) === 0 ? 'on the cycle' : 'not on the cycle'}`)
+      expect(dot.props['aria-pressed']).toBe(false)
+    }
+  })
+
+  it('has one tab stop, and arrows, Page keys, Home and End move it over every state', async () => {
+    const { order, active, key } = mountView()
+    const basins = layouts()
+    expect(basins.length).toBeGreaterThan(1)
+    expect(active()).toEqual([order[0]])
+    expect((await key(order[0], 'ArrowRight')).preventDefault).toHaveBeenCalled()
+    expect(active()).toEqual([order[1]])
+    await key(order[1], 'ArrowDown')
+    expect(active()).toEqual([order[2]])
+    await key(order[2], 'ArrowLeft')
+    await key(order[1], 'ArrowUp')
+    expect(active()).toEqual([order[0]])
+    await key(order[0], 'ArrowUp')
+    expect(active()).toEqual([order[0]])
+    await key(order[0], 'End')
+    expect(active()).toEqual([order[order.length - 1]])
+    await key(order[order.length - 1], 'Home')
+    expect(active()).toEqual([order[0]])
+    await key(order[0], 'PageDown')
+    expect(active()).toEqual([basins[1].nodes[0].id])
+    await key(basins[1].nodes[0].id, 'PageUp')
+    expect(active()).toEqual([order[0]])
+  })
+
+  it('reads a state on Enter and on Space', async () => {
+    const { order, key, onSelect, active } = mountView()
+    await key(order[3], 'Enter')
+    const space = await key(order[5], ' ')
+    expect(space.preventDefault).toHaveBeenCalled()
+    expect(onSelect.mock.calls).toEqual([[order[3]], [order[5]]])
+    expect(active()).toEqual([order[5]])
+  })
+
+  it('the selected state is the tab stop and is marked pressed', () => {
+    const fourth = nodeOrder()[4]
+    const { dots, active } = mountView(fourth)
+    expect(dots().find((d) => d.props['data-node'] === fourth)!.props['aria-pressed']).toBe(true)
+    expect(active()).toEqual([fourth])
+  })
+})
+
+describe('review 035: ca03 panels speak their waiting lines once and label their fields', () => {
+  const statuses = (root: TestNode) => allNodes(root).filter((el) => el.props.role === 'status')
+  const lineage = (el: TestNode): TestNode[] => (el.parent ? [el, ...lineage(el.parent)] : [el])
+  // Elements whose own text holds this and that a screen reader would read outside a live region.
+  const heardOutsideLive = (root: TestNode, text: string) => allNodes(root).filter((el) =>
+    el.children.some((c) => c.type === '#text' && c.text.includes(text))
+    && !lineage(el).some((a) => a.props.role === 'status' || a.props['aria-hidden'] === 'true' || a.props['aria-hidden'] === true))
+
+  it.each([
+    ['basins', BasinFieldPanel],
+    ['metrics', RuleMetricsPanel],
+    ['inverse', InverseDynamicsPanel],
+  ] as const)('%s: the waiting line is in one live region, heard once', async (_, panel) => {
+    const pending = controlledTasks()
+    const { api } = setup(110)
+    const root = await show(panel, api)
+    await vi.advanceTimersByTimeAsync(120)
+    const live = statuses(root)
+    expect(live).toHaveLength(1)
+    expect(textOf(live[0])).toBe('Calculating…')
+    for (const text of ['Calculating…', 'Searching…', 'Counting…']) expect(heardOutsideLive(root, text)).toHaveLength(0)
+    for (let round = 0; round < 3; round++) {
+      pending.forEach((w) => w.finish())
+      await flush()
+      await vi.advanceTimersByTimeAsync(120)
+    }
+    expect(textOf(statuses(root)[0])).toBe('')
+    expect(statuses(root)).toEqual(live)
+  })
+
+  it('Golly: "copied" and the import notes land in live regions that are always there', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: async () => {} } })
+    const { api } = setup(30)
+    const root = await show(GollyExchangePanel, api)
+    const live = statuses(root)
+    expect(live).toHaveLength(2)
+    expect(textOf(live[0])).toBe('')
+    await clickButton(root, 'copy')
+    await nextTick()
+    expect(textOf(live[0])).toBe('copied')
+    await type(root, 'import text', 'W110')
+    await clickButton(root, 'import')
+    expect(statuses(root)).toEqual(live)
+    expect(textOf(live[1])).toBe('Applied W110.')
+    expect(heardOutsideLive(root, 'Applied W110.')).toHaveLength(0)
+  })
+
+  it.each([
+    ['basins', BasinFieldPanel, 'ring length'],
+    ['inverse', InverseDynamicsPanel, 'row of the field'],
+  ] as const)('%s: every label names its field', async (_, panel, field) => {
+    const { api } = setup(110)
+    const root = await show(panel, api)
+    const labels = byType(root, 'label')
+    expect(labels).toHaveLength(1)
+    const input = labelled(root, field)
+    expect(textOf(labels[0])).toBe(field)
+    expect(labels[0].props.for).toBeTruthy()
+    expect(allNodes(root).filter((el) => el.props.id === labels[0].props.for)).toEqual([input])
+    const about = allNodes(root).find((el) => el.props.id === input.props['aria-describedby'])!
+    expect(hasClass(about, 'ca-label')).toBe(true)
+  })
+
+  it('metrics: the caption is not a label, because the panel has no field', async () => {
+    const { api } = setup(110)
+    const root = await show(RuleMetricsPanel, api)
+    expect(byType(root, 'label')).toHaveLength(0)
+    expect(textOf(byClass(root, 'ca-label')[0])).toContain('Numbers for')
   })
 })

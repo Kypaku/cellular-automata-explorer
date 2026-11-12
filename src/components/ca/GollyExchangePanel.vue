@@ -30,6 +30,8 @@ const copyStatus = ref('')
 const importText = ref('')
 const importError = ref('')
 const importNotes = ref<string[]>([])
+const importAnnounce = computed(() =>
+  [...importNotes.value, ...(changedBy.value === 'golly' && !importError.value ? [lastChange.value] : [])].join(' '))
 const fileInput = ref<HTMLInputElement | null>(null)
 const seedWord = ref('ca2026')
 let importSerial = 0
@@ -95,6 +97,8 @@ function setFormat(id: Format): void {
 
 async function copy(): Promise<void> {
   if (!ready.value) return
+  // Cleared first, so that a second copy changes the live region and is spoken again.
+  copyStatus.value = ''
   try {
     await navigator.clipboard.writeText(ready.value.text)
     copyStatus.value = 'copied'
@@ -182,7 +186,7 @@ function applyRandomSeed(): void {
         <div class="ca-inline ca03-wrap">
           <button type="button" @click="copy">copy</button>
           <button type="button" @click="download">download {{ ready.filename }}</button>
-          <span v-if="copyStatus" class="ca-meter">{{ copyStatus }}</span>
+          <span class="ca-meter" role="status">{{ copyStatus }}</span>
         </div>
         <div v-if="ready.note" class="ca-meter">{{ ready.note }}</div>
       </template>
@@ -203,8 +207,10 @@ function applyRandomSeed(): void {
         <button v-if="canUndo && changedBy === 'golly'" type="button" class="ca-link-btn" @click="api.undo()">↩ back to the previous rule</button>
       </div>
       <div v-if="importError" class="ca-meter ca-render-warn" role="alert">{{ importError }}</div>
-      <div v-for="note in importNotes" :key="note" class="ca-meter">{{ note }}</div>
-      <div v-if="changedBy === 'golly' && !importError" class="ca-meter">{{ lastChange }}</div>
+      <!-- One live region that is always there (errors go by role="alert"); the visible notes are only for the eye. -->
+      <p class="sr-only" role="status">{{ importAnnounce }}</p>
+      <div v-for="note in importNotes" :key="note" class="ca-meter" aria-hidden="true">{{ note }}</div>
+      <div v-if="changedBy === 'golly' && !importError" class="ca-meter" aria-hidden="true">{{ lastChange }}</div>
 
       <Ca03Fact topic="seed">
         <div class="ca-inline ca03-wrap">

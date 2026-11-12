@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseExchange } from '../../src/utils/ca03/exchange'
+import { runGardens } from '../../src/utils/ca03/tasks'
 import { decodeRLE, parseRuleTable } from '../../src/utils/ca03/golly'
 
 const context = { stateCount: 2, width: 40 }
@@ -59,5 +60,51 @@ describe('review 035: format detection is linear in blank lines', () => {
     const text = '# note\n\n\n  \t n_states: 2\nneighborhood: oneDimensional\n0,1,1,1\n'
     expect(parseExchange(text, context).kind).toBe('rule-file')
     expect(parseExchange('\n\n  @RULE X\n@TABLE\nn_states:2\nneighborhood:oneDimensional\n', context).kind).toBe('rule-file')
+  })
+})
+
+describe('review 035: a garden search that cannot start says so', () => {
+  const unbuilt = (k: number, n: number) => ({ k, n, table: [] as number[] })
+
+  it('k = 36, n = 3: no garden word fits the budget', () => {
+    // V = 36^2: one one-cell garden word costs 36 * V^2 * 36 = 2.2e9, over the 2e8 budget.
+    // Surjective = true skips the orphan search, which would read the table.
+    expect(runGardens(unbuilt(36, 3), true)).toEqual({
+      garden: { word: null, searchedTo: 0, tooSmall: 'search budget too small for k=36, n=3' },
+      orphan: null,
+    })
+  })
+
+  it('a search that ran has no such note', () => {
+    const eca0 = { k: 2, n: 3, table: new Array<number>(8).fill(0) }
+    const result = runGardens(eca0, null)
+    expect('garden' in result && result.garden.tooSmall).toBeUndefined()
+  })
+})
+
+describe('review 035: a row of digits starting with w is not taken for a W-number at 33+ states', () => {
+  const wide = { stateCount: 36, width: 40 }
+
+  it('w12 with 36 states is the row 32, 1, 2', () => {
+    const got = parseExchange('w12', wide)
+    expect(got.kind).toBe('digits')
+    expect(got.rule).toBeUndefined()
+    expect(got.seed).toBe('w12')
+    expect(got.notes.join(' ')).toMatch(/capital W/)
+  })
+
+  it('a capital W stays the W-number, with a note how to type the row', () => {
+    const got = parseExchange('W110', wide)
+    expect(got.kind).toBe('rule-string')
+    expect(got.ruleLabel).toBe('W110')
+    expect(got.notes.join(' ')).toMatch(/small w/)
+  })
+
+  it('at 33 states w is already a state, at 32 it is not', () => {
+    expect(parseExchange('w12', { stateCount: 33, width: 40 }).kind).toBe('digits')
+    const two = parseExchange('w12', { stateCount: 32, width: 40 })
+    expect(two.kind).toBe('rule-string')
+    expect(two.notes).toEqual([])
+    expect(parseExchange('w110', context).kind).toBe('rule-string')
   })
 })

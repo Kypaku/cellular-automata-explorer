@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import { packBasins, type BasinLayout, type BasinNode } from '../../utils/ca03/basinLayout'
 
 const props = withDefaults(defineProps<{
@@ -103,6 +103,85 @@ const pathSet = computed(() => {
 })
 const onPath = (id: number) => pathSet.value.has(id)
 
+// The keyboard: one tab stop for the whole picture (a roving tabindex), arrows walk the states.
+// The order is basin by basin, each from its cycle outwards, as the layout lists the nodes.
+const keysId = useId()
+const order = computed(() => props.layouts.flatMap((l) => l.nodes.map((n) => n.id)))
+const indexOf = computed(() => new Map(order.value.map((id, i) => [id, i])))
+const basinStarts = computed(() => {
+  const starts: number[] = []
+  let at = 0
+  for (const l of props.layouts) {
+    starts.push(at)
+    at += l.nodes.length
+  }
+  return starts
+})
+const focused = ref<number | null>(null)
+const activeId = computed(() => {
+  for (const id of [focused.value, props.selected]) if (id != null && indexOf.value.has(id)) return id
+  return order.value[0] ?? null
+})
+function basinAt(index: number): number {
+  const starts = basinStarts.value
+  let b = 0
+  while (b + 1 < starts.length && starts[b + 1] <= index) b++
+  return b
+}
+const activeBasin = computed(() => (activeId.value == null ? -1 : basinAt(indexOf.value.get(activeId.value)!)))
+// v-memo of a basin only needs the active id when the active dot is its own.
+const activeIn = (b: Basin) => (activeBasin.value === b.i ? activeId.value : null)
+
+function moveTo(index: number): void {
+  const id = order.value[clamp(index, 0, order.value.length - 1)]
+  if (id === undefined) return
+  focused.value = id
+  void nextTick(() => {
+    const el = svgEl.value?.querySelector?.(`[data-node="${id}"]`) as SVGElement | null | undefined
+    el?.focus?.()
+  })
+}
+const basinStep = (index: number, dir: 1 | -1) =>
+  basinStarts.value[clamp(basinAt(index) + dir, 0, basinStarts.value.length - 1)]
+function onNodeKey(e: KeyboardEvent, id: number): void {
+  const at = indexOf.value.get(id) ?? 0
+  switch (e.key) {
+    case 'Enter':
+    case ' ':
+      e.preventDefault()
+      focused.value = id
+      emit('select', id)
+      return
+    case 'ArrowRight':
+    case 'ArrowDown':
+      e.preventDefault()
+      moveTo(at + 1)
+      return
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      e.preventDefault()
+      moveTo(at - 1)
+      return
+    case 'PageDown':
+      e.preventDefault()
+      moveTo(basinStep(at, 1))
+      return
+    case 'PageUp':
+      e.preventDefault()
+      moveTo(basinStep(at, -1))
+      return
+    case 'Home':
+      e.preventDefault()
+      moveTo(0)
+      return
+    case 'End':
+      e.preventDefault()
+      moveTo(order.value.length - 1)
+  }
+}
+const nodeLabel = (b: Basin, n: BasinNode) => `state ${props.formatState(n.id)}, basin ${b.i + 1}, depth ${n.depth}, `
+  + (b.cycleSet.has(n.id) ? 'on the cycle' : 'not on the cycle')
+
 const caption = (b: Basin) =>
   `basin ${b.i + 1}: cycle of ${b.layout.cycle.length}, ${b.layout.nodes.length} states, depth ${b.maxDepth}`
 // The number stays readable at any zoom: it is sized against the scale.
@@ -172,6 +251,7 @@ function onNodeClick(id: number): void {
     suppressClick = false
     return
   }
+  focused.value = id
   emit('select', id)
 }
 
@@ -217,6 +297,7 @@ onBeforeUnmount(() => {
       <button type="button" aria-label="Zoom out" @click="zoomBy(1 / 1.3)">−</button>
       <button type="button" @click="fitView">fit</button>
       <span class="ca-meter">Drag to move; Ctrl + wheel zooms. Click a dot to read its state.</span>
+      <span :id="keysId" class="ca-meter">Keys: Tab into the picture, arrows step through the states of a basin from its cycle out, Page Up / Page Down go to another basin, Enter or Space reads the state.</span>
       <span v-if="anyHeavy" class="ca-meter">Above {{ EDGE_LIMIT }} states the lines are hidden.</span>
     </div>
     <div ref="boxEl" class="ca03-basin-stage">
@@ -224,8 +305,9 @@ onBeforeUnmount(() => {
         ref="svgEl"
         class="ca03-basin-svg"
         :class="{ 'ca03-basin-svg--drag': dragging }"
-        role="img"
+        role="group"
         :aria-label="summary"
+        :aria-describedby="keysId"
         @wheel="onWheel"
         @pointerdown="onDown"
         @pointermove="onMove"
@@ -234,7 +316,7 @@ onBeforeUnmount(() => {
       >
         <g :transform="`translate(${view.tx} ${view.ty}) scale(${view.scale})`">
           <!-- v-memo: moving the picture must not rediff thousands of dots. -->
-          <g v-for="b in basins" :key="b.i" v-memo="[b, selected, labelSize]" :transform="`translate(${b.x} ${b.y})`">
+          <g v-for="b in basins" :key="b.i" v-memo="[b, selected, labelSize, activeIn(b)]" :transform="`translate(${b.x} ${b.y})`">
             <text class="ca03-basin-caption" :y="labelSize" :font-size="labelSize"><title>{{ caption(b) }}</title>{{ b.i + 1 }}</text>
             <g :transform="`translate(0 ${CAPTION})`">
               <line
@@ -254,10 +336,14 @@ onBeforeUnmount(() => {
                 :cy="n.y"
                 :r="nodeR(b, n)"
                 :opacity="nodeOpacity(b, n)"
-                :tabindex="b.cycleSet.has(n.id) ? 0 : undefined"
+                role="button"
+                :aria-label="nodeLabel(b, n)"
+                :aria-pressed="selected === n.id"
+                :data-node="n.id"
+                :tabindex="activeId === n.id ? 0 : -1"
                 @click="onNodeClick(n.id)"
-                @keydown.enter.prevent="emit('select', n.id)"
-              ><title>{{ formatState(n.id) }}</title></circle>
+                @keydown="onNodeKey($event, n.id)"
+              ><title>{{ nodeLabel(b, n) }}</title></circle>
             </g>
           </g>
         </g>

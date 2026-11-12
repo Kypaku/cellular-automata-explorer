@@ -75,9 +75,12 @@ export interface PassportResult {
   surjectivity: SurjectivityResult | TooLarge
 }
 
+/** A shortest-word search; tooSmall says why it did not start (searchedTo is then 0). */
+export interface WordSearch { word: string | null; searchedTo: number; tooSmall?: string }
+
 export interface GardensResult {
-  garden: { word: string | null; searchedTo: number }
-  orphan: { word: string | null; searchedTo: number } | null
+  garden: WordSearch
+  orphan: WordSearch | null
 }
 
 export interface PreimageListResult { rows: Uint8Array[] }
@@ -249,11 +252,15 @@ export function runGardens(rule: RuleTable, surjective: boolean | null): Gardens
   if (gardenLen === 0 && orphanLen === 0) {
     return { tooLarge: `Even one-cell words cost more than ${short(LIMITS.search)} operations.` }
   }
+  const search = (word: Uint8Array | null, searchedTo: number): WordSearch => (searchedTo > 0
+    ? { word: word && digits(word), searchedTo }
+    // "none up to length 0" would read as a finished search; it never started.
+    : { word: null, searchedTo, tooSmall: `search budget too small for k=${k}, n=${rule.n}` })
   const garden = shortestGardenOfEden(rule, gardenLen)
   const orphan = surjective === true ? null : shortestOrphan(rule, orphanLen)
   return {
-    garden: { word: garden && digits(garden), searchedTo: gardenLen },
-    orphan: surjective === true ? null : { word: orphan && digits(orphan), searchedTo: orphanLen },
+    garden: search(garden, gardenLen),
+    orphan: surjective === true ? null : search(orphan, orphanLen),
   }
 }
 
