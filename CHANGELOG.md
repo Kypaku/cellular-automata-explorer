@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Drawing the initial row on the diagram: the **draw** switch next to *Start* in Initial Conditions turns the mode on (a button, so it works from the keyboard; it has a name for screen readers). While it is on, a click or a drag along the top edge of the diagram sets the cells of the first row to the state picked in the palette (one swatch per state, state 0 erases), and the diagram is recomputed when the pointer is released; **clear** empties the row. The result is the ordinary *custom field*: it shows up in the seed text field and travels in the link as `init=custom&seed=…` (background cells are dropped evenly from both ends, so the row stays centered), and older links open as before. With the mode off the diagram ignores the pointer, as it did. Pure helpers: `utils/caSeedDraw.ts`, handlers: `composables/useSeedDraw.ts`, tests: `tests/seedDraw.test.ts`.
+
 ## 0.2.0 — 2026-11-09
 
 ### Added
