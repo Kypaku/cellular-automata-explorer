@@ -144,8 +144,10 @@ function downloadCsv(): void {
               <span class="ca-field-cap">p</span>
               <input class="ca-number ca-number--sm" type="number" min="0" max="1" step="0.05" aria-label="ensemble density" :value="density" @change="setDensity" />
             </template>
-            <span class="ca-field-cap">seed</span>
-            <input class="ca-input ca03-seed-word" type="text" spellcheck="false" autocomplete="off" aria-label="ensemble seed" :value="seedText" @input="setSeed" />
+            <span class="ca03-keep">
+              <span class="ca-field-cap">seed</span>
+              <input class="ca-input ca03-seed-word" type="text" spellcheck="false" autocomplete="off" aria-label="ensemble seed" :value="seedText" @input="setSeed" />
+            </span>
           </div>
           <div class="ca-inline ca03-wrap">
             <button type="button" :disabled="!rule" @click="start">{{ view ? 'run again' : 'run ensemble' }}</button>

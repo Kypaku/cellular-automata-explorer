@@ -1261,6 +1261,12 @@ html.dark .ca-render-warn {
 .ca03-seed-word {
   width: 180px;
 }
+/* A caption and its field stay on one line when the row wraps. */
+.ca03-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .ca03-basin-field {
   --basin-fg: var(--ca-chip-text);
   --basin-cycle: #b3541e;
