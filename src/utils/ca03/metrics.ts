@@ -100,7 +100,7 @@ export function stepRow(rule: Rule, rows: Uint8Array[]): Uint8Array {
     let p = 0, s = 0;
     for (const row of win)
       for (let c = 0; c < n; c++) {
-        const v = row[(i - r + c + N) % N];
+        const v = row[((i - r + c) % N + N) % N]; // the ring may be narrower than the radius
         p = p * k + v; s += v;
       }
     out[i] = rule.mode === 'local' ? rule.table[p] : rule.table[s];

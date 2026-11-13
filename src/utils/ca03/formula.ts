@@ -32,7 +32,7 @@ class Parser {
   constructor(private readonly src: string) {}
 
   private err(msg: string, pos = this.i): never {
-    throw new RuleSyntaxError(`${msg} (на позиции ${pos})`, pos);
+    throw new RuleSyntaxError(`${msg} (at position ${pos})`, pos);
   }
 
   private ws(): void {
@@ -55,7 +55,7 @@ class Parser {
   }
 
   private nest<T>(f: () => T): T {
-    if (++this.depth > 64) this.err('Превышен лимит глубины вложенности (64)');
+    if (++this.depth > 64) this.err('Nesting is too deep (limit 64)');
     try { return f(); } finally { this.depth--; }
   }
 
@@ -63,7 +63,7 @@ class Parser {
     const c = this.bin(0);
     if (this.eat('?')) { // тернарный, правоассоциативный
       const a = this.nest(() => this.expr());
-      if (!this.eat(':')) this.err('Ожидается «:» в тернарном операторе');
+      if (!this.eat(':')) this.err('Expected ":" in the ternary operator');
       const b = this.nest(() => this.expr());
       return { t: 'ter', c, a, b };
     }
@@ -93,11 +93,11 @@ class Parser {
   private primary(): Node {
     this.ws();
     const pos = this.i, ch = this.src[this.i];
-    if (ch === undefined) this.err('Неожиданный конец формулы', pos);
+    if (ch === undefined) this.err('Unexpected end of the formula', pos);
     if (ch === '(') {
       this.i++;
       const e = this.nest(() => this.expr());
-      if (!this.eat(')')) this.err('Ожидается «)»');
+      if (!this.eat(')')) this.err('Expected ")"');
       return e;
     }
     if (/[0-9]/.test(ch)) {
@@ -117,21 +117,21 @@ class Parser {
       if (!this.eat(')')) {
         do args.push(this.nest(() => this.expr()));
         while (this.eat(','));
-        if (!this.eat(')')) this.err('Ожидается «)» после аргументов');
+        if (!this.eat(')')) this.err('Expected ")" after the arguments');
       }
       return { t: 'call', name, args, pos };
     }
-    return this.err(`Неожидаемый символ «${ch}»`, pos);
+    return this.err(`Unexpected character "${ch}"`, pos);
   }
 
   finish(): void {
     this.ws();
-    if (this.i < this.src.length) this.err(`Неожидаемый символ «${this.src[this.i]}»`);
+    if (this.i < this.src.length) this.err(`Unexpected character "${this.src[this.i]}"`);
   }
 }
 
 export function parseRule(src: string): Node {
-  if (src.length > 2000) throw new RuleSyntaxError('Формула длиннее 2000 символов', 2000);
+  if (src.length > 2000) throw new RuleSyntaxError('The formula is longer than 2000 characters', 2000);
   const p = new Parser(src);
   const node = p.expr();
   p.finish();
@@ -144,7 +144,7 @@ export function evalNode(node: Node, env: Record<string, number>): number {
     case 'var': {
       // исправлено основным: только собственные поля env (не constructor, toString…)
       const v = Object.prototype.hasOwnProperty.call(env, node.name) ? env[node.name] : undefined;
-      if (typeof v !== 'number') throw new RuleSyntaxError(`Неизвестная переменная «${node.name}»`, node.pos);
+      if (typeof v !== 'number') throw new RuleSyntaxError(`Unknown variable "${node.name}"`, node.pos);
       return v;
     }
     case 'un': {
@@ -166,7 +166,7 @@ function evalBin(op: string, an: Node, bn: Node, env: Record<string, number>): n
     case '+': return a + b;
     case '-': return a - b;
     case '*': return a * b;
-    case '/': if (b === 0) throw new Error('Деление на ноль'); return Math.trunc(a / b);
+    case '/': if (b === 0) throw new Error('Division by zero'); return Math.trunc(a / b);
     case '%': return imod(a, b);
     case '<<': return a << b;
     case '>>': return a >> b;
@@ -184,24 +184,24 @@ function evalBin(op: string, an: Node, bn: Node, env: Record<string, number>): n
 
 // неотрицательный остаток по модулю |b|
 function imod(a: number, b: number): number {
-  if (b === 0) throw new Error('Остаток от деления на ноль');
+  if (b === 0) throw new Error('Remainder of division by zero');
   const m = Math.abs(b);
   return ((a % m) + m) % m;
 }
 
 function evalCall(name: string, args: Node[], pos: number, env: Record<string, number>): number {
   const need = (m: number) => {
-    if (args.length !== m) throw new RuleSyntaxError(`${name}: ожидается ${m} аргумент(ов)`, pos);
+    if (args.length !== m) throw new RuleSyntaxError(`${name}: expected ${m} argument(s)`, pos);
   };
   if (name === 'if') { // ветви ленивые, как у ?:
     need(3);
     return evalNode(args[0], env) !== 0 ? evalNode(args[1], env) : evalNode(args[2], env);
   }
-  if (!FUNCS.has(name)) throw new RuleSyntaxError(`Неизвестная функция «${name}»`, pos);
+  if (!FUNCS.has(name)) throw new RuleSyntaxError(`Unknown function "${name}"`, pos);
   const v = args.map(a => evalNode(a, env));
   if (name === 'abs') { need(1); return Math.abs(v[0]); }
-  if (name === 'mod') { need(2); if (v[1] === 0) throw new Error('mod: деление на ноль'); return imod(v[0], v[1]); }
-  if (v.length === 0) throw new RuleSyntaxError(`${name}: нужен хотя бы один аргумент`, pos);
+  if (name === 'mod') { need(2); if (v[1] === 0) throw new Error('mod: division by zero'); return imod(v[0], v[1]); }
+  if (v.length === 0) throw new RuleSyntaxError(`${name}: needs at least one argument`, pos);
   return name === 'min' ? Math.min(...v) : Math.max(...v);
 }
 
@@ -214,9 +214,9 @@ function allowedVars(n: number): Set<string> {
 
 function checkNames(node: Node, vars: Set<string>): void {
   if (node.t === 'var') {
-    if (!vars.has(node.name)) throw new RuleSyntaxError(`Неизвестная переменная «${node.name}»`, node.pos);
+    if (!vars.has(node.name)) throw new RuleSyntaxError(`Unknown variable "${node.name}"`, node.pos);
   } else if (node.t === 'call') {
-    if (!FUNCS.has(node.name)) throw new RuleSyntaxError(`Неизвестная функция «${node.name}»`, node.pos);
+    if (!FUNCS.has(node.name)) throw new RuleSyntaxError(`Unknown function "${node.name}"`, node.pos);
     node.args.forEach(a => checkNames(a, vars));
   } else if (node.t === 'un') checkNames(node.a, vars);
   else if (node.t === 'bin') { checkNames(node.a, vars); checkNames(node.b, vars); }
@@ -225,11 +225,11 @@ function checkNames(node: Node, vars: Set<string>): void {
 
 export function compileRule(src: string, k: number, n: number): CARule {
   if (!(Number.isInteger(n) && n >= 1 && n <= 9 && n % 2 === 1))
-    throw new RangeError('n должно быть целым нечётным числом в диапазоне 1..9');
+    throw new RangeError('n must be an odd integer in 1..9');
   if (!(Number.isInteger(k) && k >= 2 && k <= 36))
-    throw new RangeError('k должно быть целым числом в диапазоне 2..36');
+    throw new RangeError('k must be an integer in 2..36');
   const size = k ** n;
-  if (size > 2 ** 20) throw new RangeError(`k^n = ${size} превышает лимит 2^20`);
+  if (size > 2 ** 20) throw new RangeError(`k^n = ${size} exceeds the limit of 2^20`);
   const node = parseRule(src);
   checkNames(node, allowedVars(n)); // имена проверяем до любых вычислений
   const pow = Array.from({ length: n }, (_, i) => k ** (n - 1 - i));
@@ -247,14 +247,14 @@ export function compileRule(src: string, k: number, n: number): CARule {
     env.count1 = count1;
     if (n === 3) { env.l = env.s0; env.c = env.s1; env.r = env.s2; }
     const f = evalNode(node, env);
-    if (!Number.isSafeInteger(f)) throw new RangeError(`Формула дала ${f} на окне ${p}: вне точных целых`); // добавлено основным
+    if (!Number.isSafeInteger(f)) throw new RangeError(`The formula gave ${f} on template ${p}: outside exact integers`); // добавлено основным
     table.push(((f % k) + k) % k);
   }
   return { k, n, D: 1, mode: 'local', table };
 }
 
 export function ruleToFormula(rule: CARule): string {
-  if (rule.k !== 2 || rule.n !== 3) throw new RangeError('ruleToFormula поддерживает только k=2, n=3');
+  if (rule.k !== 2 || rule.n !== 3) throw new RangeError('ruleToFormula supports only k = 2, n = 3');
   const terms: string[] = [];
   for (let p = 0; p < 8; p++) {
     if (rule.table[p] !== 1) continue;

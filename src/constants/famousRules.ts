@@ -2,7 +2,14 @@
 // and Wolfram's behaviour class. Every rule uses 3 cells and 1 previous row.
 // Elementary rules (2 states, local mode) are given by their Wolfram number,
 // which is exactly the explorer's local rule code (see localRuleToCode).
-import type { FamousRule } from '../types/ca'
+import type { FamousRule, WolframClass } from '../types/ca'
+
+export const WOLFRAM_CLASS_NAMES: Record<WolframClass, string> = {
+  1: 'uniform',
+  2: 'periodic',
+  3: 'chaotic',
+  4: 'complex',
+}
 
 export const FAMOUS_RULES: readonly FamousRule[] = [
   {

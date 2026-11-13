@@ -55,7 +55,7 @@ export function countPreimages(rule: CARule, row: Uint8Array): number {
       const nxt = new Float64Array(V), y = row[i];
       for (let v = 0; v < V; v++) {
         const c = vec[v];
-        if (c > LIM) return Infinity; // путей через вершину уже больше 2^53
+        // Large intermediate counts may still die out before the ring closes.
         if (!c) continue;
         const base = (v % kp) * k;
         for (let a = 0; a < k; a++)
@@ -85,22 +85,50 @@ export function listPreimages(rule: CARule, row: Uint8Array, limit: number): Uin
   }
   const V = k ** (n - 1), kp = k ** Math.max(0, n - 2);
   const x = new Uint8Array(L);
-  // DFS по рёбрам с меткой y_i; путь длины L, замкнувшийся в стартовое окно s, — предок
-  const dfs = (s: number, v: number, i: number): void => {
-    if (i === L) {
-      if (v === s) res.push(x.slice());
-      return;
+  // alive[i*V+v] = 1: из окна v на позиции i ещё можно замкнуться в s. Без этого среза
+  // DFS уходит в экспоненту по тупикам на длинном кольце.
+  const alive = new Uint8Array((L + 1) * V);
+  const next = (v: number, a: number): number => (n === 1 ? 0 : (v % kp) * k + a);
+  const prepare = (s: number): boolean => {
+    alive.fill(0);
+    alive[L * V + s] = 1;
+    for (let i = L - 1; i >= 0; i--) {
+      for (let v = 0; v < V; v++) {
+        for (let a = 0; a < k; a++) {
+          if (table[v * k + a] === row[i] && alive[(i + 1) * V + next(v, a)]) { alive[i * V + v] = 1; break; }
+        }
+      }
     }
-    for (let a = 0; a < k; a++) {
-      if (table[v * k + a] !== row[i]) continue;
+    return alive[s] === 1;
+  };
+  // DFS по рёбрам с меткой y_i; путь длины L, замкнувшийся в стартовое окно s, — предок.
+  // Явный стек: на широком кольце рекурсия переполняет стек вызовов.
+  const windows = new Int32Array(L + 1), tried = new Int32Array(L + 1);
+  const walk = (s: number): void => {
+    let i = 0;
+    windows[0] = s;
+    tried[0] = 0;
+    while (i >= 0) {
+      if (i === L) {
+        if (windows[L] === s) res.push(x.slice());
+        if (res.length >= limit) return;
+        i--;
+        continue;
+      }
+      const v = windows[i];
+      let a = tried[i];
+      while (a < k && (table[v * k + a] !== row[i] || !alive[(i + 1) * V + next(v, a)])) a++;
+      if (a === k) { i--; continue; }
+      tried[i] = a + 1;
       x[(radius + i) % L] = a; // right edge of the centered window at i
-      dfs(s, (n === 1 ? 0 : (v % kp) * k + a), i + 1);
-      if (res.length >= limit) return;
+      windows[i + 1] = next(v, a);
+      tried[i + 1] = 0;
+      i++;
     }
   };
   for (let s = 0; s < V && res.length < limit; s++) {
-    for (let j = 0; j < n - 1; j++) x[(j - radius + L) % L] = Math.floor(s / k ** (n - 2 - j)) % k;
-    dfs(s, s, 0);
+    if (!prepare(s)) continue;
+    walk(s); // the walk writes every cell of x, so the start window needs no copying
   }
   return res;
 }
@@ -119,9 +147,11 @@ export function shortestGardenOfEden(rule: CARule, maxLen: number): Uint8Array |
   return null;
 }
 
-// Z-параметр Вуэнче: доля пар строк таблицы, отличающихся только крайним
-// (левым/правым) клеточным разрядом, с разными выходами; при k = 2 — k^(n-1) пар.
-export function zParameter(rule: CARule): { left: number; right: number } {
+// Чувствительность к крайним клеткам: доля пар строк таблицы, отличающихся только
+// крайним левым (left) или правым (right) разрядом окна, с разными выходами.
+// 1 — правило пермутативно по этой клетке, 0 — клетка не влияет. Это не Z Вуэнше:
+// она совпадает лишь с первым членом его формулы и с обратным названием стороны.
+export function edgeSensitivity(rule: CARule): { left: number; right: number } {
   const { k, n, table } = rule;
   const side = (i: number): number => {
     const ki = k ** i, groups = k ** (n - 1);
@@ -137,6 +167,50 @@ export function zParameter(rule: CARule): { left: number; right: number } {
     return tot ? diff / tot : 1;
   };
   return { left: side(n - 1), right: side(0) };
+}
+
+// Z-параметр Вуэнше — вероятность того, что при построении предобраза следующая
+// неизвестная клетка определена однозначно (A. Wuensche, «Classifying cellular
+// automata automatically», Complexity 4(3), 1999, разд. 6.2). Z_left — обратный
+// алгоритм идёт слева направо: известны левые клетки окна, ищется правая;
+// Z_right — наоборот; Z = max(Z_left, Z_right). Формула: Z = 1 − Π(1 − R_m), где
+// R_m — доля строк таблицы в «детерминированных» блоках: ищется клетка на m-м месте
+// от края, клетки ближе к краю — любые (выход от них не зависит), дальние — известны.
+// При k = 2 это ровно формула статьи (DDLab для правила 110: zl=0.75 zr=0.625,
+// EDD 2023, §27.4.1). При k > 2 — наше обобщение: строка считается, если её
+// подблок постоянен и его значение не встречается в других подблоках блока.
+export function zParameter(rule: CARule): { left: number; right: number } {
+  const { k, n, table } = rule;
+  const total = k ** n;
+  const side = (fromLeft: boolean): number => {
+    let miss = 1;
+    for (let m = 1; m <= n; m++) {
+      const W = k ** (m - 1), G = k ** (n - m); // строк в подблоке; блоков
+      // Z_left: искомая клетка — m-я справа, «любые» — правее (младшие разряды);
+      // Z_right: искомая — m-я слева, «любые» — левее (старшие разряды).
+      const at = (g: number, v: number, w: number): number =>
+        fromLeft ? (g * k + v) * W + w : (w * k + v) * G + g;
+      let hit = 0;
+      const value = new Array<number>(k), seen = new Array<number>(k);
+      for (let g = 0; g < G; g++) {
+        seen.fill(0);
+        for (let v = 0; v < k; v++) {
+          const first = table[at(g, v, 0)];
+          let same = true;
+          for (let w = 0; w < W; w++) {
+            const out = table[at(g, v, w)];
+            if (out !== first) same = false;
+            if (seen[out] === 0 || seen[out] === v + 1) seen[out] = v + 1; else seen[out] = -1;
+          }
+          value[v] = same ? first : -1;
+        }
+        for (let v = 0; v < k; v++) if (value[v] >= 0 && seen[value[v]] === v + 1) hit += W;
+      }
+      miss *= 1 - hit / total;
+    }
+    return 1 - miss;
+  };
+  return { left: side(true), right: side(false) };
 }
 
 // Сирота (классический «Сад Эдема» на бесконечной решётке): слово w длины m,

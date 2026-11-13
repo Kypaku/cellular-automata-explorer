@@ -17,6 +17,7 @@ import { useAgentTreeSearch } from '../composables/useAgentTreeSearch'
 import type { TreeLogEntry } from '../composables/useAgentTreeSearch'
 import { useRuleSubAnalysis } from '../composables/useRuleSubAnalysis'
 import { useRuleConservation } from '../composables/useRuleConservation'
+import { useCa03Rule } from '../composables/useCa03Rule'
 import { useTagInteractions } from '../composables/useTagInteractions'
 import { useAnalysisRunners } from '../composables/useAnalysisRunners'
 import { useCaShareLink } from '../composables/useCaShareLink'
@@ -39,8 +40,18 @@ import AgentEvolutionPanel from './ca/AgentEvolutionPanel.vue'
 import AgentTreeSearchPanel from './ca/AgentTreeSearchPanel.vue'
 import SubAnalysisPanel from './ca/SubAnalysisPanel.vue'
 import ConservationPanel from './ca/ConservationPanel.vue'
+import RuleMetricsPanel from './ca/RuleMetricsPanel.vue'
+import RulePassportPanel from './ca/RulePassportPanel.vue'
+import EnsemblePanel from './ca/EnsemblePanel.vue'
+import InverseDynamicsPanel from './ca/InverseDynamicsPanel.vue'
+import BasinFieldPanel from './ca/BasinFieldPanel.vue'
+import RuleFormulaPanel from './ca/RuleFormulaPanel.vue'
+import RuleTablePanel from './ca/RuleTablePanel.vue'
+import { useRuleTableEdit } from '../composables/useRuleTableEdit'
+import GollyExchangePanel from './ca/GollyExchangePanel.vue'
 import FamousRulesPanel from './ca/FamousRulesPanel.vue'
 import { famousRuleSnapshot } from '../utils/famousRules'
+import { useSeedDraw } from '../composables/useSeedDraw'
 import type { FamousRule } from '../types/ca'
 
 const ca = useCellularAutomaton()
@@ -107,6 +118,7 @@ const {
   stochasticOptions,
   onLegendCellClick,
   onSeedInput,
+  applySeed,
   onRandomRule,
   onEmissionInput,
   setCollisionMode,
@@ -124,6 +136,9 @@ const {
 
 // Link to the current rule in the URL hash (applied on load / hashchange, kept up to date).
 const { shareUrl, linkWarning, start: startShareLink } = useCaShareLink({ shareState, applyShareState })
+// Drawing the initial row with the pointer on the diagram (off unless switched on in Initial Conditions).
+const seedDraw = useSeedDraw({ canvasRef, grid, W, stateCount, palette: COL, seedInputValue, applySeed })
+const { drawMode, drawState } = seedDraw
 
 const tagsApi = useRuleTags()
 const { tags, rules, activeTag, activeIndex, rulesForActiveTag, navStatusText, tagCounts, addTag, renameTag, deleteTag, closeBrowse, deleteRule, exportToFile } = tagsApi
@@ -221,6 +236,20 @@ const conservationApi = useRuleConservation({
   applyRule: (rule) => applyRuleJson(rule),
   captureRuleSnapshot,
   applyRuleSnapshot,
+})
+const ca03Api = useCa03Rule({
+  snapshot: captureRuleSnapshot,
+  grid,
+  noise,
+  hasRandomTemplates: () => unref(stochasticOptions) !== null,
+  applyRuleSnapshot,
+  applySeed,
+})
+const { cycle: onRuleTableCycle } = useRuleTableEdit({
+  snapshot: captureRuleSnapshot,
+  randomTemplates: () => unref(stochasticOptions),
+  cycleLegendCell: onLegendCellClick,
+  applyRuleJson,
 })
 const {
   particle: conservationParticle,
@@ -347,6 +376,9 @@ const initControlsProps = computed(() => ({
   seedInputValue: unref(seedInputValue),
   seedStatusText: unref(seedStatusText),
   seedPlaceholder: unref(seedPlaceholder),
+  drawMode: unref(drawMode),
+  drawState: unref(drawState),
+  colors: unref(COL),
   height: unref(H),
   heightStatusText: unref(heightStatusText),
   width: unref(W),
@@ -358,6 +390,9 @@ const initControlsProps = computed(() => ({
 const initControlsHandlers = {
   setInit,
   seedInput: onSeedInput,
+  toggleDraw: seedDraw.toggleDrawMode,
+  setDrawState: seedDraw.setDrawState,
+  clearSeed: seedDraw.clearSeed,
   heightSliderInput: onHeightSliderInput,
   heightNumberInput: onHeightNumberInput,
   heightNumberChange: run,
@@ -497,8 +532,15 @@ const {
       <canvas
         ref="canvasRef"
         class="ca-canvas"
+        :class="{ 'ca-canvas--draw': drawMode }"
         role="img"
-        aria-label="Spatiotemporal diagram of the cellular automaton"
+        :aria-label="drawMode
+          ? 'Spatiotemporal diagram of the cellular automaton; drawing mode: drag along the top edge to set the initial row'
+          : 'Spatiotemporal diagram of the cellular automaton'"
+        @pointerdown="seedDraw.onPointerDown"
+        @pointermove="seedDraw.onPointerMove"
+        @pointerup="seedDraw.onPointerUp"
+        @pointercancel="seedDraw.onPointerUp"
       ></canvas>
     <!-- </div> -->
 
@@ -635,6 +677,17 @@ const {
         @undo="undoConserving"
       />
     </div>
+
+    <div class="ca-row"><RulePassportPanel :api="ca03Api" :tags="currentRuleTags" /></div>
+    <div class="ca-row">
+      <RuleTablePanel :api="ca03Api" :colors="COL" :random-templates="stochasticOptions" @cycle="onRuleTableCycle" />
+    </div>
+    <div class="ca-row"><RuleMetricsPanel :api="ca03Api" /></div>
+    <div class="ca-row"><EnsemblePanel :api="ca03Api" /></div>
+    <div class="ca-row"><InverseDynamicsPanel :api="ca03Api" /></div>
+    <div class="ca-row"><BasinFieldPanel :api="ca03Api" /></div>
+    <div class="ca-row"><RuleFormulaPanel :api="ca03Api" /></div>
+    <div class="ca-row"><GollyExchangePanel :api="ca03Api" /></div>
 
     <div class="ca-row">
       <AnalysisPanel

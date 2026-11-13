@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import UnoCSS from 'unocss/vite'
 
@@ -20,4 +21,6 @@ function appVersionInHtml(version: string): Plugin {
 export default defineConfig({
   base: '/pages/ca2026/',
   plugins: [appVersionInHtml(pkg.version), UnoCSS(), vue()],
+  // These tests click through real panels; a .vue file built for ssr has no render function or handlers.
+  test: { testTransformMode: { web: ['**/tests/ca03/panels.test.ts'] } },
 })

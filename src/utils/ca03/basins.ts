@@ -44,7 +44,8 @@ export function stepIndex(rule: CARule, L: number, idx: number): number {
   return imageInto(rule, L, idx, new Int32Array(L));
 }
 
-export function basins(rule: CARule, L: number): BasinInfo[] {
+/** Global transition graph on a ring: next[idx] is the image of ring index idx. */
+export function ringGraph(rule: CARule, L: number): Int32Array {
   validateRule(rule);
   if (!Number.isInteger(L) || L < 1) throw new RangeError("basins: L must be a positive integer");
   const states = Math.pow(rule.k, L);
@@ -53,6 +54,12 @@ export function basins(rule: CARule, L: number): BasinInfo[] {
   const next = new Int32Array(states);
   const x = new Int32Array(L);
   for (let idx = 0; idx < states; idx++) next[idx] = imageInto(rule, L, idx, x);
+  return next;
+}
+
+export function basins(rule: CARule, L: number): BasinInfo[] {
+  const next = ringGraph(rule, L);
+  const states = next.length;
   // входящие степени и CSR обратных рёбер (off/radj)
   const indeg = new Int32Array(states);
   for (let i = 0; i < states; i++) indeg[next[i]]++;
@@ -79,12 +86,10 @@ export function basins(rule: CARule, L: number): BasinInfo[] {
   const result: BasinInfo[] = [];
   for (let s0 = 0; s0 < states; s0++) {
     if (removed[s0]) continue;
-    const cyc: number[] = [];
+    // s0 only grows, so the first node met on a cycle is already its minimum.
+    const cycle: number[] = [];
     let u = s0;
-    do { cyc.push(u); removed[u] = 1; u = next[u]; } while (u !== s0);
-    let m = 0; // поворот цикла к минимальному idx
-    for (let i = 1; i < cyc.length; i++) if (cyc[i] < cyc[m]) m = i;
-    const cycle = m === 0 ? cyc : cyc.slice(m).concat(cyc.slice(0, m));
+    do { cycle.push(u); removed[u] = 1; u = next[u]; } while (u !== s0);
     const id = result.length + 1;
     qh = qt = 0;
     for (const c of cycle) { queue[qt++] = c; depth[c] = 0; tag[c] = id; }
