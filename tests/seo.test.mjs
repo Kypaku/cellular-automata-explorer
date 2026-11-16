@@ -101,3 +101,13 @@ describe('content without JavaScript', () => {
     expect(html).toContain('<noscript>')
   })
 })
+
+describe('tab icon', () => {
+  it('is the project icon from public/, not the Vite template logo', () => {
+    const m = html.match(/<link rel="icon" type="image\/svg\+xml" href="\/([^"]+)" \/>/)
+    expect(m).not.toBeNull()
+    expect(m[1]).not.toBe('vite.svg')
+    expect(existsSync(new URL(`../public/${m[1]}`, import.meta.url))).toBe(true)
+    expect(read(`public/${m[1]}`)).toMatch(/^<svg [^>]*viewBox="0 0 32 32"/)
+  })
+})
