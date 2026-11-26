@@ -15,8 +15,9 @@ const { theme, toggleTheme } = useTheme()
       </button>
     </div>
     <div class="app-topbar">
-      <h1>Cellular Automaton Simulator</h1>
+      <h1>CA2026 — Cellular Automaton Simulator</h1>
       <div class="app-topbar-actions">
+        <a href="./examples.html">Rule examples</a>
         <button
           type="button"
           class="icon-btn"
@@ -159,6 +160,7 @@ const { theme, toggleTheme } = useTheme()
             Source code:
             <a href="https://github.com/Kypaku/ca2026" rel="noopener">github.com/Kypaku/ca2026</a>
           </p>
+          <p><a href="./CITATION.cff" download>Cite CA2026 (CITATION.cff)</a></p>
         </section>
       </div>
     </details>

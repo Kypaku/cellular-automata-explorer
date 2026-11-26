@@ -11,11 +11,21 @@ detection, and more), tagging rules along the way.
 **Live:** [kypaku.github.io/pages/ca2026](https://kypaku.github.io/pages/ca2026/) — runs in the
 browser, nothing to install.
 
-<img src="images/demo.gif" width="600" alt="Animated space-time diagram of the 3-state totalistic rule with code 1599 growing from a single cell">
+[<img src="images/demo.gif" width="600" alt="Run the animated example of three-state rule 1599 growing from a single cell">][demo-1599]
 
-3-state totalistic code 1599 from a single cell, 300 cells × 200 generations. The GIF is rendered
+[Run this example in the simulator][demo-1599] to see how three-state totalistic rule 1599 evolves
+from one live cell over 200 rows on a ring of 300 cells. The GIF is rendered
 headless from the same evolution core the analyses use: `npm run demo-gif` (see
 [For researchers](#for-researchers)).
+
+Try the same single-cell start with two states. [Rule 30][demo-30] grows an irregular pattern,
+while [Rule 90][demo-90] draws the repeating triangles of the Sierpiński triangle.
+The [illustrated examples](https://kypaku.github.io/pages/ca2026/examples.html) show the three
+diagrams together with their starting conditions and links to the corresponding Wolfram Atlas entries.
+
+[demo-1599]: https://kypaku.github.io/pages/ca2026/#v=1&s=3&m=totalistic&r=1599&n=3&d=1&init=single&w=300&h=200
+[demo-30]: https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=30&n=3&d=1&init=single&w=401&h=200
+[demo-90]: https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=90&n=3&d=1&init=single&w=401&h=200
 
 <img src="images/screen1.jpg" width="500" alt="Space-time diagram of a 3-state totalistic cellular automata rule showing gliders on a periodic background">
 <img src="images/screen2.jpg" width="500" alt="Space-time diagram of a 3-state totalistic cellular automata rule showing gliders on a periodic background">

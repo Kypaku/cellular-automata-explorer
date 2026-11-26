@@ -8,6 +8,7 @@ How the publishing works in general: README, section *Release*.
 - [ ] Working tree is clean and on `master`: `git status`, `git log --oneline -5`.
 - [ ] `package.json` and `package-lock.json` have the new version (`npm version <x.y.z> --no-git-tag-version`).
 - [ ] `CHANGELOG.md` has a `## <x.y.z> — <date>` section; nothing is left under *Unreleased*.
+- [ ] `version` and `date-released` in `CITATION.cff` match that section.
 - [ ] Dependencies are installed from the lock file: `npm ci`.
 - [ ] Checks pass locally (the same as CI):
   ```bash

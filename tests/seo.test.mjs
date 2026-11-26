@@ -8,11 +8,15 @@
 // in the kypaku.github.io repo and points to pages/ca2026/sitemap.xml.
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { parseShareLink } from '../src/utils/caShareLink'
+import { codeToLocalRule } from '../src/utils/caMath'
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')
 const html = read('index.html')
 const pkg = JSON.parse(read('package.json'))
 const PAGE = 'https://kypaku.github.io/pages/ca2026/'
+const EXAMPLES = new URL('examples.html', PAGE)
+const examplesHtml = read('public/examples.html')
 
 /** content="..." of the first <meta> with the given property/name. */
 function meta(key) {
@@ -40,7 +44,8 @@ describe('page URL', () => {
     expect(meta('og:url')).toBe(PAGE)
     expect(jsonLd().url).toBe(PAGE)
     const locs = [...read('public/sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual([PAGE])
+    expect(locs).toEqual([PAGE, EXAMPLES.href])
+    expect(examplesHtml).toContain(`<link rel="canonical" href="${EXAMPLES.href}">`)
   })
 })
 
@@ -96,9 +101,39 @@ describe('Open Graph and Twitter cards', () => {
 
 describe('content without JavaScript', () => {
   it('index.html has the static description of the simulator', () => {
-    expect(html).toContain('<h1>Cellular Automaton Simulator</h1>')
+    for (const source of [html, read('src/App.vue')]) {
+      expect(source).toContain('<h1>CA2026 — Cellular Automaton Simulator</h1>')
+    }
     expect(html).toContain('About this simulator')
     expect(html).toContain('<noscript>')
+  })
+
+  it('links to the examples before and after the simulator mounts', () => {
+    for (const source of [html, read('src/App.vue')]) {
+      expect(source).toContain('<a href="./examples.html">Rule examples</a>')
+    }
+  })
+
+  it('opens the three illustrated rules with their documented starting conditions', () => {
+    const links = [...examplesHtml.matchAll(/<a href="([^"]+)">Run rule (\d+)<\/a>/g)]
+    expect(links.map(([, , code]) => Number(code))).toEqual([30, 90, 1599])
+    for (const [, href, code] of links) {
+      const url = new URL(href.replaceAll('&amp;', '&'), EXAMPLES)
+      const parsed = parseShareLink(url.hash)
+      url.hash = ''
+      expect(url.href).toBe(PAGE)
+      expect(parsed.kind).toBe('ok')
+      const totalistic = code === '1599'
+      expect(parsed.state).toMatchObject({
+        mode: totalistic ? 'totalistic' : 'local', stateCount: totalistic ? 3 : 2,
+        ...(totalistic ? { code: 1599 } : { localRule: codeToLocalRule(Number(code), 2) }),
+        init: 'single', width: totalistic ? 300 : 401, height: 200, depth: 1, neighborhood: 3, noise: 0,
+      })
+      const file = `rule-${code}.png`
+      expect(examplesHtml).toContain(`src="examples/${file}"`)
+      const png = readFileSync(new URL(`../public/examples/${file}`, import.meta.url))
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([parsed.state.width, parsed.state.height])
+    }
   })
 })
 
