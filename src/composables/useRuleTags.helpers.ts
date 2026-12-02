@@ -8,9 +8,11 @@ export const TAGS_STORAGE_KEY = 'ca-rule-tags'
 export const RULES_STORAGE_KEY = 'ca-tagged-rules'
 
 let uidCounter = 0
+// Random part: two tabs share localStorage and each starts its counter at 0.
+const tabTag = Math.random().toString(36).slice(2, 8)
 export function nextId(): string {
   uidCounter += 1
-  return `${Date.now()}-${uidCounter}`
+  return `${Date.now()}-${uidCounter}-${tabTag}`
 }
 
 export function loadJSON(key: string, fallback: unknown[]): unknown[] {
@@ -40,7 +42,7 @@ export function normalizeRule(rule: unknown): TaggedRule | null {
     return null
   }
   const candidate = rule as Partial<TaggedRule>
-  if (!candidate.snapshot) {
+  if (!candidate.snapshot || typeof candidate.snapshot !== 'object') {
     return null
   }
   return {

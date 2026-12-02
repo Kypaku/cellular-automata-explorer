@@ -28,9 +28,11 @@ export function useCa03Task<K extends TaskKind>(timeoutMs?: number) {
 
   function run(request: Extract<TaskRequest, { kind: K }>): void {
     cancel()
-    status.value = 'pending'
+    error.value = ''
     const current = startTask<K>(request, timeoutMs)
     handle = current
+    // 'pending' only after the handle exists, so a watcher reacting to it can cancel this task
+    status.value = 'pending'
     current.promise.then(
       (value) => {
         if (handle !== current) return
@@ -52,11 +54,12 @@ export function useCa03Task<K extends TaskKind>(timeoutMs?: number) {
   /** Waits for a pause, for inputs that change on every keystroke or field redraw. */
   function schedule(request: Extract<TaskRequest, { kind: K }>): void {
     cancel()
-    status.value = 'pending'
+    error.value = ''
     timer = setTimeout(() => {
       timer = null
       run(request)
     }, DEBOUNCE_MS)
+    status.value = 'pending'
   }
 
   function clear(): void {
