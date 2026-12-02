@@ -87,6 +87,25 @@ the live page. Without `-SkipSite` `release.ps1` still publishes the site itself
 secret set that means two publishers, and the local site push may be rejected — use `-SkipSite`.
 To turn CD off, delete the secret. A token that leaks: revoke it in the same token list.
 
+## DOI (Zenodo)
+
+Zenodo gives every GitHub *release* a DOI. A pushed tag alone is not enough: Zenodo reacts only to
+a published release. It takes the title, authors, version, license and keywords from
+`CITATION.cff` (there is no `.zenodo.json`), so check that file before the release (section 1).
+
+1. Once: sign in at zenodo.org with GitHub, open *Account → GitHub* and switch on `Kypaku/ca2026`
+   (the repository must be public).
+2. After the tag is pushed, publish a release from it, e.g.
+   `gh release create v<x.y.z> --verify-tag --title "ca2026 v<x.y.z>" --notes-file <notes>`
+   with the release's `CHANGELOG.md` section as the notes.
+3. In a few minutes the record appears under *Account → GitHub* on Zenodo. It shows two DOIs:
+   the version DOI and the concept DOI, which always points to the latest version.
+4. Put the concept DOI into `CITATION.cff` as `doi: 10.5281/zenodo.<id>`, add the Zenodo DOI
+   badge next to the citation line in `README.md`, and commit. The next releases get new
+   version DOIs under the same concept DOI, so this edit is needed only once.
+
+The owner does all of this; agents do not publish releases.
+
 ## After the release
 
 - Add a new `## Unreleased` section at the top of `CHANGELOG.md` for the next changes.
