@@ -76,7 +76,7 @@ One-time setup by the owner (GitHub web UI):
 3. **Repository access** → **Only select repositories** → `Kypaku/kypaku.github.io` (only this one).
 4. **Permissions** → **Repository permissions** → **Contents**: *Read and write*
    (Metadata: read-only is added by itself). Nothing else. **Generate token**, copy it.
-5. Repo `Kypaku/ca2026` → **Settings** → **Secrets and variables** → **Actions** →
+5. Repo `Kypaku/cellular-automata-explorer` → **Settings** → **Secrets and variables** → **Actions** →
    **New repository secret**: name `SITE_DEPLOY_TOKEN`, value — the token. **Add secret**.
 
 After that, release with `powershell -ExecutionPolicy Bypass -File .\release.ps1 -SkipSite`:
@@ -93,7 +93,7 @@ Zenodo gives every GitHub *release* a DOI. A pushed tag alone is not enough: Zen
 a published release. It takes the title, authors, version, license and keywords from
 `CITATION.cff` (there is no `.zenodo.json`), so check that file before the release (section 1).
 
-1. Once: sign in at zenodo.org with GitHub, open *Account → GitHub* and switch on `Kypaku/ca2026`
+1. Once: sign in at zenodo.org with GitHub, open *Account → GitHub* and switch on `Kypaku/cellular-automata-explorer`
    (the repository must be public).
 2. After the tag is pushed, publish a release from it, e.g.
    `gh release create v<x.y.z> --verify-tag --title "ca2026 v<x.y.z>" --notes-file <notes>`

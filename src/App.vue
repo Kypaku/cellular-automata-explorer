@@ -60,7 +60,7 @@ const { theme, toggleTheme } = useTheme()
         </button>
         <a
           class="icon-btn"
-          href="https://github.com/Kypaku/ca2026"
+          href="https://github.com/Kypaku/cellular-automata-explorer"
           target="_blank"
           rel="noopener noreferrer"
           title="GitHub: Kypaku"
@@ -158,7 +158,7 @@ const { theme, toggleTheme } = useTheme()
           </p>
           <p>
             Source code:
-            <a href="https://github.com/Kypaku/ca2026" rel="noopener">github.com/Kypaku/ca2026</a>
+            <a href="https://github.com/Kypaku/cellular-automata-explorer" rel="noopener">github.com/Kypaku/cellular-automata-explorer</a>
           </p>
           <p><a href="./CITATION.cff" download>Cite CA2026 (CITATION.cff)</a></p>
         </section>

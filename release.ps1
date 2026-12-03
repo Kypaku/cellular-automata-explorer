@@ -31,7 +31,7 @@ $repo = $PSScriptRoot
 $site = Join-Path (Split-Path $repo -Parent) 'kypaku.github.io'
 $siteFolder = 'pages/ca2026'
 $liveUrl = 'https://kypaku.github.io/pages/ca2026/'
-$ciUrl = 'https://github.com/Kypaku/ca2026/actions'
+$ciUrl = 'https://github.com/Kypaku/cellular-automata-explorer/actions'
 $total = 14
 
 function Fail([string]$message) {
