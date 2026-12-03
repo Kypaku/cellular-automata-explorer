@@ -97,6 +97,7 @@ export function useRuleAgentAnalysis() {
     done.value = 0
     found.value = 0
     currentName.value = ''
+    currentCode.value = 0
     results.splice(0, results.length)
     total.value = ruleItems
       ? ruleItems.length
@@ -111,6 +112,18 @@ export function useRuleAgentAnalysis() {
     const batchSize = 25
 
     const step = () => {
+      try {
+        runBatch()
+      } catch (error) {
+        // Ошибка в apply не должна оставлять анализ «запущенным» навсегда
+        running.value = false
+        currentName.value = ''
+        frame = null
+        throw error
+      }
+    }
+
+    const runBatch = () => {
       if (!running.value) {
         return
       }
