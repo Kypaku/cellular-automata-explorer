@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-03
+
+The panels below reached the site on 2026-11-26 together with the v0.2.0 build; this release names
+them and adds the fixes found by the new edge-case tests.
 
 ### Added
 - Drawing the initial row on the diagram: the **draw** switch next to *Start* in Initial Conditions turns the mode on (a button, so it works from the keyboard; it has a name for screen readers). While it is on, a click or a drag along the top edge of the diagram sets the cells of the first row to the state picked in the palette (one swatch per state, state 0 erases), and the diagram is recomputed when the pointer is released; **clear** empties the row. The result is the ordinary *custom field*: it shows up in the seed text field and travels in the link as `init=custom&seed=…` (background cells are dropped evenly from both ends, so the row stays centered), and older links open as before. With the mode off the diagram ignores the pointer, as it did. Pure helpers: `utils/caSeedDraw.ts`, handlers: `composables/useSeedDraw.ts`, tests: `tests/seedDraw.test.ts`.
@@ -13,6 +16,20 @@
 
 ### Fixed
 - Z-parameter in Rule metrics and Rule passport now follows Wuensche (Complexity 4(3), 1999, sec. 6.2): Z_left is for building a preimage from left to right (it fixes the right cell of the neighbourhood), Z_right the converse, and the deeper blocks of the table count too (Z = 1 − Π(1 − R_m)). Before, the panels showed only the first term with the sides swapped: rule 110 read 0.25 / 0.75, now 0.75 / 0.625 as DDLab prints it; rule 30 now reads 0.5 / 1. For more than two colours the same count is generalised. The passport's "left-permutive" and "ignores its leftmost cell" come from a separate outer-cell sensitivity (`edgeSensitivity` in `utils/ca03/inverse.ts`) and no longer cite Z. Tests: `tests/ca03/inverse.test.ts` (30, 45, 90, 110, 102, 240 by hand).
+- Downloads from the Ensemble, Basins and Golly exchange panels no longer leak their object URL when the browser refuses the download.
+- Rules saved in two tabs in the same millisecond no longer get the same id.
+- A plain-text snapshot is no longer accepted as a saved rule.
+- A corrected request no longer shows the error of the previous input while it is pending; cancelling a background task that has not started yet now works.
+- Agent analysis: an error while applying a rule no longer leaves the analysis stuck in "running", and the previous run's code is cleared.
+- Agent evolution: an empty field for generations, height, height growth or survivor share falls back to its default instead of breaking the run with NaN.
+
+### Known issues
+Edge cases that are covered by skipped tests and left for a later release: the sum-mode rule signature
+keeps an inactive fixed output (the fix needs a tag migration); the agent tree search reports no remaining
+health for a rule the agent died on and may take one more measurement after being stopped; without a Worker
+a formula edited right after it is submitted compiles as the new text; RLE import of an unsupported rule
+and CSV/JSON round trips through the exchange entry point; agent evolution recalibrates the height when breeding
+runs out of rules and no elites are kept; whether rule 110 should be tagged Complex by the default heuristic is open.
 
 ## 0.2.0 — 2026-11-09
 
