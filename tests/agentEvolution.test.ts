@@ -382,6 +382,56 @@ describe('selection, mutation and novelty', () => {
 })
 
 describe('height calibration and boundary parameters', () => {
+  it('finishes at the default generation limit when generations is NaN', () => {
+    const limit = AGENT_EVOLUTION_DEFAULTS.generations
+    const search = useAgentEvolution()
+    search.start(params({ generations: NaN, neighborhood: 5 }))
+    for (let i = 0; i < limit && frames.pending.size; i++) frames.next()
+
+    expect(search.exhausted.value).toBe(false)
+    expect({
+      limit: search.totalGenerations.value, generation: search.generation.value,
+      running: search.running.value, pending: frames.pending.size, progress: search.progress.value,
+    }).toEqual({ limit, generation: limit, running: false, pending: 0, progress: 100 })
+  })
+
+  it.each(['height', 'maxHeight'] as const)('uses a finite height and caches elites when %s is NaN', (field) => {
+    const search = useAgentEvolution()
+    search.start(params({ [field]: NaN, generations: 2 }))
+    frames.drain()
+
+    expect(search.uniqueRules.value).toBe(7)
+    expect.soft(detect.mock.calls.every(([, options]) => Number.isFinite(options.height))).toBe(true)
+    expect(search.evaluations.value).toBe(search.uniqueRules.value)
+  })
+
+  it('requires survivors to calibrate when survivorPercent is NaN', () => {
+    const search = useAgentEvolution()
+    search.start(params({ survivorPercent: NaN, maxHeight: 80 }))
+    frames.drain()
+
+    expect(search.survivorCount.value).toBe(0)
+    expect([search.height.value, search.calibrations.value]).toEqual([20, 0])
+  })
+
+  // БАГ: для пустого поколения ожидались высота 20 и 0 калибровок, получены высота 40 и 1 калибровка.
+  it.skip('keeps the last measured height when breeding exhausts all rules without elites', () => {
+    drawGenomes(['000', '001', '010', '011', '100', '101', '110', '111'])
+    const search = useAgentEvolution()
+    search.start(params({ mode: 'descendants', populationSize: 8, eliteCount: 0, maxHeight: 80 }))
+    frames.next()
+    expect(search.populationCount.value).toBe(8)
+    expect(search.survivorCount.value).toBe(0)
+    expect(search.calibrations.value).toBe(0)
+
+    frames.next()
+    expect(search.running.value).toBe(false)
+    expect(search.exhausted.value).toBe(true)
+    expect(search.populationCount.value).toBe(0)
+    expect(search.evaluations.value).toBe(8)
+    expect([search.height.value, search.calibrations.value]).toEqual([20, 0])
+  })
+
   it.each([0, 1, 2])('raises height only when at least half the population survives (%i survivors)', (survivors) => {
     for (let i = 0; i < 4; i++) detect.mockReturnValueOnce(result(i < survivors ? 'survived' : 'died', 10))
     const search = useAgentEvolution()

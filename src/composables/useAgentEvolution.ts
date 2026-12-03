@@ -172,9 +172,12 @@ export function useAgentEvolution() {
     }
     const width = clampAgentEvolutionWidth(params.width)
     const init: AnalysisInitMode = params.init === 'single' ? 'single' : 'random'
-    const maxHeight = Math.max(1, Math.floor(params.maxHeight))
-    const heightGrowth = Math.max(1, params.heightGrowth)
-    const survivorPercent = Math.max(0, Math.min(100, params.survivorPercent))
+    // NaN из пустого поля ввода — берём значение по умолчанию, иначе лимиты и высота становятся NaN
+    const finite = (value: number, fallback: number): number => (Number.isFinite(value) ? value : fallback)
+    const D = AGENT_EVOLUTION_DEFAULTS
+    const maxHeight = Math.max(1, Math.floor(finite(params.maxHeight, D.maxHeight)))
+    const heightGrowth = Math.max(1, finite(params.heightGrowth, D.heightGrowth))
+    const survivorPercent = Math.max(0, Math.min(100, finite(params.survivorPercent, D.survivorPercent)))
     const frozenPenalty = Math.max(0, Math.min(1, params.frozenPenalty))
     const survivalOptions = {
       memorySize: Math.max(1, Math.floor(params.memorySize)),
@@ -190,8 +193,8 @@ export function useAgentEvolution() {
     const isKnown = (genome: string): boolean => tested.has(genomeKey(genome))
 
     generation.value = 0
-    totalGenerations.value = Math.max(1, Math.floor(params.generations))
-    height.value = Math.min(maxHeight, Math.max(1, Math.floor(params.height)))
+    totalGenerations.value = Math.max(1, Math.floor(finite(params.generations, D.generations)))
+    height.value = Math.min(maxHeight, Math.max(1, Math.floor(finite(params.height, D.height))))
     calibrations.value = 0
     evaluations.value = 0
     uniqueRules.value = 0
