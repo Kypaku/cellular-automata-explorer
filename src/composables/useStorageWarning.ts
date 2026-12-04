@@ -23,10 +23,13 @@ export function trySetItem(key: string, value: string): boolean {
     failedKeys.delete(key)
     if (!failedKeys.size) storageWarning.value = null
     return true
-  } catch {
+  } catch (e) {
     failedKeys.add(key)
-    storageWarning.value =
-      'Browser storage is full — changes are no longer saved automatically. Free up space (e.g. delete some tagged rules or custom search patterns) or export your data.'
+    // Only a quota error means "full"; SecurityError etc. (storage blocked) needs another hint.
+    const quota = e instanceof DOMException && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+    storageWarning.value = quota
+      ? 'Browser storage is full — changes are no longer saved automatically. Free up space (e.g. delete some tagged rules or custom search patterns) or export your data.'
+      : 'Browser storage is unavailable — changes are not saved automatically. Check site storage permissions or export your data.'
     return false
   }
 }

@@ -383,7 +383,7 @@ describe('useRuleTags: storage and import', () => {
 
   it('keeps in-memory changes on storage failure and saves after recovery', async () => {
     const lib = createLibrary()
-    storage.setItem.mockImplementation(() => { throw new Error('quota') })
+    storage.setItem.mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError') })
     lib.applyOrthogonalTag('first', true, parts(), snapshot())
     await nextTick()
     expect(lib.rules).toHaveLength(1)
