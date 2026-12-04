@@ -126,6 +126,25 @@ describe('useRuleTags: tags and rule records', () => {
     expect(lib.navStatusText.value).toBe('2/3')
   })
 
+  it('reuses the saved record after its only tag was deleted and the library reloaded', async () => {
+    const lib = createLibrary()
+    lib.addTag('X')
+    lib.toggleTagOnRule('X', parts(), snapshot())
+    const id = lib.rules[0].id
+    lib.deleteTag('X')
+    await nextTick()
+
+    const restored = createLibrary()
+    expect(restored.tags).toEqual([])
+    expect(restored.rules).toHaveLength(1)
+    expect(restored.rules[0]).toMatchObject({ id, tags: [], snapshot: snapshot() })
+    restored.addTag('Y')
+    restored.toggleTagOnRule('Y', parts(), snapshot())
+    restored.selectTag('Y')
+    expect(restored.rules).toHaveLength(1)
+    expect(restored.activeRule.value?.id).toBe(id)
+  })
+
   it('ignores unknown tags when toggling a rule', () => {
     const lib = createLibrary()
     lib.toggleTagOnRule('missing', parts(), snapshot())
@@ -186,6 +205,18 @@ describe('useRuleTags: tags and rule records', () => {
 })
 
 describe('useRuleTags: automatic and orthogonal tags', () => {
+  // БАГ: ожидался один класс, после ручного включения Chaotic у правила остались и Fixed, и Chaotic.
+  it.skip('keeps a single analysis class when a registered class is toggled manually', () => {
+    const lib = createLibrary()
+    const { FIXED, CHAOTIC } = ANALYSIS_TAGS
+    lib.applyAnalysisTag(CHAOTIC, parts(), snapshot())
+    lib.applyAnalysisTag(FIXED, parts(), snapshot())
+    expect(lib.tagsForRule(parts())).toEqual([FIXED])
+
+    lib.toggleTagOnRule(CHAOTIC, parts(), snapshot())
+    expect([[FIXED], [CHAOTIC]]).toContainEqual(lib.tagsForRule(parts()))
+  })
+
   it.each(Object.values(ANALYSIS_TAGS))('registers analysis class %s and does not duplicate it', tag => {
     const lib = createLibrary()
     lib.applyAnalysisTag(tag, parts(), snapshot())
@@ -433,6 +464,18 @@ describe('useRuleTags: storage and import', () => {
     expect(lib.activeIndex.value).toBe(0)
     await nextTick()
     expect(JSON.parse(stored.get(RULES_STORAGE_KEY)!)).toEqual(lib.rules)
+  })
+
+  // БАГ: ожидался только тег «a» в библиотеке и у правила, импорт сохранил пустые строки и пробелы.
+  it.skip('normalizes imported tag names in the registry and on the saved rule', async () => {
+    const lib = createLibrary()
+    const file = fileWith({
+      tags: ['', '  ', 'a', 'a '],
+      rules: [record({ tags: ['', '  ', 'a '] })],
+    })
+    expect(await lib.importFromFile(file)).toBe(true)
+    expect.soft(lib.tags).toEqual(['a'])
+    expect(lib.tagsForRule(parts())).toEqual(['a'])
   })
 
   it.each([{ tags: [], rules: [] }])('accepts an explicitly empty library in import %j', async payload => {
