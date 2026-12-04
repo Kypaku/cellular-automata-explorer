@@ -1,6 +1,6 @@
 # Release checklist 2026
 
-Current release: **v0.3.0** (2026-12-03). Changes: [CHANGELOG.md](CHANGELOG.md).
+Current release: **v0.3.0** (2026-12-04). Changes: [CHANGELOG.md](CHANGELOG.md).
 How the publishing works in general: README, section *Release*.
 
 ## 1. Before the release

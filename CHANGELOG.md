@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — 2026-12-03
+## 0.3.0 — 2026-12-04
 
 The panels below reached the site on 2026-11-26 together with the v0.2.0 build; this release names
 them and adds the fixes found by the new edge-case tests.
@@ -22,6 +22,8 @@ them and adds the fixes found by the new edge-case tests.
 - A corrected request no longer shows the error of the previous input while it is pending; cancelling a background task that has not started yet now works.
 - Agent analysis: an error while applying a rule no longer leaves the analysis stuck in "running", and the previous run's code is cleared.
 - Agent evolution: an empty field for generations, height, height growth or survivor share falls back to its default instead of breaking the run with NaN.
+- Rule tags: switching an analysis class on by hand replaces the rule's previous class, as automatic tagging does; imported tag names are trimmed and empty ones dropped.
+- When the browser blocks storage (rather than running out of it), the warning now says storage is unavailable instead of "storage is full".
 
 ### Known issues
 Edge cases that are covered by skipped tests and left for a later release: the sum-mode rule signature
@@ -30,6 +32,10 @@ health for a rule the agent died on and may take one more measurement after bein
 a formula edited right after it is submitted compiles as the new text; RLE import of an unsupported rule
 and CSV/JSON round trips through the exchange entry point; agent evolution recalibrates the height when breeding
 runs out of rules and no elites are kept; whether rule 110 should be tagged Complex by the default heuristic is open.
+In the batch analyses (rule range, all states, chaos), an exception inside a step leaves the scan running
+until *stop* is pressed, a restart from inside `apply` also finishes the old range, and frames already
+scheduled are not all cancelled by *stop* or when the panel closes. The theme choice is not saved again after
+browser storage frees up.
 
 ## 0.2.0 — 2026-11-09
 
