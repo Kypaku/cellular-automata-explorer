@@ -155,6 +155,8 @@ export function useRuleTags() {
           activeIndex.value = Math.max(0, total - 1)
         }
       } else {
+        // An analysis class is exclusive, as in applyAnalysisTag: a manual toggle replaces the previous class.
+        if (ANALYSIS_TAG_SET.has(tagName)) existing.tags = existing.tags.filter((t) => !ANALYSIS_TAG_SET.has(t))
         existing.tags.push(tagName)
         existing.snapshot = snapshot
       }
@@ -357,18 +359,19 @@ export function useRuleTags() {
       importError.value = 'This file does not hold a tags/rules library.'
       return false
     }
-    const importedTags = Array.isArray(payload.tags)
-      ? payload.tags.filter((t): t is string => typeof t === 'string')
-      : []
+    // Names are trimmed and empty ones dropped, as addTag does for typed names.
+    const cleanTags = (list: unknown[]) =>
+      Array.from(new Set(list.filter((t): t is string => typeof t === 'string').map((t) => t.trim()).filter(Boolean)))
+    const importedTags = cleanTags(payload.tags)
     const importedRules = Array.isArray(payload.rules) ? payload.rules : []
-    tags.splice(0, tags.length, ...Array.from(new Set(importedTags)))
+    tags.splice(0, tags.length, ...importedTags)
     rules.splice(
       0,
       rules.length,
       ...importedRules
         .map(normalizeRule)
         .filter((rule): rule is TaggedRule => rule !== null)
-        .map((rule) => ({ ...rule, tags: rule.tags.filter((t) => tags.includes(t)) }))
+        .map((rule) => ({ ...rule, tags: cleanTags(rule.tags).filter((t) => tags.includes(t)) }))
     )
     activeTag.value = null
     activeIndex.value = 0

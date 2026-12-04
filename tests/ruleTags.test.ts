@@ -205,8 +205,7 @@ describe('useRuleTags: tags and rule records', () => {
 })
 
 describe('useRuleTags: automatic and orthogonal tags', () => {
-  // БАГ: ожидался один класс, после ручного включения Chaotic у правила остались и Fixed, и Chaotic.
-  it.skip('keeps a single analysis class when a registered class is toggled manually', () => {
+  it('keeps a single analysis class when a registered class is toggled manually', () => {
     const lib = createLibrary()
     const { FIXED, CHAOTIC } = ANALYSIS_TAGS
     lib.applyAnalysisTag(CHAOTIC, parts(), snapshot())
@@ -466,8 +465,7 @@ describe('useRuleTags: storage and import', () => {
     expect(JSON.parse(stored.get(RULES_STORAGE_KEY)!)).toEqual(lib.rules)
   })
 
-  // БАГ: ожидался только тег «a» в библиотеке и у правила, импорт сохранил пустые строки и пробелы.
-  it.skip('normalizes imported tag names in the registry and on the saved rule', async () => {
+  it('normalizes imported tag names in the registry and on the saved rule', async () => {
     const lib = createLibrary()
     const file = fileWith({
       tags: ['', '  ', 'a', 'a '],
