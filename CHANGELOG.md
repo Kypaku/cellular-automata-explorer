@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.3.0 — 2026-12-04
 
 The panels below reached the site on 2026-11-26 together with the v0.2.0 build; this release names
