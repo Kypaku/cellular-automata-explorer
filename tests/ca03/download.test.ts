@@ -37,6 +37,19 @@ afterEach(() => {
 })
 
 describe('downloadText', () => {
+  it('lets a blob request started by the click finish after downloadText returns', async () => {
+    const csv = 'a;b\n'
+    const startRequest = vi.fn((link: DownloadLink) => fetch(link.href))
+    onDownload(startRequest)
+
+    downloadText(csv, 'report.csv', 'text/csv')
+
+    expect(startRequest).toHaveBeenCalledTimes(1)
+    const response = await startRequest.mock.results[0].value
+    expect(response.ok).toBe(true)
+    expect(await response.text()).toBe(csv)
+  })
+
   it('downloads a named zero-byte file for an empty export', () => {
     const { file, href, download } = captureExport('', 'empty.txt', 'text/plain')
     expect(download).toBe('empty.txt')
