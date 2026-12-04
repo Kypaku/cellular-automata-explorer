@@ -109,3 +109,9 @@ The owner does all of this; agents do not publish releases.
 ## After the release
 
 - Add a new `## Unreleased` section at the top of `CHANGELOG.md` for the next changes.
+- Open the repository page (https://github.com/Kypaku/cellular-automata-explorer) and check what
+  visitors see: *About* (description, website link, topics), the new tag, *Releases* — the latest
+  release is the new version (a tag alone does not change it), the license is shown as *MIT license*,
+  the README renders with its images, and the last CI run is green.
+  The same data without a browser: `https://api.github.com/repos/Kypaku/cellular-automata-explorer`
+  and its `/releases`, `/license`, `/topics`, `/actions/runs`.

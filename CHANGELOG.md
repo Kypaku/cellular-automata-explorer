@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- `LICENSE`: restored the missing words of the MIT text ("in an action of contract, tort or otherwise"),
+  so GitHub detects the license as MIT again.
+
 ## 0.3.0 — 2026-12-04
 
 The panels below reached the site on 2026-11-26 together with the v0.2.0 build; this release names
