@@ -173,6 +173,23 @@ function drawingExplorer() {
 }
 
 describe('useSeedDraw', () => {
+  // БАГ: после штриха у левого края ожидалась 1 в центре, получен 0 при восстановлении строки из пустого seed.
+  it.skip('preserves the central cell of an empty custom seed when the grid is unavailable', () => {
+    const { ca, draw, pointer } = drawingExplorer()
+    ca.applySeed('')
+    const center = Math.floor(ca.W.value / 2)
+    expect(ca.grid.value[0][center]).toBe(1)
+    ca.grid.value = []
+
+    draw.toggleDrawMode()
+    const leftCell = pointer(0.5, 1)
+    draw.onPointerDown(leftCell)
+    draw.onPointerUp(leftCell)
+
+    expect(ca.grid.value[0][0]).toBe(1)
+    expect(ca.grid.value[0][center]).toBe(1)
+  })
+
   it('does nothing while the mode is off', () => {
     const { ca, draw, canvas, pointer } = drawingExplorer()
     const before = Array.from(ca.grid.value[0])

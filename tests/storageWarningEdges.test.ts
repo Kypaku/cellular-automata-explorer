@@ -79,3 +79,22 @@ it('при запрете доступа сообщает об ошибке со
   expect(api.storageWarning.value).toBeTruthy()
   expect(api.storageWarning.value).not.toMatch(/storage is full|free up space/i)
 })
+
+it('при SecurityError во время чтения localStorage предлагает проверить разрешения', () => {
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new DOMException('Access denied', 'SecurityError') },
+  })
+
+  expect(api.trySetItem('rules', '[]')).toBe(false)
+  expect(api.storageWarning.value).toMatch(/storage permissions/i)
+  expect(api.storageWarning.value).not.toMatch(/storage is full|free up space/i)
+})
+
+it('при отсутствии localStorage сообщает, что хранилище недоступно', () => {
+  Reflect.deleteProperty(globalThis, 'localStorage')
+
+  expect(api.trySetItem('rules', '[]')).toBe(false)
+  expect(api.storageWarning.value).toMatch(/storage is unavailable/i)
+  expect(api.storageWarning.value).not.toMatch(/storage is full|free up space/i)
+})
