@@ -68,8 +68,8 @@ it.skip('restores the effective fixed collision state in the cleared input', asy
   expect(field.value).toBe('1')
 })
 
-// БАГ: от clampInitialEnergy(NaN) ожидалось целое число от 1 до 1 000 000, получено NaN.
-it.skip('returns an energy in the supported range for NaN', () => {
+// Был баг: clampInitialEnergy(NaN) возвращал NaN.
+it('returns an energy in the supported range for NaN', () => {
   const rule = useCaDescendantsRule(ref(2), { mode: ref('descendants'), refresh: vi.fn(), setMode: vi.fn() })
   const energy = rule.clampInitialEnergy(NaN)
   expect(Number.isInteger(energy)).toBe(true)

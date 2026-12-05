@@ -106,6 +106,7 @@ export function useCaDescendantsRule(stateCount: Ref<number>, ctx: CaDescendants
   }
 
   function clampInitialEnergy(value: number): number {
+    if (Number.isNaN(value)) return 1
     return Math.max(1, Math.min(1000000, Math.floor(value)))
   }
 

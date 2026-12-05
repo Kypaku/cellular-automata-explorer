@@ -42,8 +42,11 @@ export function randomRow(spec: InitSpec): Uint8Array {
   if (!Number.isInteger(k) || k < 2 || k > 256)
     throw new RangeError(`k must be integer in 2..256, got ${k}`);
   const mode = spec.mode ?? 'uniform';
+  // Вызов из JavaScript может передать опечатку — она не должна тихо стать 'uniform'.
+  if (!['uniform', 'density', 'single', 'block'].includes(mode))
+    throw new RangeError(`unknown mode ${String(mode)}`);
   const density = spec.density ?? 0.5;
-  if (density < 0 || density > 1)
+  if (!(density >= 0 && density <= 1)) // NaN тоже отклоняется
     throw new RangeError(`density must be in [0, 1], got ${density}`);
   const row = new Uint8Array(length);
   if (mode === 'single') {
