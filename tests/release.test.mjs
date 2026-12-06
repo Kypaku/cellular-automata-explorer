@@ -13,7 +13,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   applyPlan,
   baseMatchesTarget,
+  bodySnippetFile,
   buildEnv,
+  htmlTransform,
+  insertAfterBody,
   looksLikeDevBuild,
   parseArgs,
   planRelease,
@@ -110,5 +113,34 @@ describe('target outside ../ (absolute path, POSIX or Windows)', () => {
 
     const again = planRelease(dist, target)
     expect(again.add.length + again.update.length + again.remove.length).toBe(0)
+  })
+
+  // The visit counter lives only in the site repo (pages/ca2026.body.html), not in this repo.
+  it('inserts the site-only snippet after <body> of .html pages, and only there', () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'ca2026-release-'))
+    tmpDirs.push(root)
+    const dist = path.join(root, 'dist')
+    const target = path.join(root, 'site', 'pages', 'ca2026')
+    expect(bodySnippetFile(target)).toBe(path.join(root, 'site', 'pages', 'ca2026.body.html'))
+    expect(bodySnippetFile(target + path.sep)).toBe(path.join(root, 'site', 'pages', 'ca2026.body.html'))
+    write(path.join(dist, 'index.html'), '<html><head></head><body class="x"><div id="app"></div></body></html>')
+    write(path.join(dist, 'examples.html'), '<body>examples</body>')
+    write(path.join(dist, 'assets', 'index.js'), 'console.log("<body>")')
+    write(path.join(target, 'examples.html'), '<body>\n<!-- counter -->\nexamples</body>')
+    write(path.join(target, 'assets', 'index.js'), 'console.log("<body>")')
+    const transform = htmlTransform('\n<!-- counter -->\n')
+
+    const plan = planRelease(dist, target, [], transform)
+    expect(plan).toMatchObject({ add: ['index.html'], update: [], same: ['assets/index.js', 'examples.html'] })
+    applyPlan(plan, dist, target, transform)
+    expect(readFileSync(path.join(target, 'index.html'), 'utf8')).toBe(
+      '<html><head></head><body class="x">\n<!-- counter -->\n<div id="app"></div></body></html>'
+    )
+    expect(readFileSync(path.join(target, 'assets', 'index.js'), 'utf8')).toBe('console.log("<body>")')
+
+    // Without the snippet file the pages go out as built, and the counter is removed from them.
+    expect(htmlTransform('  \n')).toBe(null)
+    expect(planRelease(dist, target).update).toEqual(['examples.html', 'index.html'])
+    expect(insertAfterBody('<p>no body tag</p>', 'x')).toBe('<p>no body tag</p>')
   })
 })

@@ -12,6 +12,11 @@
 // CNAME, .nojekyll, plus any --keep names) — the manual routine once deleted
 // the verification file by accident.
 //
+// Markup that belongs to the site only (the visit counter) is kept in the site
+// repo, never here: the file <target>.body.html next to the target folder
+// (pages/ca2026.body.html) is inserted right after <body> of every published
+// .html page. Without that file the pages are published exactly as built.
+//
 // The build always runs with NODE_ENV=production: a NODE_ENV=development
 // inherited from the shell makes Vite bundle Vue's development build. A dist/
 // that is such a build is refused for publishing (a warning in --dry-run).
@@ -79,8 +84,33 @@ function listFiles(dir) {
   return out.sort()
 }
 
-function fileHash(file) {
-  return createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+function hash(buffer) {
+  return createHash('sha256').update(buffer).digest('hex')
+}
+
+/** The site-only markup file for a target folder: <target>.body.html next to it. */
+export function bodySnippetFile(targetDir) {
+  return targetDir.replace(/[\\/]+$/, '') + '.body.html'
+}
+
+/** Inserts `snippet` right after the opening <body> tag; a page without one is left as is. */
+export function insertAfterBody(html, snippet) {
+  const m = /<body\b[^>]*>/i.exec(html)
+  if (!m) return html
+  const at = m.index + m[0].length
+  return html.slice(0, at) + '\n' + snippet.trim() + '\n' + html.slice(at)
+}
+
+/** Transform of dist/ files for planRelease/applyPlan: the snippet goes into .html pages. Null if empty. */
+export function htmlTransform(snippet) {
+  if (!snippet || !snippet.trim()) return null
+  return (rel, buffer) =>
+    rel.toLowerCase().endsWith('.html') ? Buffer.from(insertAfterBody(buffer.toString('utf8'), snippet)) : buffer
+}
+
+function sourceContent(sourceDir, rel, transform) {
+  const buffer = fs.readFileSync(path.join(sourceDir, rel))
+  return transform ? transform(rel, buffer) : buffer
 }
 
 function isKept(rel, extraKeep) {
@@ -88,13 +118,15 @@ function isKept(rel, extraKeep) {
 }
 
 /** Compares dist/ with the target and returns what a publish would do. */
-export function planRelease(sourceDir, targetDir, extraKeep = []) {
+export function planRelease(sourceDir, targetDir, extraKeep = [], transform = null) {
   const src = listFiles(sourceDir)
   const dst = new Set(listFiles(targetDir))
   const plan = { add: [], update: [], same: [], remove: [], keep: [] }
   for (const rel of src) {
     if (!dst.has(rel)) plan.add.push(rel)
-    else if (fileHash(path.join(sourceDir, rel)) !== fileHash(path.join(targetDir, rel))) plan.update.push(rel)
+    else if (hash(sourceContent(sourceDir, rel, transform)) !== hash(fs.readFileSync(path.join(targetDir, rel)))) {
+      plan.update.push(rel)
+    }
     else plan.same.push(rel)
     dst.delete(rel)
   }
@@ -191,13 +223,13 @@ function runBuild() {
   if (res.status !== 0) fail(`build failed (exit ${res.status})`)
 }
 
-export function applyPlan(plan, sourceDir, targetDir) {
+export function applyPlan(plan, sourceDir, targetDir, transform = null) {
   fs.mkdirSync(targetDir, { recursive: true })
   for (const rel of plan.remove) fs.rmSync(path.join(targetDir, rel), { force: true })
   for (const rel of [...plan.add, ...plan.update]) {
     const to = path.join(targetDir, rel)
     fs.mkdirSync(path.dirname(to), { recursive: true })
-    fs.copyFileSync(path.join(sourceDir, rel), to)
+    fs.writeFileSync(to, sourceContent(sourceDir, rel, transform))
   }
   // Drop directories left empty by deletions.
   const prune = (dir) => {
@@ -220,7 +252,8 @@ function stamp() {
 function main() {
   const opts = parseArgs(process.argv.slice(2))
   if (opts.help) {
-    const header = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 28)
+    const lines = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split(/\r?\n/)
+    const header = lines.slice(0, lines.findIndex((l) => !l.startsWith('//')))
     console.log(header.map((l) => l.replace(/^\/\/ ?/, '')).join('\n'))
     return
   }
@@ -238,14 +271,18 @@ function main() {
   checkBase(opts.target)
   checkProductionBuild(opts.dryRun)
 
-  const plan = planRelease(distDir, opts.target, opts.keep)
+  const snippetFile = bodySnippetFile(opts.target)
+  const transform = htmlTransform(fs.existsSync(snippetFile) ? fs.readFileSync(snippetFile, 'utf8') : '')
+  if (transform) console.log(`site markup: ${snippetFile} goes after <body> of the .html pages`)
+
+  const plan = planRelease(distDir, opts.target, opts.keep, transform)
   printPlan(plan)
   if (opts.dryRun) return
   if (plan.add.length + plan.update.length + plan.remove.length === 0) {
     console.log('nothing to publish — target already matches dist/')
     return
   }
-  applyPlan(plan, distDir, opts.target)
+  applyPlan(plan, distDir, opts.target, transform)
   console.log('published. To finish, in the site repo:')
   console.log(`  git -C "${opts.target}" add -A . && git -C "${opts.target}" commit -m "ca2026: publish build ${stamp()}"`)
   console.log('  (then check the page and push yourself)')

@@ -37,6 +37,10 @@ git tag -a v0.3.0 -m "ca2026 v0.3.0"   # local annotated tag on the release comm
 
 Check the dry-run list: only `index.html`, `assets/*` and public files should change;
 `google*.html`, `CNAME` and `.nojekyll` must never be in the delete list.
+The visit counter (Yandex Metrika) is not in this repo: it lives in the site repo as
+`pages/ca2026.body.html`, and the release script puts that file right after `<body>` of every
+published `.html` page (the script prints `site markup: ...` when it does). To change or remove the
+counter, edit or delete that file in the site repo and publish again.
 `sitemap.xml` comes from `public/`; `robots.txt` is not part of the build: crawlers read it only at
 the site root, so it is kept in the root of the kypaku.github.io repo and is never touched by the release.
 
