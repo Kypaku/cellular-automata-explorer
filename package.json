@@ -10,6 +10,7 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.app.json && vue-tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "release": "node scripts/release.mjs",
+    "zenodo": "node scripts/zenodo.mjs",
     "demo-gif": "vite-node scripts/demo-gif.ts"
   },
   "dependencies": {

@@ -93,26 +93,29 @@ To turn CD off, delete the secret. A token that leaks: revoke it in the same tok
 
 ## DOI (Zenodo)
 
-Zenodo gives every GitHub *release* a DOI. A pushed tag alone is not enough: Zenodo reacts only to
-a published release. It takes the title, authors, version, license and keywords from
-`CITATION.cff` (there is no `.zenodo.json`), so check that file before the release (section 1).
+Zenodo archives every released version and gives it a DOI. Zenodo is **not** connected to GitHub:
+its GitHub integration asks for write access to all public repositories of the account. Instead
+`scripts/zenodo.mjs` uploads the tag's source archive (`git archive`) through the Zenodo API, with
+a Zenodo token that can only manage this account's uploads. Metadata (title, authors, abstract,
+license, keywords) comes from `CITATION.cff`, so check that file before the release (section 1).
 
-1. Once: sign in at zenodo.org with GitHub, open *Account → GitHub* and switch on `Kypaku/cellular-automata-explorer`
-   (the repository must be public).
-2. After the tag is pushed, publish a release from it, e.g.
-   `gh release create v<x.y.z> --verify-tag --title "ca2026 v<x.y.z>" --notes-file <notes>`
-   with the release's `CHANGELOG.md` section as the notes. Join its hard-wrapped lines first:
-   GitHub shows every newline of release notes as a line break. Add `--latest`, so the new release,
-   not the early v1.0.0 build, is the one marked *Latest*.
-3. In a few minutes the record appears under *Account → GitHub* on Zenodo. It shows two DOIs:
-   the version DOI and the concept DOI, which always points to the latest version.
-4. Put the concept DOI into `CITATION.cff` as `doi: 10.5281/zenodo.<id>`, add the Zenodo DOI
-   badge next to the citation line in `README.md`, and commit. The next releases get new
-   version DOIs under the same concept DOI, so this edit is needed only once.
+1. Once: a Zenodo account (signed up by e-mail) and a personal access token
+   (*Applications → Personal access tokens*, scopes `deposit:write` and `deposit:actions`)
+   saved as `~/.ca2026/zenodo-token` or in the `ZENODO_TOKEN` environment variable.
+2. After the tag is pushed and the GitHub Release is created:
+   `npm run zenodo` makes a draft for the version in `CITATION.cff` and prints its link;
+   check the draft, then `npm run zenodo -- --publish`. A published record cannot be deleted.
+   `--dry-run` prints the metadata only, `--version x.y.z` takes another tag.
+3. The first upload creates two DOIs: the version DOI and the concept DOI, which always points
+   to the latest version. Put the concept DOI into `CITATION.cff` as `doi: 10.5281/zenodo.<id>`,
+   add the DOI badge next to the citation line in `README.md`, and commit. Later runs see that
+   DOI and add new versions under it, so this edit is needed only once.
 
-Step 1 is the owner's. Agents create the release (step 2) only when the owner has allowed this release;
-`gh` on the release machine is signed in with a fine-grained token limited to this repository
-(*Contents: Read and write*), stored by `gh` in the system keyring.
+The GitHub Release (`gh release create v<x.y.z> --verify-tag --latest --title "ca2026 v<x.y.z>"
+--notes-file <notes>`, notes = the release's `CHANGELOG.md` section with hard-wrapped lines joined:
+GitHub shows every newline of release notes as a line break) is made by agents only when the owner
+has allowed this release; `gh` on the release machine is signed in with a fine-grained token limited
+to this repository (*Contents: Read and write*), stored by `gh` in the system keyring.
 
 ## After the release
 
