@@ -103,18 +103,39 @@ function readToken() {
   throw Error(`no token: set ZENODO_TOKEN or put it into ${file}`)
 }
 
+// zenodo.org resolves to several addresses; some of them time out or drop the connection now
+// and then. GET, PUT and DELETE are repeated after any network error (they are idempotent),
+// POST only after a connect error, when the request was not sent at all.
+async function send(method, url, init, tries = 5) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url, init)
+      return { res, text: await res.text() }
+    } catch (e) {
+      const code = e.cause?.code || e.message
+      const safe = method !== 'POST' || /CONNECT_TIMEOUT|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|EAI_AGAIN/.test(code)
+      if (i >= tries || !safe) throw Error(`${method} ${url}: ${code}`)
+      console.log(`  ${method} failed (${code}), retry ${i}`)
+      await new Promise((r) => setTimeout(r, 2000 * i))
+    }
+  }
+}
+
 function client(base, token) {
   return async function api(method, url, body, raw = false) {
     const full = url.startsWith('http') ? url : base + url
-    const res = await fetch(full, {
+    console.log(`  ${method} ${full.replace(base, '')}`)
+    const { res, text } = await send(method, full, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
+        // Zenodo answers 403 to fetch's default User-Agent ("node").
+        'User-Agent': 'ca2026-release-script',
+        Accept: 'application/json',
         ...(raw ? { 'Content-Type': 'application/octet-stream' } : body ? { 'Content-Type': 'application/json' } : {}),
       },
       body: raw ? body : body ? JSON.stringify(body) : undefined,
     })
-    const text = await res.text()
     if (!res.ok) throw Error(`${method} ${full.replace(base, '')}: ${res.status} ${text.slice(0, 500)}`)
     return text ? JSON.parse(text) : null
   }
@@ -165,9 +186,12 @@ async function main() {
     for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
   } else {
     const open = (await api('GET', '/deposit/depositions?status=draft')) || []
-    draft = open.find((d) => d.metadata?.title === metadata.title) || (await api('POST', '/deposit/depositions', {}))
+    const found = open.find((d) => d.metadata?.title === metadata.title)
+    // The list leaves out links.bucket, so read the draft itself.
+    draft = found ? await api('GET', `/deposit/depositions/${found.id}`) : await api('POST', '/deposit/depositions', {})
     for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
   }
+  if (!draft.links?.bucket) throw Error(`draft ${draft.id} has no file bucket link`)
   await api('PUT', `${draft.links.bucket}/${encodeURIComponent(archive.name)}`, archive.data, true)
   draft = await api('PUT', `/deposit/depositions/${draft.id}`, { metadata })
   console.log(`draft ${draft.id}: ${draft.links.html}`)

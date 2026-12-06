@@ -306,7 +306,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Citing
 
-If you use CA2026 in research, please cite it — see [CITATION.cff](CITATION.cff).
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24893623.svg)](https://doi.org/10.5281/zenodo.24893623)
+
+If you use CA2026 in research, please cite it — see [CITATION.cff](CITATION.cff). Every release is
+archived on Zenodo: [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623) always points to
+the latest version, and each version has its own DOI on that page.
 
 ## License
 

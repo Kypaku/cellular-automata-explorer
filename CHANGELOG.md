@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- DOI: every release is archived on Zenodo ([10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623),
+  v0.3.0 included). `npm run zenodo` uploads a tag through the Zenodo API (RELEASE.md, "DOI (Zenodo)");
+  `CITATION.cff` has the DOI, `README.md` the badge.
+
 ### Fixed
 
 - `LICENSE`: restored the missing words of the MIT text ("in an action of contract, tort or otherwise"),
