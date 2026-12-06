@@ -97,14 +97,18 @@ a published release. It takes the title, authors, version, license and keywords 
    (the repository must be public).
 2. After the tag is pushed, publish a release from it, e.g.
    `gh release create v<x.y.z> --verify-tag --title "ca2026 v<x.y.z>" --notes-file <notes>`
-   with the release's `CHANGELOG.md` section as the notes.
+   with the release's `CHANGELOG.md` section as the notes. Join its hard-wrapped lines first:
+   GitHub shows every newline of release notes as a line break. Add `--latest`, so the new release,
+   not the early v1.0.0 build, is the one marked *Latest*.
 3. In a few minutes the record appears under *Account → GitHub* on Zenodo. It shows two DOIs:
    the version DOI and the concept DOI, which always points to the latest version.
 4. Put the concept DOI into `CITATION.cff` as `doi: 10.5281/zenodo.<id>`, add the Zenodo DOI
    badge next to the citation line in `README.md`, and commit. The next releases get new
    version DOIs under the same concept DOI, so this edit is needed only once.
 
-The owner does all of this; agents do not publish releases.
+Step 1 is the owner's. Agents create the release (step 2) only when the owner has allowed this release;
+`gh` on the release machine is signed in with a fine-grained token limited to this repository
+(*Contents: Read and write*), stored by `gh` in the system keyring.
 
 ## After the release
 
