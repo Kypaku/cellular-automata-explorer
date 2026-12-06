@@ -134,7 +134,7 @@ describe('useTagInteractions — импорт', () => {
     const ui = setup()
     const alert = vi.fn()
     vi.stubGlobal('window', { alert })
-    const file = { text: async () => { throw new Error('read failed') } } as File
+    const file = { text: async () => { throw new Error('read failed') } } as unknown as File
     await ui.onImportFile(file)
     expect(alert).toHaveBeenCalledOnce()
     expect(alert).toHaveBeenCalledWith(expect.stringMatching(/read/i))
