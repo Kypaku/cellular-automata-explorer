@@ -12,8 +12,16 @@
 //   Chaotic  -> class 3 (sustained high-flux, space-filling activity)
 //   Complex  -> class 4 (sparse localized persistent structures)
 //   Undefined-> nothing conclusive within H generations
+//
+// A high row-to-row flux alone does not mean chaos: a background that flickers
+// (period 2, e.g. 3-colour code 914) or moves sideways changes most cells every
+// step. Before calling a rule Chaotic the window is compared with its best periodic,
+// possibly shifting background (see backgroundResidual). Cells that differ from it
+// are defects. Chaos fills space with defects; a class-4 rule (110, 54) has them
+// only in and around its particles (see defectCoverage).
 import { ANALYSIS_TAGS } from '../../constants/ca'
 import type { AnalysisInitMode, ClassifyOptions, ClassifyResult, ClassifyStats, RuleParts } from '../../types/ca'
+import { getConfig } from '../caMath'
 import { createEvolver } from './evolve'
 
 // Fraction-of-cells-changed threshold above which behaviour is deemed chaotic.
@@ -22,6 +30,138 @@ const CHAOS_FLUX = 0.12
 const SPARSE_FILL = 0.14
 // Fallback-statistics window = height / WINDOW_FRACTION (min 8 rows).
 const WINDOW_FRACTION = 3
+// Longest background period (in rows) tried by backgroundResidual. Rule 54's
+// background has period 4, rule 110's period 7.
+const MAX_BACKGROUND_PERIOD = 8
+// defectCoverage counts a cell as covered when a defect lies within this many cells.
+const DEFECT_REACH = 4
+// Coverage from which the defects fill space (chaos) rather than form localized
+// structures. On elementary rules with random starts, Wolfram class 3 rules give
+// 0.94–1.00 and class 4 rules 0.26–0.75.
+const CHAOS_COVERAGE = 0.85
+
+/**
+ * Share of cells in rows `start..rows.length-1` that differ from the best periodic,
+ * possibly shifting background: for every period p ≤ maxPeriod and shift s within the
+ * light cone (|s| ≤ p·radius) it counts cells with row[y][x] ≠ row[y−p][x−s] (ring),
+ * and keeps the smallest share. 0 means the window is exactly periodic up to a shift.
+ */
+export function backgroundResidual(
+  rows: Uint8Array[],
+  start: number,
+  width: number,
+  maxPeriod: number,
+  radius: number
+): { residual: number; period: number; shift: number } {
+  let best = { residual: 1, period: 1, shift: 0 }
+  const count = rows.length - start
+  if (count <= 0) return best
+  for (let p = 1; p <= maxPeriod && p <= start; p++) {
+    const reach = Math.min(Math.floor(width / 2), p * radius)
+    for (let s = -reach; s <= reach; s++) {
+      let diff = 0
+      const limit = best.residual * count * width
+      for (let y = start; y < rows.length && diff < limit; y++) {
+        const a = rows[y]
+        const b = rows[y - p]
+        for (let x = 0; x < width; x++) {
+          let xs = x - s
+          if (xs < 0) xs += width
+          else if (xs >= width) xs -= width
+          if (a[x] !== b[xs]) diff++
+        }
+      }
+      const residual = diff / (count * width)
+      if (residual < best.residual) best = { residual, period: p, shift: s }
+    }
+  }
+  return best
+}
+
+/**
+ * Smallest period p ≤ maxPeriod (and its shift |s| ≤ p·radius) with which rows
+ * `start..rows.length-1` repeat exactly: row[y][x] = row[y−p][x−s] (ring). Finds
+ * cycles too long for the exact-repeat check within H rows, e.g. domains with
+ * periods 2 and 16 behind fixed walls. Null when there is none.
+ */
+export function shiftedPeriod(
+  rows: Uint8Array[],
+  start: number,
+  width: number,
+  maxPeriod: number,
+  radius: number
+): { period: number; shift: number } | null {
+  for (let p = 1; p <= maxPeriod && p <= start; p++) {
+    const reach = Math.min(Math.floor(width / 2), p * radius)
+    for (let s = -reach; s <= reach; s++) {
+      let equal = true
+      for (let y = start; y < rows.length && equal; y++) {
+        const a = rows[y]
+        const b = rows[y - p]
+        for (let x = 0; x < width; x++) {
+          let xs = x - s
+          if (xs < 0) xs += width
+          else if (xs >= width) xs -= width
+          if (a[x] !== b[xs]) {
+            equal = false
+            break
+          }
+        }
+      }
+      if (equal) return { period: p, shift: s }
+    }
+  }
+  return null
+}
+
+/**
+ * Share of cells in rows `start..rows.length-1` that lie within `reach` cells (same
+ * row, ring) of a defect: a cell that differs from the background row[y−period]
+ * shifted by `shift`. Near 1 when defects are everywhere (chaos), well below 1 when
+ * they are localized structures on the background.
+ */
+export function defectCoverage(
+  rows: Uint8Array[],
+  start: number,
+  width: number,
+  period: number,
+  shift: number,
+  reach: number
+): number {
+  const count = rows.length - start
+  if (count <= 0 || period > start) return 0
+  const defect = new Uint8Array(width)
+  let covered = 0
+  for (let y = start; y < rows.length; y++) {
+    const a = rows[y]
+    const b = rows[y - period]
+    let any = false
+    for (let x = 0; x < width; x++) {
+      let xs = x - shift
+      if (xs < 0) xs += width
+      else if (xs >= width) xs -= width
+      defect[x] = a[x] !== b[xs] ? 1 : 0
+      if (defect[x]) any = true
+    }
+    if (!any) continue
+    // Distance to the nearest defect on the ring, in two passes.
+    let last = -Infinity
+    const near = new Uint8Array(width)
+    for (let x = -width; x < width; x++) {
+      const i = x < 0 ? x + width : x
+      if (defect[i]) last = x
+      if (x >= 0 && x - last <= reach) near[i] = 1
+    }
+    last = Infinity
+    for (let x = 2 * width - 1; x >= 0; x--) {
+      const i = x >= width ? x - width : x
+      if (defect[i]) last = x
+      if (x < width && last - x <= reach) near[i] = 1
+    }
+    for (let x = 0; x < width; x++) covered += near[x]
+  }
+  return covered / (count * width)
+}
 
 function makeResult(tag: string, stats: ClassifyStats): ClassifyResult {
   return { tag, stats }
@@ -52,8 +192,15 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   let uniformRun = 0
   const densities = new Array<number>(height)
   const fluxes = new Array<number>(height)
+  // Rows kept for the background tests: the statistics window plus the longest
+  // period tried (shiftedPeriod tries periods up to the window size).
+  const windowFraction = Number(options.windowFraction) > 0 ? Number(options.windowFraction) : WINDOW_FRACTION
+  const windowSize = Math.min(height, Math.max(8, Math.floor(height / windowFraction)))
+  const keepFrom = Math.max(0, height - 2 * windowSize)
+  const kept: Uint8Array[] = []
 
   for (let y = 0; y < height; y++) {
+    if (y >= keepFrom) kept.push(row)
     let live = 0
     const first = row[0]
     let uniform = true
@@ -105,10 +252,8 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   }
 
   // No exact repeat within H: fall back to statistics over the last window.
-  const windowFraction = Number(options.windowFraction) > 0 ? Number(options.windowFraction) : WINDOW_FRACTION
   const chaosFlux = Number.isFinite(options.chaosFlux) ? (options.chaosFlux as number) : CHAOS_FLUX
   const sparseFill = Number.isFinite(options.sparseFill) ? (options.sparseFill as number) : SPARSE_FILL
-  const windowSize = Math.min(height, Math.max(8, Math.floor(height / windowFraction)))
   const start = height - windowSize
   let minD = Infinity
   let maxD = -Infinity
@@ -127,22 +272,54 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   const avgFlux = sumFlux / windowSize
 
   let tag: string
+  let background: { residual: number; period: number; shift: number } | null = null
+  let period = 0
+  let coverage: number | undefined
   if (densityRange === 0) {
     tag = ANALYSIS_TAGS.STABLE
-  } else if (avgFlux >= chaosFlux) {
+  } else if (avgFlux >= chaosFlux && kept.length - windowSize < 1) {
+    // No row before the window to compare it with (tiny H or windowFraction ≤ 1):
+    // the background tests cannot run, the flux alone decides.
     tag = ANALYSIS_TAGS.CHAOTIC
+  } else if (avgFlux >= chaosFlux) {
+    // Many cells change every step. Chaos only if they also differ from the best
+    // periodic (possibly shifting) background; otherwise the change is the background
+    // itself flickering or moving, with at most sparse structures on top of it.
+    const radius = parts.mode === 'descendants' ? 1 : (getConfig(evolver.states, parts.neighborhood, parts.depth).neighborhood - 1) / 2
+    const windowStart = kept.length - windowSize
+    const cycle = shiftedPeriod(kept, windowStart, width, windowSize, radius)
+    background = cycle ? { residual: 0, ...cycle } : backgroundResidual(kept, windowStart, width, MAX_BACKGROUND_PERIOD, radius)
+    if (cycle) {
+      // The whole window repeats with a shift: a cycle that the exact-repeat check
+      // above could not see within H rows.
+      tag = ANALYSIS_TAGS.PERIODIC
+      period = cycle.period
+    } else {
+      coverage = defectCoverage(kept, windowStart, width, background.period, background.shift, DEFECT_REACH)
+      // From a single cell even class-3 rules (90, 150) draw a nested triangle on an
+      // empty background, which looks localized; the classes are defined for random
+      // starts, so there the old verdict stays.
+      tag = coverage >= CHAOS_COVERAGE || init === 'single' ? ANALYSIS_TAGS.CHAOTIC : ANALYSIS_TAGS.COMPLEX
+    }
   } else if (fill <= sparseFill && avgFlux > 0) {
     tag = ANALYSIS_TAGS.COMPLEX
   } else {
     tag = ANALYSIS_TAGS.UNDEFINED
   }
 
-  return makeResult(tag, {
-    reason: 'window',
+  const stats: ClassifyStats = {
+    reason: background && background.residual === 0 ? 'shifted-cycle' : 'window',
     generation: height,
-    period: 0,
+    period,
     density: Math.round(meanDensity),
     flux: avgFlux,
     fill,
-  })
+  }
+  if (background) {
+    stats.residual = background.residual
+    stats.backgroundPeriod = background.period
+    stats.backgroundShift = background.shift
+    if (coverage !== undefined) stats.defectCoverage = coverage
+  }
+  return makeResult(tag, stats)
 }

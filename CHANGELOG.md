@@ -8,6 +8,34 @@
   v0.3.0 included). `npm run zenodo` uploads a tag through the Zenodo API (RELEASE.md, "DOI (Zenodo)");
   `CITATION.cff` has the DOI, `README.md` the badge.
 
+- `scripts/scan-rules.ts` and `scripts/compare-scans.mjs`: run the class and glider tests with their
+  defaults over whole rule spaces (all 256 elementary rules from a random row and from one cell, all
+  2187 three-colour totalistic codes, 5-cell two-colour totalistic, three-state descendants, random
+  three-state and depth-2 tables: 3992 verdicts) and compare two such scans rule by rule, failing on
+  any change not listed as allowed. Used to check the changes below.
+
+### Changed
+
+- Class test (`classify.ts`): a high share of changed cells no longer means `Chaotic` by itself. The
+  window is compared with its best periodic, possibly moving background; a window that repeats
+  exactly with a shift is `Periodic` (new reason `shifted-cycle`), cells off the background that fill
+  space give `Chaotic`, localized ones `Complex`. New statistics: `residual`, `backgroundPeriod`,
+  `backgroundShift`, `defectCoverage`. Before, a flickering or moving background read as chaos, so
+  with the defaults no 3-colour totalistic rule was ever `Complex`. Effect at the defaults (every
+  change is `Chaotic` → something else; no other verdict moved): elementary rules from a random row,
+  50 `Chaotic` → `Periodic` (shifting stripes such as 3, 15, 154) and 20 → `Complex` (the class-4
+  rules 54, 110, 124, 137, 147, 193 among them); from one cell 32 → `Periodic`; 3-colour totalistic
+  codes 11 → `Periodic` and 174 → `Complex` (914, 1061, 1632, 1842 among them). Wolfram classes of the
+  famous-rules gallery now match 14 of 15 rules (12 before; 1599 stays `Chaotic`); the class-3 rules
+  18, 22, 30, 45, 60, 90, 105, 122, 126, 146, 150 stay `Chaotic`. A scan of all 2187 codes takes
+  about 45% longer (classification plus gliders: 5.1 s → 7.3 s).
+- Glider test (`gliders.ts`): the reference patches are taken late in the diagram (row
+  `height − blockHeight − maxPeriods × blockHeight`) instead of the first row, and a match counts only
+  if the pattern was not already at that column earlier. Before, a random first row drifting for a
+  few steps before dying out counted as gliders (67 rules that end `Dead` or `Fixed` were flagged,
+  now none), and checkerboard stripes could look like motion. Gliders from one cell on a flipped
+  background (elementary 139, 209, 229, 245) are now found.
+
 ### Fixed
 
 - `LICENSE`: restored the missing words of the MIT text ("in an action of contract, tort or otherwise"),
@@ -44,7 +72,10 @@ keeps an inactive fixed output (the fix needs a tag migration); the agent tree s
 health for a rule the agent died on and may take one more measurement after being stopped; without a Worker
 a formula edited right after it is submitted compiles as the new text; RLE import of an unsupported rule
 and CSV/JSON round trips through the exchange entry point; agent evolution recalibrates the height when breeding
-runs out of rules and no elites are kept; whether rule 110 should be tagged Complex by the default heuristic is open.
+runs out of rules and no elites are kept. The class test cannot tell class 4 from chaos confined between
+walls (both read as `Complex`) and calls rules with domains of different periods `Complex` while their
+transient lasts (elementary 61, 62, 109); the glider test counts the edges of large nested triangles as
+gliders (elementary 18, 146, 182, 3-colour 69, 357, 1565).
 In the batch analyses (rule range, all states, chaos), an exception inside a step leaves the scan running
 until *stop* is pressed, a restart from inside `apply` also finishes the old range, and frames already
 scheduled are not all cancelled by *stop* or when the panel closes. The theme choice is not saved again after

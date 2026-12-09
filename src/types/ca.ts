@@ -159,6 +159,16 @@ export interface ClassifyStats {
   density: number
   flux: number
   fill?: number
+  /**
+   * Window statistics only, when the row-to-row flux reads as chaos: the share of cells
+   * that differ from the best periodic, possibly shifting background (row y against
+   * row y − `backgroundPeriod` moved by `backgroundShift` cells), see classify.ts.
+   */
+  residual?: number
+  backgroundPeriod?: number
+  backgroundShift?: number
+  /** Share of window cells within a few cells of a defect (a cell off the background). */
+  defectCoverage?: number
 }
 
 /** Result of classifying a single rule. */

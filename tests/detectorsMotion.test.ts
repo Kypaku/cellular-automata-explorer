@@ -68,9 +68,11 @@ describe('real glider detector: known translations', () => {
   })
 
   it('minShift includes the last available displacement and rejects one cell more', () => {
+    // The reference row is height − blockHeight − maxDy = 8 − 1 − 3 = 4, where the car
+    // started at 16 has reached 20: the first 3-wide patch holding it starts at 18.
     const opts = motion({ blockHeight: 1, maxPeriods: 3, minMatches: 1, minShift: 3 })
     expect(detectGliders(elementary(184), opts)).toEqual({
-      hasGliders: true, matches: 1, bestShift: 3, bestDy: 3, bestX0: 14,
+      hasGliders: true, matches: 1, bestShift: 3, bestDy: 3, bestX0: 18,
     })
     expect(detectGliders(elementary(184), { ...opts, minShift: 4 })).toEqual(noMotion)
   })

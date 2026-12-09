@@ -126,10 +126,16 @@ What the code actually computes, so results can be stated and reproduced exactly
 `classify.ts` loosely follows Wolfram's four classes. It evolves `W × H` cells (defaults
 `W = 201`, `H = 160`, random start) and stops at the first exact repeat of the last `d` rows:
 period 1 → `Fixed`, longer → `Periodic`; `d` empty or uniform rows in a row → `Dead`. Without a
-repeat it looks at the last `H/3` rows: constant live-cell count → `Stable`; mean share of cells
-changed per step ≥ 0.12 → `Chaotic`; mean fill ≤ 0.14 with activity → `Complex`; otherwise
-`Undefined`. These are heuristics with tunable thresholds, not proofs: at the defaults, for
-example, Rule 110 from a random row is tagged `Chaotic`. The other tests and their parameters are
+repeat it looks at the last `H/3` rows: constant live-cell count → `Stable`; mean fill ≤ 0.14 with
+little change → `Complex`. When the mean share of cells changed per step is ≥ 0.12, the window is
+compared with its best periodic background, possibly moving sideways (row `y` against row `y − p`
+shifted by `s`, `p ≤ 8`): if the window repeats exactly with a shift (`p` up to `H/3`) →
+`Periodic`; if the cells off that background fill space (within 4 cells of nearly every cell,
+coverage ≥ 0.85) → `Chaotic`; if they are localized → `Complex` (random start only; from a
+single cell the verdict stays `Chaotic`). Otherwise `Undefined`. So Rules 54 and 110 from a random
+row are `Complex`, Rule 30 is `Chaotic` and shifting stripes such as Rule 15 are `Periodic`. These
+are heuristics with tunable thresholds, not proofs: between class 3 and class 4 they are fuzzy
+(chaos confined between walls also reads as `Complex`). The other tests and their parameters are
 documented at the top of each file in `src/utils/analysis/`.
 
 ### Reproducing results

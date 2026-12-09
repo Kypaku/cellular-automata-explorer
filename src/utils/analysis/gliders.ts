@@ -6,8 +6,9 @@ import { isUniformPatch, patchesEqual } from './patches'
 
 /**
  * "Gliders" test. Detects translating localized structures (gliders / spaceships):
- * a non-uniform reference patch (`blockWidth` × `blockHeight`) taken at the top of
- * the space-time diagram that reappears further down in time, shifted sideways.
+ * a non-uniform reference patch (`blockWidth` × `blockHeight`) taken late in the
+ * space-time diagram (row `height − blockHeight − maxPeriods × blockHeight`, after
+ * the transient) that reappears further down in time, shifted sideways.
  *
  * For every horizontal start `x0` whose reference patch is non-uniform, the scan
  * walks down in time by `dy = 1 .. maxPeriods × blockHeight` rows. At each `dy` it
@@ -16,12 +17,12 @@ import { isUniformPatch, patchesEqual } from './patches'
  * zero-shift oscillator / "spaceship without displacement"); `'moving'` requires a
  * shift of at least `minShift` cells (a real glider); `'bidirectional'` further
  * demands confirmed movers going both left and right. For `'moving'` and
- * For `'moving'` and `'bidirectional'` two extra guards reject space-filling
+ * `'bidirectional'` two extra guards reject space-filling
  * FIELDS masquerading as motion: (1) a *locality gate* — the diagram's most common
  * (background) value must fill at least `backgroundMin`% of the cells, since a
  * glider is a localized structure on a quiescent background whereas a field splits
  * space roughly evenly; and (2) *temporal novelty* — the matched column must not
- * already hold the same pattern at time 0. Requiring `minMatches` hits filters out
+ * already hold the same pattern at any row since the reference row. Requiring `minMatches` hits filters out
  * chance coincidences (a period-`p` spaceship reappears at `dy = p, 2p, 3p, …`).
  * `hasGliders` reflects the chosen condition.
  */
@@ -97,6 +98,10 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
   }
 
   const maxDy = Math.min(height - blockHeight, maxPeriods * blockHeight)
+  // Reference band: as late as the search window allows, so only structures that
+  // survive the transient count. Taken at the top (y = 0), the random initial row
+  // itself drifting for a few steps before it dies out read as a glider.
+  const y0 = Math.max(0, height - blockHeight - maxDy)
 
   let matches = 0
   let bestShift = 0
@@ -107,7 +112,7 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
   let confirmedRight = false
 
   for (let x0 = 0; x0 + blockWidth <= width; x0++) {
-    if (isUniformPatch(rows, x0, 0, blockWidth, blockHeight)) {
+    if (isUniformPatch(rows, x0, y0, blockWidth, blockHeight)) {
       continue
     }
     let hits = 0
@@ -123,12 +128,13 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
         if (Math.abs(shift) < effMinShift) {
           continue
         }
-        if (!patchesEqual(rows, x0, 0, x, dy, blockWidth, blockHeight)) {
+        if (!patchesEqual(rows, x0, y0, x, y0 + dy, blockWidth, blockHeight)) {
           continue
         }
-        // Reject static spatial periodicity (e.g. striped fields): a genuine mover
-        // arrives at a column that did NOT already hold the same pattern at time 0.
-        if (requireNovelty && patchesEqual(rows, x0, 0, x, 0, blockWidth, blockHeight)) {
+        // Reject static periodicity (striped fields, checkerboard stripes whose
+        // one-cell shift looks like motion): a genuine mover ARRIVES at column x, so
+        // the matched pattern must not have been there at any earlier row since y0.
+        if (requireNovelty && occursInPlace(rows, x, y0, y0 + dy, blockWidth, blockHeight)) {
           continue
         }
         found = true
@@ -166,6 +172,16 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
 
   const hasGliders = condition === 'bidirectional' ? confirmedLeft && confirmedRight : confirmedAny
   return { hasGliders, matches, bestShift, bestDy, bestX0 }
+}
+
+/** True when the patch at (x, y) also occurs at the same x in a row from `from` to y − 1. */
+function occursInPlace(rows: Uint8Array[], x: number, from: number, y: number, blockWidth: number, blockHeight: number): boolean {
+  for (let yy = from; yy < y; yy++) {
+    if (patchesEqual(rows, x, y, x, yy, blockWidth, blockHeight)) {
+      return true
+    }
+  }
+  return false
 }
 
 /**
