@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-09
+
+The class test and the glider test, checked rule by rule on 3992 rules before and after.
+
 ### Added
 
 - DOI: every release is archived on Zenodo ([10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623),
