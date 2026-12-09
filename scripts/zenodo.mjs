@@ -181,8 +181,16 @@ async function main() {
   if (concept) {
     const latest = await api('GET', `/records/${concept}/versions/latest`)
     if (latest.metadata?.version === version) throw Error(`version ${version} is already published: ${latest.links?.self_html || latest.id}`)
-    const res = await api('POST', `/deposit/depositions/${latest.id}/actions/newversion`)
-    draft = await api('GET', res.links.latest_draft)
+    // A draft of a new version left by an earlier run (e.g. without --publish) is reused:
+    // asking for another new version while it exists fails with "Please remove all files first".
+    const open = (await api('GET', '/deposit/depositions?status=draft')) || []
+    const pending = open.find((d) => String(d.conceptrecid) === String(concept))
+    if (pending) {
+      draft = await api('GET', `/deposit/depositions/${pending.id}`)
+    } else {
+      const res = await api('POST', `/deposit/depositions/${latest.id}/actions/newversion`)
+      draft = await api('GET', res.links.latest_draft)
+    }
     for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
   } else {
     const open = (await api('GET', '/deposit/depositions?status=draft')) || []
