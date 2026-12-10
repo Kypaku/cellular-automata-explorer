@@ -171,6 +171,7 @@ elementary rule (random and single-cell start), every 3-colour totalistic rule (
 every 2-colour 5-cell totalistic rule, one CSV per space with the statistics behind each verdict
 and a link to the rule in the explorer. `npm run dataset` rewrites the files byte for byte; its
 [README](data/rule-verdicts/README.md) gives the columns, the counts and the known false verdicts.
+Archived on Zenodo: [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543).
 
 
 ## Stack
@@ -328,6 +329,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 If you use CA2026 in research, please cite it — see [CITATION.cff](CITATION.cff). Every release is
 archived on Zenodo: [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623) always points to
 the latest version, and each version has its own DOI on that page.
+
+The rule-verdict dataset (`data/rule-verdicts/`) is a separate Zenodo record under CC BY 4.0:
+[10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543) (latest version; version 0.4.0 is
+[10.5281/zenodo.25056544](https://doi.org/10.5281/zenodo.25056544)).
 
 ## License
 
