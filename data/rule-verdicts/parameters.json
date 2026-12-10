@@ -1,0 +1,27 @@
+{
+  "generator": "CA2026 0.4.0, scripts/export-dataset.ts",
+  "analysis": {
+    "width": 201,
+    "height": 160,
+    "init": "random",
+    "chaosFlux": 0.12,
+    "sparseFill": 0.14,
+    "windowFraction": 3
+  },
+  "gliders": {
+    "width": 201,
+    "height": 200,
+    "init": "random",
+    "blockWidth": 6,
+    "blockHeight": 6,
+    "maxPeriods": 6,
+    "minShift": 1,
+    "minMatches": 2,
+    "backgroundMin": 70,
+    "spaceshipRepeats": 3,
+    "spaceshipGap": 12,
+    "spaceshipStep": 8,
+    "spaceshipDetections": 3,
+    "condition": "moving"
+  }
+}

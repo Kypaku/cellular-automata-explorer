@@ -1,0 +1,2 @@
+# The dataset is written byte for byte by npm run dataset: keep its line endings as written.
+data/rule-verdicts/** -text

@@ -96,7 +96,7 @@ function parseArgs(argv) {
   return args
 }
 
-function readToken() {
+export function readToken() {
   if (process.env.ZENODO_TOKEN) return process.env.ZENODO_TOKEN.trim()
   const file = path.join(os.homedir(), '.ca2026', 'zenodo-token')
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim()
@@ -121,7 +121,7 @@ async function send(method, url, init, tries = 5) {
   }
 }
 
-function client(base, token) {
+export function client(base, token) {
   return async function api(method, url, body, raw = false) {
     const full = url.startsWith('http') ? url : base + url
     console.log(`  ${method} ${full.replace(base, '')}`)

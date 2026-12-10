@@ -165,6 +165,13 @@ documented at the top of each file in `src/utils/analysis/`.
 - To cite the software, use [CITATION.cff](CITATION.cff) (GitHub shows it as "Cite this
   repository").
 
+### Dataset: verdicts for whole rule spaces
+[`data/rule-verdicts/`](data/rule-verdicts/) holds the class and glider verdicts for every
+elementary rule (random and single-cell start), every 3-colour totalistic rule (2187 codes) and
+every 2-colour 5-cell totalistic rule, one CSV per space with the statistics behind each verdict
+and a link to the rule in the explorer. `npm run dataset` rewrites the files byte for byte; its
+[README](data/rule-verdicts/README.md) gives the columns, the counts and the known false verdicts.
+
 
 ## Stack
 
@@ -289,6 +296,10 @@ src/
 scripts/
   demo-gif.ts                    — npm run demo-gif: headless animated GIF of a rule
   release.mjs                    — npm run release: build and sync dist/ into the site folder
+  zenodo.mjs                     — npm run zenodo: archive a release tag on Zenodo
+  export-dataset.ts              — npm run dataset: write data/rule-verdicts/
+  zenodo-dataset.mjs             — npm run zenodo-dataset: upload data/rule-verdicts/ to Zenodo
+  scan-rules.ts, compare-scans.mjs — verdicts of whole rule spaces before/after a detector change
 release.ps1                     — one-run release on Windows (checks, release, tag, push), see RELEASE.md
 tests/                          — vitest: caCore*.test.ts (automaton core), conservation.test.ts
                                   (conservation panel glue), famousRules.test.ts, shareLink.test.ts (rule link),

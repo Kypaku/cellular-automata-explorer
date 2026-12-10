@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Dataset `data/rule-verdicts/`: class and glider verdicts of 0.4.0 for all 256 elementary rules (random and
+  single-cell start), all 2187 3-colour totalistic rules and all 64 2-colour 5-cell totalistic rules, with the
+  statistics behind each verdict, a link to the rule and a contact sheet of the 3-colour `Complex` rules.
+  `npm run dataset` writes it, `npm run zenodo-dataset` uploads it to Zenodo as a separate record (CC BY 4.0).
+
 ## 0.4.0 — 2026-12-09
 
 The class test and the glider test, checked rule by rule on 3992 rules before and after.
