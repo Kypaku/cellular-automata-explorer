@@ -40,8 +40,19 @@ find candidates and to compare rule spaces, then look at the rules.
   localized structures only over hundreds of steps, while the test looks at the last 53 of 160 steps.
 - Rules whose domains of different periods are still sorting themselves out at step 160 read
   as `Complex` (elementary 61, 62, 109 from a random start).
+- From a single cell, `Complex` only means sparse persistent activity: none of the 10 elementary
+  rules it names is class 4. Eight carry one moving diagonal (6, 20, 38, 52, 134, 148, 166, 180),
+  and 60 and 102 draw a nested triangle that changes fewer cells per step than the 0.12 threshold.
 - The glider test also counts the edges of large nested triangles as moving structures
   (elementary 18, 146, 182; 3-colour 69, 357, 1565).
+
+### Against a published list
+
+Martínez et al. (2013) list elementary rules 41, 54, 106 and 110 as class IV
+([arXiv:1306.5577](https://arxiv.org/abs/1306.5577)); with their mirror images and colour swaps
+that is 14 rules. From a random start the `Complex` class holds 13 of them; 169 is read as
+`Chaotic` (coverage 0.89, just over 0.85). Its other 7 rules come from three families whose
+domains are still settling at step 160: 61, 67, 103; 62, 131, 145; 109.
 
 ## Method
 
