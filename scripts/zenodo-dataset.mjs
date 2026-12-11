@@ -6,6 +6,7 @@
 //
 //   node scripts/zenodo-dataset.mjs              # draft (shows the reserved DOI)
 //   node scripts/zenodo-dataset.mjs --publish    # draft + publish (a published record cannot be deleted)
+//   node scripts/zenodo-dataset.mjs --revision 2   # corrected files for the same CA2026 version: 0.4.0-r2
 //   node scripts/zenodo-dataset.mjs --dry-run    # print the metadata and file list, touch nothing
 //   node scripts/zenodo-dataset.mjs --sandbox    # sandbox.zenodo.org (needs its own token)
 //
@@ -98,12 +99,16 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
 }
 
 function parseArgs(argv) {
-  const args = { publish: false, dryRun: false, sandbox: false }
-  for (const a of argv) {
+  const args = { publish: false, dryRun: false, sandbox: false, revision: null }
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
     if (a === '--publish') args.publish = true
     else if (a === '--dry-run') args.dryRun = true
     else if (a === '--sandbox') args.sandbox = true
-    else if (a === '--help' || a === '-h') args.help = true
+    else if (a === '--revision') {
+      args.revision = argv[++i]
+      if (!/^([2-9]|[1-9]\d+)$/.test(args.revision || '')) throw Error('--revision needs a number from 2 up')
+    } else if (a === '--help' || a === '-h') args.help = true
     else throw Error(`unknown argument: ${a}`)
   }
   return args
@@ -118,6 +123,8 @@ async function main() {
   const cff = parseCitation(fs.readFileSync(path.join(root, 'CITATION.cff'), 'utf8'))
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version
   if (version !== cff.version) throw Error(`package.json ${version} and CITATION.cff ${cff.version} differ`)
+  // Version of the dataset record; the software version stays the one that computed the verdicts.
+  const recordVersion = args.revision ? `${version}-r${args.revision}` : version
   const files = fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort()
   for (const need of ['README.md', 'parameters.json', ...SPACES.map((s) => s[0])]) {
     if (!files.includes(need)) throw Error(`${need} is missing in ${dir}: run npm run dataset`)
@@ -131,7 +138,10 @@ async function main() {
   if (dirty.trim() && !args.dryRun) throw Error(`commit these first:\n${dirty}`)
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
   const meta = (softwareVersionDoi) =>
-    datasetMetadata({ version, commit, date: today, software, softwareVersionDoi, repo: cff['repository-code'], site: cff.url, counts })
+    ({
+      ...datasetMetadata({ version, commit, date: today, software, softwareVersionDoi, repo: cff['repository-code'], site: cff.url, counts }),
+      version: recordVersion,
+    })
 
   if (args.dryRun) {
     console.log(JSON.stringify(meta('10.5281/zenodo.<version of CA2026 ' + version + '>'), null, 2))
@@ -156,7 +166,7 @@ async function main() {
   if (draftFound) {
     draft = await api('GET', `/deposit/depositions/${draftFound.id}`)
   } else if (published) {
-    if (published.metadata?.version === version) throw Error(`dataset ${version} is already published: ${published.links?.html}`)
+    if (published.metadata?.version === recordVersion) throw Error(`dataset ${recordVersion} is already published: ${published.links?.html}`)
     const res = await api('POST', `/deposit/depositions/${published.id}/actions/newversion`)
     draft = await api('GET', res.links.latest_draft)
   } else {
