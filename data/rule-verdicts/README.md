@@ -48,11 +48,14 @@ find candidates and to compare rule spaces, then look at the rules.
 
 ### Against a published list
 
-Martínez et al. (2013) list elementary rules 41, 54, 106 and 110 as class IV
-([arXiv:1306.5577](https://arxiv.org/abs/1306.5577)); with their mirror images and colour swaps
+Wolfram's classification, as tabulated by G. J. Martínez (2013,
+[arXiv:1306.5577](https://arxiv.org/abs/1306.5577)), has elementary rules 41, 54, 106 and 110 in
+class IV; with their mirror images and colour swaps
 that is 14 rules. From a random start the `Complex` class holds 13 of them; 169 is read as
 `Chaotic` (coverage 0.89, just over 0.85). Its other 7 rules come from three families whose
-domains are still settling at step 160: 61, 67, 103; 62, 131, 145; 109.
+domains are still settling at step 160: 61, 67, 103; 62, 131, 145; 109. With 500 steps instead of
+160 all 7 read as `Periodic`. Rule 106 and its colour swap 169 sit on the threshold: with 2000
+steps 106 reads as `Chaotic` too (coverage 0.86).
 
 ## Method
 
