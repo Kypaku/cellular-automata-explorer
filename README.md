@@ -331,8 +331,9 @@ archived on Zenodo: [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.248
 the latest version, and each version has its own DOI on that page.
 
 The rule-verdict dataset (`data/rule-verdicts/`) is a separate Zenodo record under CC BY 4.0:
-[10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543) (latest version; version 0.4.0 is
-[10.5281/zenodo.25056544](https://doi.org/10.5281/zenodo.25056544)).
+[10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543) (latest version; 0.4.0-r2, with a
+corrected description and the same data as 0.4.0, is
+[10.5281/zenodo.25094896](https://doi.org/10.5281/zenodo.25094896)).
 
 ## License
 
