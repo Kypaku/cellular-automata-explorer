@@ -66,6 +66,7 @@ export function testRuleAgainstAllTags(parts: RuleParts, customPatterns: CustomP
     chaosFlux: ANALYSIS_DEFAULTS.chaosFlux,
     sparseFill: ANALYSIS_DEFAULTS.sparseFill,
     windowFraction: ANALYSIS_DEFAULTS.windowFraction,
+    starts: ANALYSIS_DEFAULTS.starts,
   })
   results.push({ tag: classResult.tag, passed: true, kind: 'class' })
 

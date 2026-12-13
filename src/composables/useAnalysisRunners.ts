@@ -105,6 +105,7 @@ interface RunAnalysisPayload {
   chaosFlux: number
   sparseFill: number
   windowFraction: number
+  starts: number
   sourceMode: AnalysisSourceMode
   sampleCount: number
   tags: string[]
@@ -334,6 +335,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     chaosFlux,
     sparseFill,
     windowFraction,
+    starts,
     sourceMode,
     sampleCount,
     tags: selectedTags,
@@ -353,6 +355,7 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
       chaosFlux,
       sparseFill,
       windowFraction,
+      starts,
       sourceMode,
       sampleCount,
       rules: sourceMode === 'tags' ? rulesForTags(selectedTags) : undefined,

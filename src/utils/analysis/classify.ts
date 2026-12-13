@@ -7,8 +7,8 @@
 // The classification loosely follows Wolfram's four classes:
 //   Dead     -> class 1 (homogeneous / extinction)
 //   Fixed    -> class 2 (frozen still life: two equal rows in a row)
-//   Periodic -> class 2 (repeating cycle of rows)
-//   Stable   -> class 2 (constant live-cell count, pattern keeps drifting)
+//   Periodic -> class 2 (repeating cycle of rows, or columns that each repeat on their own)
+//   Stable   -> class 2 (constant number of cells of every colour, pattern keeps drifting)
 //   Chaotic  -> class 3 (sustained high-flux, space-filling activity)
 //   Complex  -> class 4 (sparse localized persistent structures)
 //   Undefined-> nothing conclusive within H generations
@@ -19,6 +19,12 @@
 // possibly shifting background (see backgroundResidual). Cells that differ from it
 // are defects. Chaos fills space with defects; a class-4 rule (110, 54) has them
 // only in and around its particles (see defectCoverage).
+//
+// Swapping the colours of a rule gives the same rule drawn in other colours, so no
+// statistic here may treat state 0 as special: a row is described by how many cells of
+// each colour it has, and the background is the most common colour, not 0. Such twins
+// still start from different random rows, and near a threshold one start is a coin toss
+// (3-colour 1599 and its twin 1635), so classifyRule can take a vote over several starts.
 import { ANALYSIS_TAGS } from '../../constants/ca'
 import type { AnalysisInitMode, ClassifyOptions, ClassifyResult, ClassifyStats, RuleParts } from '../../types/ca'
 import { getConfig } from '../caMath'
@@ -26,7 +32,8 @@ import { createEvolver } from './evolve'
 
 // Fraction-of-cells-changed threshold above which behaviour is deemed chaotic.
 const CHAOS_FLUX = 0.12
-// Fill fraction below which persistent activity is deemed localized/complex.
+// Share of cells off the most common colour below which persistent activity is deemed
+// localized/complex.
 const SPARSE_FILL = 0.14
 // Fallback-statistics window = height / WINDOW_FRACTION (min 8 rows).
 const WINDOW_FRACTION = 3
@@ -39,6 +46,19 @@ const DEFECT_REACH = 4
 // structures. On elementary rules with random starts, Wolfram class 3 rules give
 // 0.94–1.00 and class 4 rules 0.26–0.75.
 const CHAOS_COVERAGE = 0.85
+// A vote stops early once this many starts all gave the same class.
+const UNANIMOUS_STARTS = 3
+// Winner of a tied vote: the first of these. A fixed order, so that colour-swapped twins
+// with the same votes get the same class.
+const TIE_ORDER = [
+  ANALYSIS_TAGS.COMPLEX,
+  ANALYSIS_TAGS.CHAOTIC,
+  ANALYSIS_TAGS.UNDEFINED,
+  ANALYSIS_TAGS.STABLE,
+  ANALYSIS_TAGS.PERIODIC,
+  ANALYSIS_TAGS.FIXED,
+  ANALYSIS_TAGS.DEAD,
+]
 
 /**
  * Share of cells in rows `start..rows.length-1` that differ from the best periodic,
@@ -163,21 +183,65 @@ export function defectCoverage(
   return covered / (count * width)
 }
 
+/**
+ * True when in rows `start..rows.length-1` every column repeats with a period of its own
+ * (≤ maxPeriod): fixed walls split the row into regions that each settled into a cycle,
+ * e.g. elementary rule 73. The whole row repeats only after the least common multiple of
+ * those periods, which can be far longer than the run.
+ */
+export function locallyPeriodic(rows: Uint8Array[], start: number, width: number, maxPeriod: number): boolean {
+  if (start < 1 || rows.length <= start) return false
+  for (let x = 0; x < width; x++) {
+    let found = false
+    for (let p = 1; p <= maxPeriod && p <= start && !found; p++) {
+      let y = start
+      while (y < rows.length && rows[y][x] === rows[y - p][x]) y++
+      found = y === rows.length
+    }
+    if (!found) return false
+  }
+  return true
+}
+
 function makeResult(tag: string, stats: ClassifyStats): ClassifyResult {
   return { tag, stats }
 }
 
 /**
- * Classifies a single rule.
+ * Classifies a single rule. With `options.starts` > 1 and a random start, up to that many
+ * reproducible starts are classified and the most frequent class wins; the vote ends early
+ * when the first {@link UNANIMOUS_STARTS} agree or the leader cannot be overtaken. The
+ * statistics are those of the first start that gave the winning class, plus `starts` (how
+ * many were run) and `votes` (how many gave that class).
  */
 export function classifyRule(parts: RuleParts, options: ClassifyOptions): ClassifyResult {
+  const requested = Math.floor(Number(options.starts))
+  if (options.init === 'single' || !(requested > 1)) return classifyStart(parts, options, 0)
+  const starts = requested
+  const first = new Map<string, ClassifyResult>()
+  const votes = new Map<string, number>()
+  let run = 0
+  while (run < starts) {
+    const result = classifyStart(parts, options, run++)
+    if (!first.has(result.tag)) first.set(result.tag, result)
+    votes.set(result.tag, (votes.get(result.tag) || 0) + 1)
+    const [lead, second = 0] = [...votes.values()].sort((a, b) => b - a)
+    if ((votes.size === 1 && run >= UNANIMOUS_STARTS) || lead - second > starts - run) break
+  }
+  const tag = TIE_ORDER.reduce((best, t) => ((votes.get(t) || 0) > (votes.get(best) || 0) ? t : best))
+  const winner = first.get(tag) as ClassifyResult
+  return makeResult(tag, { ...winner.stats, starts: run, votes: votes.get(tag) as number })
+}
+
+/** Classifies a rule from one of its reproducible starts (see {@link createEvolver}). */
+function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: number): ClassifyResult {
   const width = Math.max(8, Math.floor(options.width))
   const height = Math.max(8, Math.floor(options.height))
   const init: AnalysisInitMode = options.init === 'single' ? 'single' : 'random'
   // The evolver owns the rule table and the rolling `depth`-row window for every
   // rule mode (totalistic, local and descendants), so the classifier sees the
   // exact same space-time diagram as evolveRows and the interactive renderer.
-  const evolver = createEvolver(parts, { width, init })
+  const evolver = createEvolver(parts, { width, init, start: startIndex })
   let row = evolver.current
   let prevRow: Uint8Array | null = null
   const seen = new Map<string, { y: number; draws: number }>()
@@ -191,6 +255,8 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   let emptyRun = 0
   let uniformRun = 0
   const densities = new Array<number>(height)
+  // Cells of each colour in every row: colourCounts[y][state].
+  const colourCounts: number[][] = []
   const fluxes = new Array<number>(height)
   // Rows kept for the background tests: the statistics window plus the longest
   // period tried (shiftedPeriod tries periods up to the window size).
@@ -201,13 +267,11 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
 
   for (let y = 0; y < height; y++) {
     if (y >= keepFrom) kept.push(row)
-    let live = 0
-    const first = row[0]
-    let uniform = true
-    for (let x = 0; x < width; x++) {
-      if (row[x] !== 0) live++
-      if (row[x] !== first) uniform = false
-    }
+    const colours = new Array<number>(evolver.states).fill(0)
+    for (let x = 0; x < width; x++) colours[row[x]]++
+    colourCounts.push(colours)
+    const live = width - colours[0]
+    const uniform = colours[row[0]] === width
     densities[y] = live
 
     if (prevRow) {
@@ -255,28 +319,32 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   const chaosFlux = Number.isFinite(options.chaosFlux) ? (options.chaosFlux as number) : CHAOS_FLUX
   const sparseFill = Number.isFinite(options.sparseFill) ? (options.sparseFill as number) : SPARSE_FILL
   const start = height - windowSize
-  let minD = Infinity
-  let maxD = -Infinity
   let sumD = 0
   let sumFlux = 0
+  const colourTotals = new Array<number>(evolver.states).fill(0)
+  let sameCounts = true
   for (let y = start; y < height; y++) {
-    const d = densities[y]
-    if (d < minD) minD = d
-    if (d > maxD) maxD = d
-    sumD += d
+    sumD += densities[y]
     sumFlux += fluxes[y]
+    for (let s = 0; s < evolver.states; s++) {
+      colourTotals[s] += colourCounts[y][s]
+      if (colourCounts[y][s] !== colourCounts[start][s]) sameCounts = false
+    }
   }
   const meanDensity = sumD / windowSize
-  const fill = meanDensity / width
-  const densityRange = (maxD - minD) / width
+  const fill = 1 - Math.max(...colourTotals) / (windowSize * width)
   const avgFlux = sumFlux / windowSize
 
   let tag: string
   let background: { residual: number; period: number; shift: number } | null = null
   let period = 0
   let coverage: number | undefined
-  if (densityRange === 0) {
+  let localCycles = false
+  if (sameCounts) {
     tag = ANALYSIS_TAGS.STABLE
+  } else if (avgFlux > 0 && locallyPeriodic(kept, kept.length - windowSize, width, windowSize)) {
+    tag = ANALYSIS_TAGS.PERIODIC
+    localCycles = true
   } else if (avgFlux >= chaosFlux && kept.length - windowSize < 1) {
     // No row before the window to compare it with (tiny H or windowFraction ≤ 1):
     // the background tests cannot run, the flux alone decides.
@@ -308,7 +376,7 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
   }
 
   const stats: ClassifyStats = {
-    reason: background && background.residual === 0 ? 'shifted-cycle' : 'window',
+    reason: localCycles ? 'local-cycles' : background && background.residual === 0 ? 'shifted-cycle' : 'window',
     generation: height,
     period,
     density: Math.round(meanDensity),

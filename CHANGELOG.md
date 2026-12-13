@@ -10,6 +10,24 @@
   `npm run dataset` writes it, `npm run zenodo-dataset` uploads it to Zenodo as a separate record (CC BY 4.0):
   [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543).
 
+### Changed
+
+- Class test (`classify.ts`): the class no longer depends on how a rule is coloured. Swapping colours 0
+  and 2 of a 3-colour totalistic rule gives the same automaton, yet 218 of the 1080 such pairs had
+  different classes; now 21 do, all rules near a threshold. Three causes:
+  - State 0 was treated as empty. `Stable` now needs a constant number of cells of every colour, not of
+    non-zero cells, and `fill` is the share of cells off the most common colour. All 147 3-colour
+    totalistic rules called `Stable` were wrong: 137 are `Chaotic`, 9 `Complex`, 1 `Periodic`.
+  - One random start decided. Now up to 15 seeded starts vote (new option `starts`, a field in the Rule
+    Analysis panel; three starts that agree end the vote); `stats.votes` of `stats.starts` shows how
+    sure the class is. 3-colour 1599 is `Complex`, like its twin 1635 (it was `Chaotic`).
+  - Regions between walls, each repeating with its own period, read as `Complex`; they are now
+    `Periodic` (new reason `local-cycles`), e.g. elementary 109.
+
+  Of 3992 verdicts compared before and after, 379 changed. On 25 fresh random starts that the vote
+  did not use, the new class is more frequent than the old one for 346 of the 373 changed rules with
+  a random start, the old one for 26, and one is a tie. A scan takes about 2.4 times as long.
+
 ## 0.4.0 — 2026-12-09
 
 The class test and the glider test, checked rule by rule on 3992 rules before and after.

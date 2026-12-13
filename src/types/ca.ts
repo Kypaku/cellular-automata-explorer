@@ -158,6 +158,7 @@ export interface ClassifyStats {
   period: number
   density: number
   flux: number
+  /** Window statistics only: the share of cells off the window's most common colour. */
   fill?: number
   /**
    * Window statistics only, when the row-to-row flux reads as chaos: the share of cells
@@ -169,6 +170,9 @@ export interface ClassifyStats {
   backgroundShift?: number
   /** Share of window cells within a few cells of a defect (a cell off the background). */
   defectCoverage?: number
+  /** Vote over several starts only: how many were classified, how many gave the class. */
+  starts?: number
+  votes?: number
 }
 
 /** Result of classifying a single rule. */
@@ -185,6 +189,8 @@ export interface ClassifyOptions {
   windowFraction?: number
   chaosFlux?: number
   sparseFill?: number
+  /** Up to how many random starts vote on the class (default 1). */
+  starts?: number
 }
 
 /** Options for {@link evolveRows}. */

@@ -126,8 +126,9 @@ What the code actually computes, so results can be stated and reproduced exactly
 `classify.ts` loosely follows Wolfram's four classes. It evolves `W × H` cells (defaults
 `W = 201`, `H = 160`, random start) and stops at the first exact repeat of the last `d` rows:
 period 1 → `Fixed`, longer → `Periodic`; `d` empty or uniform rows in a row → `Dead`. Without a
-repeat it looks at the last `H/3` rows: constant live-cell count → `Stable`; mean fill ≤ 0.14 with
-little change → `Complex`. When the mean share of cells changed per step is ≥ 0.12, the window is
+repeat it looks at the last `H/3` rows: constant number of cells of every colour → `Stable`; every
+column repeating with a period of its own (≤ `H/3`, e.g. regions between walls) → `Periodic`; at
+most 14 % of cells off the most common colour, with little change → `Complex`. When the mean share of cells changed per step is ≥ 0.12, the window is
 compared with its best periodic background, possibly moving sideways (row `y` against row `y − p`
 shifted by `s`, `p ≤ 8`): if the window repeats exactly with a shift (`p` up to `H/3`) →
 `Periodic`; if the cells off that background fill space (within 4 cells of nearly every cell,
@@ -135,7 +136,13 @@ coverage ≥ 0.85) → `Chaotic`; if they are localized → `Complex` (random st
 single cell the verdict stays `Chaotic`). Otherwise `Undefined`. So Rules 54 and 110 from a random
 row are `Complex`, Rule 30 is `Chaotic` and shifting stripes such as Rule 15 are `Periodic`. These
 are heuristics with tunable thresholds, not proofs: between class 3 and class 4 they are fuzzy
-(chaos confined between walls also reads as `Complex`). The other tests and their parameters are
+(chaos confined between walls also reads as `Complex`).
+
+Near a threshold one random start is a coin toss, so by default up to 15 seeded starts vote: three
+that agree from the beginning are enough, otherwise the most frequent class wins. `stats.votes` of
+`stats.starts` shows how sure the verdict is. No statistic treats a colour as special, so a rule and
+its colour-swapped twin (3-colour 1599 and 1635) are judged alike; they still draw different random
+rows, and 21 of the 1080 pairs of 3-colour totalistic twins end up in different classes. The other tests and their parameters are
 documented at the top of each file in `src/utils/analysis/`.
 
 ### Reproducing results

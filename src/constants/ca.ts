@@ -161,7 +161,7 @@ export const ANALYSIS_CLASSES: AnalysisClass[] = [
   { tag: ANALYSIS_TAGS.DEAD, description: 'everything dies out or turns into a uniform background' },
   { tag: ANALYSIS_TAGS.FIXED, description: 'freezes into a still image (the last depth rows repeat with period 1)' },
   { tag: ANALYSIS_TAGS.PERIODIC, description: 'settles into a repeating cycle of rows' },
-  { tag: ANALYSIS_TAGS.STABLE, description: 'the number of live cells stays constant (the pattern may still change)' },
+  { tag: ANALYSIS_TAGS.STABLE, description: 'the number of cells of every colour stays constant (the pattern may still change)' },
   { tag: ANALYSIS_TAGS.CHAOTIC, description: 'violent, unpredictable activity with no repeats' },
   { tag: ANALYSIS_TAGS.COMPLEX, description: 'sparse but active: few live cells that keep changing (a hint at localized structures)' },
   { tag: ANALYSIS_TAGS.UNDEFINED, description: 'the class did not settle within the allotted H rows' },
@@ -184,8 +184,9 @@ export const ANALYSIS_DEFAULTS = {
   init: 'random' as 'random' | 'single', // 'random' | 'single'
   maxRuleSpan: 99999999999, // hard cap on how many rules a single run will scan
   chaosFlux: 0.12, // flux threshold above which behaviour is deemed chaotic
-  sparseFill: 0.14, // fill fraction below which persistent activity is deemed localized/complex
+  sparseFill: 0.14, // share of cells off the main colour below which persistent activity is deemed localized/complex
   windowFraction: 3, // fallback-statistics window = height / windowFraction (min 8 rows)
+  starts: 15, // up to how many random starts vote on the class (3 that agree are enough)
 }
 
 // Default parameters for the standalone "fields" test (run separately from the

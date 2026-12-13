@@ -29,6 +29,7 @@ const collapsed = ref(true)
 const chaosFluxPercent = ref(Math.round(ANALYSIS_DEFAULTS.chaosFlux * 100))
 const sparseFillPercent = ref(Math.round(ANALYSIS_DEFAULTS.sparseFill * 100))
 const windowFraction = ref(ANALYSIS_DEFAULTS.windowFraction)
+const starts = ref(ANALYSIS_DEFAULTS.starts)
 
 const modeLabel = computed(() =>
   props.mode === 'totalistic' ? 'totalistic codes' : props.mode === 'descendants' ? 'descendants rules' : 'local rules'
@@ -51,15 +52,22 @@ function clampWindowFraction(value: number): number {
   return Number.isNaN(num) || num < 1 ? ANALYSIS_DEFAULTS.windowFraction : Math.min(20, num)
 }
 
+function clampStarts(value: number): number {
+  const num = Math.floor(Number(value))
+  return Number.isNaN(num) || num < 1 ? ANALYSIS_DEFAULTS.starts : Math.min(99, num)
+}
+
 function onRun(config: AnalysisRunConfig): void {
   chaosFluxPercent.value = clampPercent(chaosFluxPercent.value, Math.round(ANALYSIS_DEFAULTS.chaosFlux * 100))
   sparseFillPercent.value = clampPercent(sparseFillPercent.value, Math.round(ANALYSIS_DEFAULTS.sparseFill * 100))
   windowFraction.value = clampWindowFraction(windowFraction.value)
+  starts.value = clampStarts(starts.value)
   emit('run', {
     ...config,
     chaosFlux: chaosFluxPercent.value / 100,
     sparseFill: sparseFillPercent.value / 100,
     windowFraction: windowFraction.value,
+    starts: starts.value,
   })
 }
 </script>
@@ -112,6 +120,10 @@ function onRun(config: AnalysisRunConfig): void {
           <label class="ca-field">
             <span class="ca-field-cap">window divider (H / N)</span>
             <input class="ca-number" type="number" min="1" max="20" step="1" v-model.number="windowFraction" :disabled="running" />
+          </label>
+          <label class="ca-field" title="The most frequent class wins. Three starts that agree end the vote early.">
+            <span class="ca-field-cap">random starts, at most</span>
+            <input class="ca-number" type="number" min="1" max="99" step="1" v-model.number="starts" :disabled="running" />
           </label>
         </div>
       </template>

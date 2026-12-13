@@ -62,7 +62,7 @@ const options = {
 const negativePatterns = [{ id: 'exclude', width: 2, height: 1, cells: [-1, 1] }]
 const payload = {
   ...base, tags: ['selected'], targetTag: '  result  ',
-  chaosFlux: 0.23, sparseFill: 0.14, windowFraction: 0.61,
+  chaosFlux: 0.23, sparseFill: 0.14, windowFraction: 0.61, starts: 7,
   blockWidth: 4, blockHeight: 5, minPercent: 73,
   maxPeriods: 17, minShift: 2, minMatches: 3, backgroundMin: 81,
   spaceshipRepeats: 4, spaceshipGap: 6, spaceshipStep: 7, spaceshipDetections: 8,
@@ -109,7 +109,7 @@ describe('useAnalysisRunners: class analysis and saved rule sources', () => {
     deps.tags.rules.push(rule)
     api.onRunAnalysis({ ...payload, sourceMode })
     expect(deps.analysis.start).toHaveBeenCalledExactlyOnceWith({
-      ...context, ...base, sourceMode, chaosFlux: 0.23, sparseFill: 0.14, windowFraction: 0.61,
+      ...context, ...base, sourceMode, chaosFlux: 0.23, sparseFill: 0.14, windowFraction: 0.61, starts: 7,
       rules: sourceMode === 'tags' ? [{ parts, snapshot: rule.snapshot, name: 'chosen' }] : undefined,
       apply: deps.tags.applyAnalysisTag,
     })

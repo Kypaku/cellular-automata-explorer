@@ -25,7 +25,7 @@ describe('class test: what worked before still works', () => {
     expect(r.stats.defectCoverage).toBeGreaterThanOrEqual(0.85)
   })
 
-  it.each([588, 1599])('3-colour %i stays Chaotic', (code) => {
+  it.each([588])('3-colour %i stays Chaotic', (code) => {
     expect(classify(tot3(code)).tag).toBe('Chaotic')
   })
 

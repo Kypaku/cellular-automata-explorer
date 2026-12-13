@@ -17,6 +17,11 @@ import { buildInitialRow, hashString, mulberry32 } from './shared'
 export interface EvolverOptions {
   width: number
   init: AnalysisInitMode
+  /**
+   * Which of the rule's reproducible random starts to use (0, 1, 2, …; default 0,
+   * the one {@link evolveRows} draws).
+   */
+  start?: number
 }
 
 /** A rule stepped one generation at a time (see {@link createEvolver}). */
@@ -78,7 +83,7 @@ export function createEvolver(parts: RuleParts, options: EvolverOptions): Evolve
       : parts.mode === 'descendants'
         ? hashString(`${parts.emissionRule || ''}|${collisionMode}|${collisionFixed}`)
         : hashString(parts.localRule || '')
-  const rand = mulberry32(Math.imul(seedSource + 1, 2654435761))
+  const rand = mulberry32(Math.imul(seedSource + 1, 2654435761) + Math.imul(options.start ?? 0, 0x9e3779b9))
 
   const row = buildInitialRow(width, states, init, rand)
 

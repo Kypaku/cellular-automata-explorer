@@ -31,6 +31,7 @@ export interface AnalysisStartParams {
   chaosFlux?: number
   sparseFill?: number
   windowFraction?: number
+  starts?: number
   sourceMode?: AnalysisSourceMode
   sampleCount?: number
   rules?: AnalysisRuleInput[]
@@ -68,7 +69,7 @@ export function useRuleAnalysis() {
     if (running.value) {
       return
     }
-    const { stateCount, mode, width, height, init, chaosFlux, sparseFill, windowFraction, apply } = params
+    const { stateCount, mode, width, height, init, chaosFlux, sparseFill, windowFraction, starts, apply } = params
     const from = Number.isFinite(params.from) ? Math.max(0, Math.floor(params.from)) : 0
     const to = Number.isFinite(params.to) ? Math.max(from, Math.floor(params.to)) : from
     const ruleItems = params.sourceMode === 'tags' ? params.rules || [] : null
@@ -94,7 +95,8 @@ export function useRuleAnalysis() {
     running.value = true
 
     let index = 0
-    const batchSize = 25
+    // A vote runs most rules from 3 starts: fewer rules per frame keep the UI as responsive.
+    const batchSize = init === 'random' && (starts || 1) > 1 ? 8 : 25
 
     const step = () => {
       if (!running.value) {
@@ -126,7 +128,7 @@ export function useRuleAnalysis() {
           parts = buildAnalysisParts(descriptor)
           snapshot = buildAnalysisSnapshot(descriptor, init, height)
         }
-        const { tag } = classifyRule(parts, { width, height, init, chaosFlux, sparseFill, windowFraction })
+        const { tag } = classifyRule(parts, { width, height, init, chaosFlux, sparseFill, windowFraction, starts })
         counts[tag] = (counts[tag] || 0) + 1
         apply(tag, parts, snapshot)
         done.value += 1
