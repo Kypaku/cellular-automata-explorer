@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { client, conceptId, parseCitation, readToken } from './zenodo.mjs'
+import { clearDraft, client, conceptId, isDraft, parseCitation, readToken } from './zenodo.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dir = path.join(root, 'data', 'rule-verdicts')
@@ -163,7 +163,7 @@ async function main() {
 
   const mine = (await api('GET', `/deposit/depositions?size=100`)) || []
   const same = mine.filter((d) => d.title === TITLE || d.metadata?.title === TITLE)
-  const draftFound = same.find((d) => d.state !== 'done' && !d.submitted)
+  const draftFound = same.find(isDraft)
   const published = same.filter((d) => d.submitted).sort((a, b) => b.id - a.id)[0]
   let draft
   if (draftFound) {
@@ -175,7 +175,7 @@ async function main() {
   } else {
     draft = await api('POST', '/deposit/depositions', {})
   }
-  for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
+  await clearDraft(api, draft)
   if (!draft.links?.bucket) throw Error(`draft ${draft.id} has no file bucket link`)
   for (const f of files) await api('PUT', `${draft.links.bucket}/${encodeURIComponent(f)}`, fs.readFileSync(path.join(dir, f)), true)
   draft = await api('PUT', `/deposit/depositions/${draft.id}`, { metadata })

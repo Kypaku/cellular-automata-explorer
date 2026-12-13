@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `npm run zenodo`: Zenodo began to list published records among the drafts, and the script took the
+  published 0.4.0 for a draft (Zenodo refused the change). Both upload scripts now check the state
+  themselves and refuse to touch the files of a published record.
+
 ## 0.5.0 — 2026-12-13
 
 The class of a rule no longer depends on how it is coloured, and the verdicts for whole rule spaces are a dataset.

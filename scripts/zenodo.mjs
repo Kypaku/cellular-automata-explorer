@@ -141,6 +141,15 @@ export function client(base, token) {
   }
 }
 
+// Zenodo may ignore ?status=draft and list published records too, so the state is checked here.
+export const isDraft = (d) => !d.submitted && d.state !== 'done'
+
+// Removes the files carried over into a draft; never touches a published record.
+export async function clearDraft(api, draft) {
+  if (!isDraft(draft)) throw Error(`${draft.id} is a published record, not a draft: nothing was changed`)
+  for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
+}
+
 function sourceArchive(version) {
   const tag = `v${version}`
   execFileSync('git', ['rev-parse', '--verify', `${tag}^{tag}`], { cwd: root, stdio: 'ignore' })
@@ -184,20 +193,20 @@ async function main() {
     // A draft of a new version left by an earlier run (e.g. without --publish) is reused:
     // asking for another new version while it exists fails with "Please remove all files first".
     const open = (await api('GET', '/deposit/depositions?status=draft')) || []
-    const pending = open.find((d) => String(d.conceptrecid) === String(concept))
+    const pending = open.find((d) => isDraft(d) && String(d.conceptrecid) === String(concept))
     if (pending) {
       draft = await api('GET', `/deposit/depositions/${pending.id}`)
     } else {
       const res = await api('POST', `/deposit/depositions/${latest.id}/actions/newversion`)
       draft = await api('GET', res.links.latest_draft)
     }
-    for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
+    await clearDraft(api, draft)
   } else {
     const open = (await api('GET', '/deposit/depositions?status=draft')) || []
-    const found = open.find((d) => d.metadata?.title === metadata.title)
+    const found = open.find((d) => isDraft(d) && d.metadata?.title === metadata.title)
     // The list leaves out links.bucket, so read the draft itself.
     draft = found ? await api('GET', `/deposit/depositions/${found.id}`) : await api('POST', '/deposit/depositions', {})
-    for (const f of draft.files || []) await api('DELETE', `/deposit/depositions/${draft.id}/files/${f.id}`)
+    await clearDraft(api, draft)
   }
   if (!draft.links?.bucket) throw Error(`draft ${draft.id} has no file bucket link`)
   await api('PUT', `${draft.links.bucket}/${encodeURIComponent(archive.name)}`, archive.data, true)

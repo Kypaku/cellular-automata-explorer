@@ -1,7 +1,7 @@
 // scripts/zenodo.mjs: Zenodo metadata comes from CITATION.cff, read without a YAML library.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { conceptId, parseCitation, zenodoMetadata } from '../scripts/zenodo.mjs'
+import { clearDraft, conceptId, isDraft, parseCitation, zenodoMetadata } from '../scripts/zenodo.mjs'
 
 const sample = `cff-version: 1.2.0
 title: "My Tool"
@@ -58,5 +58,26 @@ describe('CITATION.cff for Zenodo', () => {
     expect(cff.authors.length).toBeGreaterThan(0)
     expect(cff.authors[0]['family-names']).toBeTruthy()
     expect(cff.keywords.length).toBeGreaterThan(0)
+  })
+})
+
+describe('drafts', () => {
+  const files = [{ id: 'a' }, { id: 'b' }]
+
+  it('empties a draft', async () => {
+    const calls = []
+    await clearDraft(async (...a) => calls.push(a), { id: 7, state: 'unsubmitted', submitted: false, files })
+    expect(calls).toEqual([
+      ['DELETE', '/deposit/depositions/7/files/a'],
+      ['DELETE', '/deposit/depositions/7/files/b'],
+    ])
+  })
+
+  it('never touches the files of a published record', async () => {
+    const published = { id: 8, state: 'done', submitted: true, files }
+    const calls = []
+    expect(isDraft(published)).toBe(false)
+    await expect(clearDraft(async (...a) => calls.push(a), published)).rejects.toThrow(/published record/)
+    expect(calls).toEqual([])
   })
 })
