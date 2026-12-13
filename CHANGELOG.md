@@ -1,20 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-13
+
+The class of a rule no longer depends on how it is coloured, and the verdicts for whole rule spaces are a dataset.
 
 ### Added
 
-- Dataset `data/rule-verdicts/`: class and glider verdicts of 0.4.0 for all 256 elementary rules (random and
+- Dataset `data/rule-verdicts/`: class and glider verdicts for all 256 elementary rules (random and
   single-cell start), all 2187 3-colour totalistic rules and all 64 2-colour 5-cell totalistic rules, with the
   statistics behind each verdict, a link to the rule and a contact sheet of the 3-colour `Complex` rules.
   `npm run dataset` writes it, `npm run zenodo-dataset` uploads it to Zenodo as a separate record (CC BY 4.0):
-  [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543).
+  [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543). Its first versions, 0.4.0 and 0.4.0-r2, hold
+  the classes of 0.4.0, which the change below corrects.
 
 ### Changed
 
 - Class test (`classify.ts`): the class no longer depends on how a rule is coloured. Swapping colours 0
   and 2 of a 3-colour totalistic rule gives the same automaton, yet 218 of the 1080 such pairs had
-  different classes; now 21 do, all rules near a threshold. Three causes:
+  different classes; now 21 do, all rules whose class depends on the random start. Three causes:
   - State 0 was treated as empty. `Stable` now needs a constant number of cells of every colour, not of
     non-zero cells, and `fill` is the share of cells off the most common colour. All 147 3-colour
     totalistic rules called `Stable` were wrong: 137 are `Chaotic`, 9 `Complex`, 1 `Periodic`.

@@ -56,7 +56,7 @@ function link(space: Space, code: number, init: AnalysisInitMode): string {
 const round = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1e4) / 1e4))
 
 const COLUMNS = [
-  'code', 'init', 'table', 'class', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
+  'code', 'init', 'table', 'class', 'votes', 'starts', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
   'background_period', 'background_shift', 'gliders', 'glider_shift', 'glider_dy', 'url',
 ]
 
@@ -76,7 +76,7 @@ function rows(space: Space): { csv: string; counts: Record<string, Record<string
       if (gl.hasGliders) counts[init].gliders++
       if (cls.tag === 'Complex' && init === 'random') complex.push(code)
       lines.push([
-        code, init, table(space, code), cls.tag, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
+        code, init, table(space, code), cls.tag, s.votes ?? 1, s.starts ?? 1, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
         round(s.defectCoverage), s.backgroundPeriod ?? '', s.backgroundShift ?? '', gl.hasGliders ? 1 : 0,
         gl.hasGliders ? gl.bestShift : '', gl.hasGliders ? gl.bestDy : '', link(space, code, init),
       ].join(','))
