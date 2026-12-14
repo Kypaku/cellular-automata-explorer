@@ -18,6 +18,7 @@ const { theme, toggleTheme } = useTheme()
       <h1>CA2026 — Cellular Automaton Simulator</h1>
       <div class="app-topbar-actions">
         <a href="./examples.html">Rule examples</a>
+        <a href="./class-4-candidates.html">Class 4 candidates</a>
         <button
           type="button"
           class="icon-btn"
@@ -215,6 +216,14 @@ const { theme, toggleTheme } = useTheme()
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.app-topbar-actions a:not(.icon-btn) {
+  margin-right: 8px;
+}
+@media (max-width: 480px) {
+  .app-topbar-actions a:not(.icon-btn) {
+    font-size: 0.85em;
+  }
 }
 .icon-btn {
   display: inline-flex;

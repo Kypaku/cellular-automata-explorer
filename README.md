@@ -22,6 +22,8 @@ Try the same single-cell start with two states. [Rule 30][demo-30] grows an irre
 while [Rule 90][demo-90] draws the repeating triangles of the Sierpiński triangle.
 The [illustrated examples](https://kypaku.github.io/pages/ca2026/examples.html) show the three
 diagrams together with their starting conditions and links to the corresponding Wolfram Atlas entries.
+[Class 4 candidates](https://kypaku.github.io/pages/ca2026/class-4-candidates.html) shows the 22 of all
+2187 such three-color rules whose structures keep interacting the longest, each ready to run.
 
 [demo-1599]: https://kypaku.github.io/pages/ca2026/#v=1&s=3&m=totalistic&r=1599&n=3&d=1&init=single&w=300&h=200
 [demo-30]: https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=30&n=3&d=1&init=single&w=401&h=200

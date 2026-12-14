@@ -13,6 +13,7 @@
     "zenodo": "node scripts/zenodo.mjs",
     "demo-gif": "vite-node scripts/demo-gif.ts",
     "dataset": "vite-node scripts/export-dataset.ts",
+    "class4-page": "vite-node scripts/class4-page.ts",
     "zenodo-dataset": "node scripts/zenodo-dataset.mjs"
   },
   "dependencies": {

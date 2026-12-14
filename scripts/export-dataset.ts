@@ -13,12 +13,12 @@
 // prints the class counts it quotes.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { deflateSync } from 'node:zlib'
 import { classifyRule } from '../src/utils/analysis/classify'
 import { detectGliders } from '../src/utils/analysis/gliders'
 import { evolveRows } from '../src/utils/analysis/evolve'
 import { codeToLocalRule } from '../src/utils/caMath'
 import { ANALYSIS_DEFAULTS, CA_COLORS, GLIDERS_DEFAULTS } from '../src/constants/ca'
+import { png } from './png'
 import { parseTransients, summarize } from './transients.mjs'
 import type { AnalysisInitMode, RuleParts } from '../src/types/ca'
 
@@ -107,37 +107,6 @@ function rows(space: Space): { csv: string; counts: Record<string, Record<string
 }
 
 // --- contact sheet --------------------------------------------------------------------
-
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff
-  for (let n = 0; n < buf.length; n++) {
-    let c = (crc ^ buf[n]) & 0xff
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
-    crc = (crc >>> 8) ^ c
-  }
-  return (crc ^ 0xffffffff) >>> 0
-}
-
-function pngChunk(type: string, data: Buffer): Buffer {
-  const len = Buffer.alloc(4)
-  len.writeUInt32BE(data.length)
-  const body = Buffer.concat([Buffer.from(type), data])
-  const crc = Buffer.alloc(4)
-  crc.writeUInt32BE(crc32(body))
-  return Buffer.concat([len, body, crc])
-}
-
-function png(w: number, h: number, rgb: Uint8Array): Buffer {
-  const raw = Buffer.alloc((w * 3 + 1) * h)
-  for (let y = 0; y < h; y++) Buffer.from(rgb.buffer, rgb.byteOffset + y * w * 3, w * 3).copy(raw, y * (w * 3 + 1) + 1)
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(w, 0)
-  ihdr.writeUInt32BE(h, 4)
-  ihdr[8] = 8 // bit depth
-  ihdr[9] = 2 // RGB
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-  return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', deflateSync(raw, { level: 9 })), pngChunk('IEND', Buffer.alloc(0))])
-}
 
 // 3x5 digits for the labels under the tiles.
 const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
