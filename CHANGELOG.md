@@ -9,6 +9,15 @@
   growing explosively, the candidates for class 4; 87 settle soon. `scripts/transients.c` measures it,
   `scripts/transients.mjs` runs it.
 
+### Changed
+
+- Small screens: the diagram and the rule controls are side by side from a window width of 1000 px (was 1400 px).
+  In narrower windows the controls come right below the diagram, the export panels after them.
+- The buttons for probability cells, JSON rule and complex conditions share one line under the rule, so the
+  diagram starts higher.
+- The "old layout" (controls above the diagram) works only in windows of at least 1400 × 1100 px: in smaller ones it
+  pushed the diagram out of sight. The choice is kept.
+
 ### Fixed
 
 - Dataset README: 3-colour 1404 was a poor example of chaos between static walls; it now names 1380.

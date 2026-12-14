@@ -21,6 +21,7 @@ import { useCa03Rule } from '../composables/useCa03Rule'
 import { useTagInteractions } from '../composables/useTagInteractions'
 import { useAnalysisRunners } from '../composables/useAnalysisRunners'
 import { useCaShareLink } from '../composables/useCaShareLink'
+import { useControlsPlacement, type SideTab } from '../composables/useControlsPlacement'
 import RuleControls from './ca/RuleControls.vue'
 import InitControls from './ca/InitControls.vue'
 import LegendPanel from './ca/LegendPanel.vue'
@@ -269,24 +270,7 @@ onMounted(() => {
   startShareLink()
 })
 
-type SideTab = 'controls' | 'tags' | 'famous'
-
-/* Where the rule + initial-conditions blocks live: 'side' = in the tabbed side
-   column (default), 'main' = the original full-width spot above the diagram. */
-type ControlsPlacement = 'side' | 'main'
-const CONTROLS_PLACEMENT_KEY = 'ca-controls-placement'
-
-function readPlacement(): ControlsPlacement {
-  try {
-    return localStorage.getItem(CONTROLS_PLACEMENT_KEY) === 'main' ? 'main' : 'side'
-  } catch {
-    return 'side'
-  }
-}
-
-const controlsPlacement = ref<ControlsPlacement>(readPlacement())
-const controlsInSide = computed(() => controlsPlacement.value === 'side')
-const activeSideTab = ref<SideTab>(controlsInSide.value ? 'controls' : 'tags')
+const { canMove: canMoveControls, controlsInSide, activeSideTab, toggleControlsPlacement } = useControlsPlacement()
 
 /* The gallery (and its preview rendering) is mounted the first time its tab is
    opened, so it costs nothing at start-up; afterwards it is only hidden. */
@@ -307,19 +291,6 @@ function onApplyFamousRule(rule: FamousRule): void {
     if (box.bottom < 0 || box.top > window.innerHeight) {
       canvas.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
-  }
-}
-
-function toggleControlsPlacement() {
-  const next: ControlsPlacement = controlsPlacement.value === 'side' ? 'main' : 'side'
-  controlsPlacement.value = next
-  if (next === 'side' || activeSideTab.value === 'controls') {
-    activeSideTab.value = next === 'side' ? 'controls' : 'tags'
-  }
-  try {
-    localStorage.setItem(CONTROLS_PLACEMENT_KEY, next)
-  } catch {
-    /* storage unavailable - placement just won't persist */
   }
 }
 
@@ -564,7 +535,7 @@ const {
       </div>
     </div>
 
-    <div class="ca-row">
+    <div class="ca-row ca-late">
       <ViewPanel
         :grid="grid"
         :states="stateCount"
@@ -572,7 +543,7 @@ const {
       />
     </div>
 
-    <div class="ca-row">
+    <div class="ca-row ca-late">
       <RenderPanel :render-context="getRenderContext" />
     </div>
     </div>
@@ -606,6 +577,7 @@ const {
         @click="openSideTab('famous')"
       >Famous rules</button>
       <button
+        v-if="canMoveControls"
         type="button"
         class="ca-tab ca-layout-toggle"
         :title="controlsInSide

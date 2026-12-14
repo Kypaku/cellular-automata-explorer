@@ -178,10 +178,25 @@ const { theme, toggleTheme } = useTheme()
   padding: 1.5rem;
   text-align: left;
 }
-@media (min-width: 1400px) {
+/* Same width as the two-column layout in cellular-automaton.css. */
+@media (min-width: 1000px) {
   .app-shell {
     max-width: none;
+    padding: 1rem 1.25rem;
+  }
+}
+@media (min-width: 1400px) {
+  .app-shell {
     padding: 1.5rem 2rem;
+  }
+}
+/* Laptop screens: less space above the diagram. */
+@media (min-width: 1000px) and (max-height: 800px) {
+  .app-shell {
+    padding-top: 0.5rem;
+  }
+  .app-topbar {
+    margin-bottom: 0.25rem;
   }
 }
 .app-topbar {

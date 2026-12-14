@@ -40,21 +40,32 @@ html.dark .ca-wrap {
   flex-wrap: wrap;
   margin-bottom: 1rem;
 }
+/* One column: the diagram, then the controls, and the export panels (.ca-late) last. */
 .ca-layout {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
-.ca-main,
+.ca-main {
+  display: contents;
+}
+.ca-main > *,
 .ca-side {
   min-width: 0;
 }
-@media (min-width: 1400px) {
+.ca-late {
+  order: 1;
+}
+/* Wide enough for the diagram and the controls side by side. */
+@media (min-width: 1000px) {
   .ca-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(440px, 620px);
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 34%, 620px);
     align-items: start;
     gap: 20px;
   }
   .ca-main {
+    display: block;
+    min-width: 0;
     position: sticky;
     top: 12px;
     max-height: calc(100vh - 24px);
@@ -87,6 +98,13 @@ html.dark .ca-wrap {
   line-height: 1.2;
   cursor: pointer;
   margin-bottom: -1px;
+}
+/* Three tabs in one line in the narrow side column. */
+@media (min-width: 1000px) and (max-width: 1399px) {
+  .ca-tab {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
 }
 .ca-tab:hover {
   background: var(--ca-chip-bg);
@@ -300,16 +318,28 @@ html.dark .ca-wrap {
   min-height: 1.2em;
 }
 .ca-legend-wrap {
-  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
 }
-.ca-legend-wrap .ca-legend {
-  margin-bottom: 0;
+.ca-legend-wrap > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* The closed editors share one line, so they do not push the diagram down. */
+.ca-legend-wrap > .ca-probability-toggle,
+.ca-legend-wrap > .ca-legend-toggle {
+  flex: none;
+}
+.ca-legend-wrap > :is(.ca-json-rule, .ca-complex):not(:has(> .ca-json-body)) {
+  flex: none;
 }
 .ca-probability-toggle {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-bottom: 10px;
 }
 .ca-probability-editor {
   display: flex;
@@ -342,9 +372,6 @@ html.dark .ca-wrap {
 .ca-probability-choice .ca-sq {
   flex: 0 0 auto;
 }
-.ca-complex {
-  margin-top: 8px;
-}
 .ca-complex-chip {
   display: inline-flex;
   align-items: center;
@@ -374,13 +401,11 @@ html.dark .ca-wrap {
   gap: 8px;
   flex-wrap: wrap;
   align-items: flex-end;
-  margin-bottom: 1rem;
 }
 .ca-legend.ca-legend--local {
   gap: 6px;
 }
 .ca-legend-toggle {
-  margin-top: 6px;
   border: none;
   background: none;
   padding: 0;
@@ -476,6 +501,7 @@ html.dark .ca-wrap {
   border-radius: 14px;
 }
 .ca-canvas {
+  box-sizing: border-box;
   width: 100%;
   height: auto;
   min-height: 160px;

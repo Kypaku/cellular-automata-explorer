@@ -206,46 +206,6 @@ function conditionLabel(item: LegendItem, index: number): string {
   </div>
 
   <div class="ca-legend-wrap">
-    <button
-      v-if="mode === 'local'"
-      type="button"
-      class="ca-link-btn ca-probability-toggle"
-      :aria-expanded="probabilityExpanded"
-      @click="probabilityExpanded = !probabilityExpanded"
-    >
-      <span class="ca-panel-toggle-icon">{{ probabilityExpanded ? '▼' : '▶' }}</span>
-      Probability cells
-    </button>
-    <div v-if="mode === 'local' && probabilityExpanded" class="ca-probability-editor">
-      <label class="ca-label" for="ca-probability-input">Probability cells</label>
-      <div class="ca-inline">
-        <input
-          id="ca-probability-input"
-          v-model="probabilityInput"
-          class="ca-input ca-probability-input"
-          spellcheck="false"
-          placeholder="[1, 0]"
-          @keydown.enter="createProbabilityCell"
-        />
-        <button type="button" class="ca-probability-create" @click="createProbabilityCell">create cell</button>
-        <button
-          v-for="picks in probabilityCells"
-          :key="picks"
-          type="button"
-          class="ca-probability-choice"
-          disabled
-          :title="`[${picks.split('').join(', ')}] is included in the condition cycle`"
-        >
-          <span class="ca-sq" :style="probabilityStyle(picks)"></span>
-          <span>[{{ picks.split('').join(', ') }}]</span>
-        </button>
-      </div>
-      <div v-if="probabilityError" class="ca-meter ca-render-warn">{{ probabilityError }}</div>
-      <div v-else class="ca-meter">
-        Created cells join the normal click cycle after state {{ stateChar(stateCount - 1) }}. Right-click cycles backwards. Repeated states add weight.
-      </div>
-    </div>
-
     <div v-if="canSearch" class="ca-legend-search">
       <button type="button" class="ca-link-btn" @click="searchExpanded = !searchExpanded">
         {{ searchExpanded ? 'Hide search' : 'Search conditions…' }}
@@ -286,6 +246,45 @@ function conditionLabel(item: LegendItem, index: number): string {
           <button type="button" class="ca-link-btn" @click="editComplexCondition(condition)">edit</button>
         </div>
       </template>
+    </div>
+    <button
+      v-if="mode === 'local'"
+      type="button"
+      class="ca-link-btn ca-probability-toggle"
+      :aria-expanded="probabilityExpanded"
+      @click="probabilityExpanded = !probabilityExpanded"
+    >
+      <span class="ca-panel-toggle-icon">{{ probabilityExpanded ? '▼' : '▶' }}</span>
+      Probability cells
+    </button>
+    <div v-if="mode === 'local' && probabilityExpanded" class="ca-probability-editor">
+      <label class="ca-label" for="ca-probability-input">Probability cells</label>
+      <div class="ca-inline">
+        <input
+          id="ca-probability-input"
+          v-model="probabilityInput"
+          class="ca-input ca-probability-input"
+          spellcheck="false"
+          placeholder="[1, 0]"
+          @keydown.enter="createProbabilityCell"
+        />
+        <button type="button" class="ca-probability-create" @click="createProbabilityCell">create cell</button>
+        <button
+          v-for="picks in probabilityCells"
+          :key="picks"
+          type="button"
+          class="ca-probability-choice"
+          disabled
+          :title="`[${picks.split('').join(', ')}] is included in the condition cycle`"
+        >
+          <span class="ca-sq" :style="probabilityStyle(picks)"></span>
+          <span>[{{ picks.split('').join(', ') }}]</span>
+        </button>
+      </div>
+      <div v-if="probabilityError" class="ca-meter ca-render-warn">{{ probabilityError }}</div>
+      <div v-else class="ca-meter">
+        Created cells join the normal click cycle after state {{ stateChar(stateCount - 1) }}. Right-click cycles backwards. Repeated states add weight.
+      </div>
     </div>
     <RuleJsonPanel
       v-if="mode !== 'descendants'"
