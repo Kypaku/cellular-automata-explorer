@@ -41,6 +41,13 @@ export function countClasses(csv) {
   return out
 }
 
+// Rules whose transient_group is `long`.
+export function countLong(csv) {
+  const [head, ...lines] = csv.trim().split(/\r?\n/)
+  const i = head.split(',').indexOf('transient_group')
+  return lines.filter((l) => l.split(',')[i] === 'long').length
+}
+
 const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex', 'Undefined']
 const SPACES = [
   ['elementary.csv', 'elementary (2 states, 3 cells)'],
@@ -48,7 +55,7 @@ const SPACES = [
   ['totalistic-2color-5cell.csv', '2-colour totalistic, 5 cells'],
 ]
 
-export function datasetMetadata({ version, commit, date, software, softwareVersionDoi, repo, site, counts }) {
+export function datasetMetadata({ version, commit, date, software, softwareVersionDoi, repo, site, counts, longCount }) {
   const rows = []
   for (const [file, label] of SPACES) {
     for (const [init, c] of Object.entries(counts[file])) {
@@ -68,11 +75,15 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
     ' votes and starts columns show how close it was. The Complex class also catches chaos confined between static',
     ' walls and domains that are still settling, and the glider test counts the edges of large nested triangles.',
     ' README.md lists these limits, the method, every column, the parameters and the changes between versions.</p>',
+    '<p>For the 3-colour rules classed Complex, transients.csv gives the mean number of steps from a random start until',
+    ' the row repeats, on rings of 10 to 400 cells (the measurement of Hudcová and Mikolov, arXiv:2108.01573). The',
+    ` transient_group column singles out the ${longCount} rules that run long without growing explosively, as candidates for`,
+    ' class 4; most of the others settle soon or are chaotic.</p>',
     '<p>Version 0.5.0 corrects the classes of 0.4.0, which depended on how the colours of a rule were numbered: all 147',
     ' 3-colour rules it called Stable were wrong, and 3-colour code 1599 is Complex, not Chaotic.</p>',
     '<p>Random starts are seeded by the rule, so every verdict is reproducible: <code>npm run dataset</code> in the',
     ` source repository at commit <a href="${repo}/tree/${commit}">${commit.slice(0, 7)}</a> (classifier of CA2026`,
-    ` ${version}) rewrites byte-identical files. complex-3color.png shows all 3-colour rules classed Complex.</p>`,
+    ` ${version}) rewrites byte-identical files, except transients.csv, which scripts/transients.c measures. complex-3color.png shows all 3-colour rules classed Complex.</p>`,
     `<p>Online explorer: <a href="${site}">${site}</a><br>Source code: <a href="${repo}">${repo}</a></p>`,
   ].join('')
   return {
@@ -129,10 +140,11 @@ async function main() {
   // Version of the dataset record; the software version stays the one that computed the verdicts.
   const recordVersion = args.revision ? `${version}-r${args.revision}` : version
   const files = fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort()
-  for (const need of ['README.md', 'parameters.json', ...SPACES.map((s) => s[0])]) {
+  for (const need of ['README.md', 'parameters.json', 'transients.csv', ...SPACES.map((s) => s[0])]) {
     if (!files.includes(need)) throw Error(`${need} is missing in ${dir}: run npm run dataset`)
   }
   const counts = Object.fromEntries(SPACES.map(([f]) => [f, countClasses(fs.readFileSync(path.join(dir, f), 'utf8'))]))
+  const longCount = countLong(fs.readFileSync(path.join(dir, 'totalistic-3color.csv'), 'utf8'))
   const base = args.sandbox ? 'https://sandbox.zenodo.org/api' : 'https://zenodo.org/api'
   const today = new Date().toISOString().slice(0, 10)
   const software = { creators: (cff.authors || []).map((a) => ({ name: `${a['family-names']}, ${a['given-names']}` })) }
@@ -142,7 +154,7 @@ async function main() {
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
   const meta = (softwareVersionDoi) =>
     ({
-      ...datasetMetadata({ version, commit, date: today, software, softwareVersionDoi, repo: cff['repository-code'], site: cff.url, counts }),
+      ...datasetMetadata({ version, commit, date: today, software, softwareVersionDoi, repo: cff['repository-code'], site: cff.url, counts, longCount }),
       version: recordVersion,
     })
 

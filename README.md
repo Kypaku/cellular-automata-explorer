@@ -176,7 +176,8 @@ documented at the top of each file in `src/utils/analysis/`.
 [`data/rule-verdicts/`](data/rule-verdicts/) holds the class and glider verdicts for every
 elementary rule (random and single-cell start), every 3-colour totalistic rule (2187 codes) and
 every 2-colour 5-cell totalistic rule, one CSV per space with the statistics behind each verdict
-and a link to the rule in the explorer. `npm run dataset` rewrites the files byte for byte; its
+and a link to the rule in the explorer. For the 3-colour rules classed `Complex` it also tells how long they run
+before they repeat, which leaves 22 candidates for class 4 out of 176. `npm run dataset` rewrites the files byte for byte; its
 [README](data/rule-verdicts/README.md) gives the columns, the counts and the known false verdicts.
 Archived on Zenodo: [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543).
 
@@ -306,6 +307,7 @@ scripts/
   release.mjs                    — npm run release: build and sync dist/ into the site folder
   zenodo.mjs                     — npm run zenodo: archive a release tag on Zenodo
   export-dataset.ts              — npm run dataset: write data/rule-verdicts/
+  transients.c, transients.mjs   — how long the Complex rules run before they repeat (transients.csv)
   zenodo-dataset.mjs             — npm run zenodo-dataset: upload data/rule-verdicts/ to Zenodo
   scan-rules.ts, compare-scans.mjs — verdicts of whole rule spaces before/after a detector change
 release.ps1                     — one-run release on Windows (checks, release, tag, push), see RELEASE.md

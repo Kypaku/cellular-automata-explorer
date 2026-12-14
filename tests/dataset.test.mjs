@@ -3,7 +3,8 @@
 // written by `npm run dataset` (deterministic, ~10 s, not run here).
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { TITLE, countClasses, datasetMetadata } from '../scripts/zenodo-dataset.mjs'
+import { elementaryRepresentatives, parseTransients, summarize } from '../scripts/transients.mjs'
+import { TITLE, countClasses, countLong, datasetMetadata } from '../scripts/zenodo-dataset.mjs'
 
 const dir = new URL('../data/rule-verdicts/', import.meta.url)
 const read = (f) => readFileSync(new URL(f, dir), 'utf8')
@@ -48,6 +49,55 @@ describe('rule-verdicts dataset', () => {
     expect(readme).toContain(`all ${counts['totalistic-3color.csv'].random.Complex} 3-colour rules classed \`Complex\``)
   })
 
+  it('every Complex 3-colour rule, and no other, carries the summary of its transients', () => {
+    const measured = parseTransients(read('transients.csv'))
+    const [head, ...lines] = read('totalistic-3color.csv').trim().split('\n')
+    const cols = head.split(',')
+    const groups = {}
+    for (const line of lines) {
+      const f = Object.fromEntries(line.split(',').map((v, i) => [cols[i], v]))
+      const rows = measured[`totalistic-3color/${f.code}`]
+      expect(Boolean(rows)).toBe(f.class === 'Complex')
+      if (!rows) {
+        expect([f.transient_cells, f.transient, f.transient_growth, f.transient_group]).toEqual(['', '', '', ''])
+        continue
+      }
+      const s = summarize(rows)
+      expect([Number(f.transient_cells), Number(f.transient), f.transient_group]).toEqual([s.cells, s.transient, s.group])
+      ;(groups[s.group] ||= []).push(Number(f.code))
+    }
+    const readme = read('README.md')
+    for (const [group, codes] of Object.entries(groups)) expect(readme).toContain(`| \`${group}\` | ${codes.length} |`)
+    expect(countLong(read('totalistic-3color.csv'))).toBe(groups.long.length)
+    // A colour swap is the same rule, so measured twins must land in one group.
+    const twin = (c) => parseInt([...c.toString(3).padStart(7, '0')].reverse().map((d) => 2 - d).join(''), 3)
+    const groupOf = Object.fromEntries(Object.entries(groups).flatMap(([g, codes]) => codes.map((c) => [c, g])))
+    for (const c of Object.keys(groupOf).map(Number)) if (groupOf[twin(c)]) expect([c, groupOf[c]]).toEqual([c, groupOf[twin(c)]])
+    const listed = readme.match(/The 22 `long` rules[^:]*: ([^.]*)\./)[1].match(/\d+/g).map(Number)
+    expect(listed.sort((a, b) => a - b)).toEqual(groups.long)
+  })
+
+  it('transients of the elementary rules: 110 is the only long one', () => {
+    const codes = elementaryRepresentatives()
+    expect(codes).toHaveLength(88)
+    const measured = parseTransients(read('transients.csv'))
+    expect(codes.filter((c) => summarize(measured[`elementary/${c}`]).group === 'long')).toEqual([110])
+  })
+
+  it('groups transients by growth and length', () => {
+    const rows = (f, sizes = [50, 100, 200, 400]) => sizes.map((cells) => ({ cells, starts: 400, unfinished: 0, transient: f(cells), se: 1 }))
+    expect(summarize(rows((n) => n * 10))).toMatchObject({ cells: 400, transient: 4000, group: 'long' })
+    expect(summarize(rows((n) => n * 10)).growth).toBeCloseTo(1)
+    expect(summarize(rows((n) => n * 2)).group).toBe('short')
+    expect(summarize(rows((n) => n ** 2)).group).toBe('steep')
+    expect(summarize(rows((n) => n * 2, [50, 100, 200])).group).toBe('unresolved')
+    expect(summarize(rows((n) => n * 100, [50])).group).toBe('steep')
+    // A ring with more than 5 % of unfinished starts does not count.
+    const cut = [...rows((n) => n * 10, [50, 100, 200, 300]), { cells: 400, starts: 100, unfinished: 6, transient: 9, se: 1 }]
+    expect(summarize(cut)).toMatchObject({ cells: 300, group: 'unresolved' })
+    expect(summarize([{ cells: 10, starts: 5, unfinished: 5, transient: null, se: null }])).toMatchObject({ cells: null, group: 'unresolved' })
+  })
+
   it('builds Zenodo metadata for a dataset derived from the software version', () => {
     const m = datasetMetadata({
       version: '0.4.0',
@@ -58,6 +108,7 @@ describe('rule-verdicts dataset', () => {
       repo: 'https://github.com/x/y',
       site: 'https://x.example/',
       counts,
+      longCount: 22,
     })
     expect(m).toMatchObject({ upload_type: 'dataset', title: TITLE, license: 'cc-by-4.0', version: '0.4.0' })
     expect(m.related_identifiers).toEqual([

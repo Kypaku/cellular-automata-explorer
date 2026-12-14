@@ -2,7 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Dataset: how long the 176 3-colour rules classed `Complex` run before they repeat, on rings of 10 to 400 cells
+  (`transients.csv`, four new columns in `totalistic-3color.csv`, a contact sheet). 22 of them run long without
+  growing explosively, the candidates for class 4; 87 settle soon. `scripts/transients.c` measures it,
+  `scripts/transients.mjs` runs it.
+
 ### Fixed
+
+- Dataset README: 3-colour 1404 was a poor example of chaos between static walls; it now names 1380.
 
 - `npm run zenodo`: Zenodo began to list published records among the drafts, and the script took the
   published 0.4.0 for a draft (Zenodo refused the change). Both upload scripts now check the state

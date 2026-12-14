@@ -18,6 +18,10 @@ Mirror and colour-swap equivalents are not merged: every code has its own row.
 120 × 120 cells from one random start, time running down, with the code under it; the class comes
 from a vote over several starts, so a single tile need not look complex.
 
+`transients.csv` tells how long these 176 rules run before they start to repeat, and the 3-colour table
+carries its summary. It narrows the list down to 22 rules (12 up to colour swap), shown in
+`long-transients-3color.png` (300 × 300 cells each): see [Transients](#transients-which-complex-rules-keep-going).
+
 ## Counts
 
 | Space, start | Dead | Fixed | Periodic | Stable | Chaotic | Complex | Undefined | gliders |
@@ -26,6 +30,51 @@ from a vote over several starts, so a single tile need not look complex.
 | elementary, single cell | 44 | 23 | 50 | 64 | 44 | 16 | 15 | 92 |
 | 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 18 |
 | 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 2 |
+
+## Transients: which `Complex` rules keep going
+
+The class looks at 160 steps and cannot tell a rule that stays complex from one that is slow to settle.
+The transient can: the number of steps from a random start until the row enters the cycle that it then
+repeats for ever, averaged over many starts, on rings of 10 to 400 cells. Hudcová and Mikolov
+([arXiv:2108.01573](https://arxiv.org/abs/2108.01573)) showed that its growth with the size of the ring
+separates the kinds of behaviour. The 176 `Complex` 3-colour rules fall into four groups
+(column `transient_group`):
+
+| Group | Rules | Transient at 400 cells | What it means |
+|---|---:|---|---|
+| `long` | 22 | 1578 to 10051 steps | structures meet many times before the row settles: the candidates for class 4 |
+| `short` | 87 | 164 to 785 steps | settles after a structure could cross the ring about twice at most: `Complex` only because 160 steps are too few |
+| `steep` | 53 | faster than the 1.6th power of the ring size | mostly chaos, also between static walls; some have visible localized structures (963, 1521, 1951, 2049) |
+| `unresolved` | 14 | not reached | on some ring up to 400 cells more than 5 % of the starts did not repeat within 1,000,000 steps; on smaller rings the mean is low (157 to 2332 steps) |
+
+The 22 `long` rules, colour-swapped twins together: 65/593, 136/1394, 148/1070, 379/1391, 394/824, 622,
+629, 964/1222, 1153/1273, 1599/1635, 1659/1815 and 2007/2043. (The twins of 622 and 629 are classed
+`Chaotic` and were not measured.)
+
+- The borders lie in gaps of the data. Among the rules measured up to 400 cells none has a transient
+  between 785 and 1578 steps, and none a growth between 1.38 and 1.83. `unresolved` has no such clear
+  border.
+- `short` holds two kinds. For 27 rules the transient hardly depends on the ring (growth 0.26 to 0.58, e.g. 357
+  and 1329); for 60 it is proportional to the ring but short (growth 0.86 to 1.38, e.g. 914). The growth alone
+  would put these 60 next to the `long` ones. Hudcová and Mikolov note the same for elementary rules: the
+  interesting ones are those whose linear growth is steep.
+- `long` is a shortlist, not a proof of class 4, and a rule outside it can still be one: elementary 54,
+  usually counted as class 4, comes out `steep`, and its growth is exponential in the paper too.
+
+**Check on the elementary rules.** `transients.csv` also holds the 88 elementary rules that differ up to
+mirror image and colour swap, for comparison with Table 1 of the paper. The 27 rules that it calls bounded have a
+growth of at most 0.02 here and the 38 logarithmic ones 0.14 to 0.42; all of them are `short`. Of the 9 linear ones 8
+are `short`, and the ninth, rule 110, is the only elementary rule in `long`. The remaining 14 (exponential,
+affine and fractal) are `steep` or `unresolved`.
+
+## Changes since version 0.5.0
+
+Only additions and one correction in this text; the verdicts are the same.
+
+- New: `transients.csv`, `long-transients-3color.png` and the four `transient` columns of
+  `totalistic-3color.csv`.
+- This text named 3-colour 1404 as an example of chaos between static walls. It is a poor one: over 200 starts it
+  reads as `Periodic` in 75 %.
 
 ## Changes since version 0.4.0
 
@@ -113,6 +162,14 @@ overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Stable
 place is searched for in earlier rows, shifted sideways; at least 2 shifted copies on a
 background that fills ≥ 70 % of the row count as a glider.
 
+**Transient** (`scripts/transients.c`): uniform random starts on rings of 10, 15, 20, 25, 30, 35, 40, 50, 60,
+80, 100, 130, 160, 200, 250, 300 and 400 cells. At least 200 starts per ring, then in steps of 20 until the 95 %
+interval of the mean is within 5 % of it, at most 4000. The row is followed until it repeats, for at most
+1,000,000 steps. When walls (cells that stay constant for ever) cut the ring into regions, each region is
+solved on its own and the longest transient counts; `transients check` compares this with following the whole
+row. Once more than 5 % of the starts on a ring do not repeat, larger rings are not tried. Starts without a
+repeat are left out of the mean, so where `unfinished` is not 0 the mean is too low.
+
 Full description: the "For researchers" section of the
 [CA2026 README](https://github.com/Kypaku/cellular-automata-explorer#for-researchers).
 
@@ -134,7 +191,20 @@ Full description: the "For researchers" section of the
 | `background_period`, `background_shift` | period p and sideways shift s of that background |
 | `gliders` | 1 when moving localized structures were found, else 0 |
 | `glider_shift`, `glider_dy` | the matched copy is `glider_shift` cells sideways and `glider_dy` rows earlier |
+| `transient_cells` | only in `totalistic-3color.csv`, as the next three, and only for `Complex` rules: the largest ring on which at least 95 % of the starts repeated (400 is the largest tried) |
+| `transient` | mean transient on that ring, in steps |
+| `transient_growth` | slope of log(transient) over log(cells) from 100 cells up: 0 = does not depend on the ring, 1 = proportional to it. Empty with fewer than three such rings and for `unresolved` rules |
+| `transient_group` | `steep`: growth above 1.6 or, with fewer than three rings from 100 cells up, more than 2000 steps; otherwise `unresolved` when `transient_cells` is below 400, `short` below 1000 steps, `long` from 1000 steps |
 | `url` | the rule in the online explorer. Its random start is not one of the seeded starts used here, so the picture differs in detail |
+
+`transients.csv` has one row per rule and ring:
+
+| Column | Meaning |
+|---|---|
+| `space`, `code` | `elementary` or `totalistic-3color`, and the rule code |
+| `cells` | size of the ring |
+| `starts`, `unfinished` | random starts, and how many of them did not repeat within 1,000,000 steps |
+| `transient`, `se` | mean transient of the other starts in steps, and its standard error (empty when no start repeated) |
 
 ## Reproducing
 
@@ -145,6 +215,15 @@ The Zenodo record names the commit of the
 ```sh
 npm ci
 npm run dataset        # writes data/rule-verdicts/, byte-identical to the published files
+```
+
+`npm run dataset` reads `transients.csv` and does not write it. To measure it again, compile the C program
+(the published file was made with Microsoft C 2022 on x64; other compilers were not tried) and run it. It takes
+about 20 minutes with 5 jobs; `--jobs` sets how many rules are measured at once:
+
+```sh
+cc -O3 -march=native -ffp-contract=off -o transients scripts/transients.c -lm
+node scripts/transients.mjs --exe ./transients
 ```
 
 ## License and citation

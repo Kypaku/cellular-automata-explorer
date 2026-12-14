@@ -1,6 +1,8 @@
 // Writes the rule-verdict dataset (data/rule-verdicts/): the class test (classify.ts) and
 // the glider test (gliders.ts) run with their default parameters over three complete rule
 // spaces, one CSV per space, plus a contact sheet of the 3-colour rules read as Complex.
+// transients.csv comes from scripts/transients.mjs (a C program, ~20 min); its summary is copied
+// into the 3-colour table here, and the rules of its group `long` get a sheet of their own.
 // The output has no timestamps: the same code gives byte-identical files, so a change of
 // a verdict shows up in `git diff`.
 //
@@ -17,6 +19,7 @@ import { detectGliders } from '../src/utils/analysis/gliders'
 import { evolveRows } from '../src/utils/analysis/evolve'
 import { codeToLocalRule } from '../src/utils/caMath'
 import { ANALYSIS_DEFAULTS, CA_COLORS, GLIDERS_DEFAULTS } from '../src/constants/ca'
+import { parseTransients, summarize } from './transients.mjs'
 import type { AnalysisInitMode, RuleParts } from '../src/types/ca'
 
 const SITE = 'https://kypaku.github.io/pages/ca2026/'
@@ -59,9 +62,26 @@ const COLUMNS = [
   'code', 'init', 'table', 'class', 'votes', 'starts', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
   'background_period', 'background_shift', 'gliders', 'glider_shift', 'glider_dy', 'url',
 ]
+// Only in the 3-colour table, before `url`; empty for the rules that are not Complex.
+const TRANSIENT_COLUMNS = ['transient_cells', 'transient', 'transient_growth', 'transient_group']
+
+const transients = parseTransients(readFileSync(path.resolve('data/rule-verdicts/transients.csv'), 'utf8'))
+
+function transientCells(code: number): (string | number)[] {
+  const measured = transients[`totalistic-3color/${code}`]
+  if (!measured) {
+    console.warn(`3-colour ${code} is Complex but not in transients.csv: run scripts/transients.mjs`)
+    return ['', '', '', '']
+  }
+  const t = summarize(measured)
+  // Over the few sizes an unresolved rule was measured on, the growth says nothing.
+  const growth = t.growth === null || t.group === 'unresolved' ? '' : Math.round(t.growth * 100) / 100
+  return [t.cells ?? '', t.transient ?? '', growth, t.group]
+}
 
 function rows(space: Space): { csv: string; counts: Record<string, Record<string, number>>; complex: number[] } {
-  const lines = [COLUMNS.join(',')]
+  const withTransients = space.file === 'totalistic-3color.csv'
+  const lines = [(withTransients ? [...COLUMNS.slice(0, -1), ...TRANSIENT_COLUMNS, 'url'] : COLUMNS).join(',')]
   const counts: Record<string, Record<string, number>> = {}
   const complex: number[] = []
   for (const init of space.inits) {
@@ -78,7 +98,8 @@ function rows(space: Space): { csv: string; counts: Record<string, Record<string
       lines.push([
         code, init, table(space, code), cls.tag, s.votes ?? 1, s.starts ?? 1, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
         round(s.defectCoverage), s.backgroundPeriod ?? '', s.backgroundShift ?? '', gl.hasGliders ? 1 : 0,
-        gl.hasGliders ? gl.bestShift : '', gl.hasGliders ? gl.bestDy : '', link(space, code, init),
+        gl.hasGliders ? gl.bestShift : '', gl.hasGliders ? gl.bestDy : '',
+        ...(withTransients ? (cls.tag === 'Complex' ? transientCells(code) : ['', '', '', '']) : []), link(space, code, init),
       ].join(','))
     }
   }
@@ -186,9 +207,16 @@ for (const space of SPACES) {
   console.log(`${space.file}: ${Date.now() - t0} ms`)
 }
 writeFileSync(path.join(out, 'complex-3color.png'), sheet(complex3, 120, 12))
+const groupOf = (code: number) => String(transientCells(code)[3])
+const candidates = complex3.filter((code) => groupOf(code) === 'long')
+writeFileSync(path.join(out, 'long-transients-3color.png'), sheet(candidates, 300, 6))
 writeFileSync(
   path.join(out, 'parameters.json'),
   JSON.stringify({ generator: `CA2026 ${version}, scripts/export-dataset.ts`, analysis, gliders: GLIDERS_DEFAULTS }, null, 2) + '\n',
 )
 console.log(JSON.stringify(summary, null, 1))
 console.log(`complex-3color.png: ${complex3.length} rules`)
+const groups: Record<string, number> = {}
+for (const code of complex3) groups[groupOf(code)] = (groups[groupOf(code)] || 0) + 1
+console.log('transient groups', JSON.stringify(groups))
+console.log('long:', candidates.join(', '))
