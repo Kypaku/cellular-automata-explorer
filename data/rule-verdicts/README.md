@@ -57,7 +57,7 @@ find candidates and to compare rule spaces, then look at the rules.
 - The `Complex` list contains rules usually counted as class 4 (elementary 54 and 110 from a
   random start; 3-colour 357, 1329, 1599, 1635, 1815, 2007 and 2049) and also class-3 activity
   confined between static walls, which the test cannot tell apart from localized structures (see the
-  vertical stripes in the contact sheet, e.g. 3-colour 1404, 1920, 2053).
+  vertical stripes in the contact sheet, e.g. 3-colour 1380, 1920, 2053).
 - Rules whose domains of different periods are still sorting themselves out at step 160 also read
   as `Complex` (elementary 62; the striped tiles with slanted borders in the contact sheet, e.g.
   3-colour 55, 391, 1403).
