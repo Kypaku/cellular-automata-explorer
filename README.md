@@ -335,9 +335,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24893623.svg)](https://doi.org/10.5281/zenodo.24893623)
 
-If you use CA2026 in research, please cite it — see [CITATION.cff](CITATION.cff). Every release is
-archived on Zenodo: [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623) always points to
-the latest version, and each version has its own DOI on that page.
+If you use CA2026 in research, please cite it — see [CITATION.cff](CITATION.cff). Releases that
+change results are archived on Zenodo: [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623) always
+points to the latest archived version, and each of them has its own DOI on that page.
 
 The rule-verdict dataset (`data/rule-verdicts/`) is a separate Zenodo record under CC BY 4.0:
 [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543) (always the latest

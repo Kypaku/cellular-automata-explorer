@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 — 2026-12-14
+
+The diagram and the rule controls fit on small screens together.
 
 ### Added
 
@@ -21,7 +23,6 @@
 ### Fixed
 
 - Dataset README: 3-colour 1404 was a poor example of chaos between static walls; it now names 1380.
-
 - `npm run zenodo`: Zenodo began to list published records among the drafts, and the script took the
   published 0.4.0 for a draft (Zenodo refused the change). Both upload scripts now check the state
   themselves and refuse to touch the files of a published record.
