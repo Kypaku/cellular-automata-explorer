@@ -24,6 +24,8 @@ The [illustrated examples](https://kypaku.github.io/pages/ca2026/examples.html) 
 diagrams together with their starting conditions and links to the corresponding Wolfram Atlas entries.
 [Class 4 candidates](https://kypaku.github.io/pages/ca2026/class-4-candidates.html) shows the 22 of all
 2187 such three-color rules whose structures keep interacting the longest, each ready to run.
+The [rule table](https://kypaku.github.io/pages/ca2026/dataset.html) counts the rules of three complete rule spaces by
+class and gliders; select a number to see every rule behind it.
 
 [demo-1599]: https://kypaku.github.io/pages/ca2026/#v=1&s=3&m=totalistic&r=1599&n=3&d=1&init=single&w=300&h=200
 [demo-30]: https://kypaku.github.io/pages/ca2026/#v=1&s=2&m=local&r=30&n=3&d=1&init=single&w=401&h=200
@@ -310,6 +312,8 @@ scripts/
   zenodo.mjs                     — npm run zenodo: archive a release tag on Zenodo
   export-dataset.ts              — npm run dataset: write data/rule-verdicts/
   transients.c, transients.mjs   — how long the Complex rules run before they repeat (transients.csv)
+  class4-page.ts                 — npm run class4-page: write public/class-4-candidates.html and its pictures
+  dataset-page.ts, dataset-page-client.js — npm run dataset-page: write public/dataset.html
   zenodo-dataset.mjs             — npm run zenodo-dataset: upload data/rule-verdicts/ to Zenodo
   scan-rules.ts, compare-scans.mjs — verdicts of whole rule spaces before/after a detector change
 release.ps1                     — one-run release on Windows (checks, release, tag, push), see RELEASE.md

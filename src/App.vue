@@ -19,6 +19,7 @@ const { theme, toggleTheme } = useTheme()
       <div class="app-topbar-actions">
         <a href="./examples.html">Rule examples</a>
         <a href="./class-4-candidates.html">Class 4 candidates</a>
+        <a href="./dataset.html">Rule table</a>
         <button
           type="button"
           class="icon-btn"

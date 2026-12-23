@@ -31,6 +31,8 @@ carries its summary. It narrows the list down to 22 rules (12 up to colour swap)
 | 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 86 |
 | 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 0 |
 
+Each number as a list of rules with pictures: <https://kypaku.github.io/pages/ca2026/dataset.html>.
+
 ## Transients: which `Complex` rules keep going
 
 The class looks at 160 steps and cannot tell a rule that stays complex from one that is slow to settle.
@@ -238,7 +240,7 @@ Full description: the "For researchers" section of the
 
 The Zenodo record names the commit of the
 [source repository](https://github.com/Kypaku/cellular-automata-explorer) that wrote these files
-(classifier of CA2026 0.5.0). At that commit:
+(classifier of CA2026 0.6.0). At that commit:
 
 ```sh
 npm ci
@@ -258,5 +260,5 @@ node scripts/transients.mjs --exe ./transients
 
 The data is released under CC BY 4.0, the code under MIT. Please cite this dataset by its DOI
 and, for the method, the software:
-Kypaku, A. *CA2026: Cellular Automaton Explorer*, version 0.5.0.
+Kypaku, A. *CA2026: Cellular Automaton Explorer*, version 0.6.0.
 https://doi.org/10.5281/zenodo.24893623

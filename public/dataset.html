@@ -1,0 +1,291 @@
+<!doctype html>
+<!-- Written by scripts/dataset-page.ts: edit that file, not this one. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Which cellular automaton rules are complex, chaotic or have gliders | CA2026</title>
+    <meta name="description" content="Behavior classes and gliders of all 256 elementary, 2,187 three-color totalistic and 64 five-cell totalistic cellular automata. Select a number to see every rule behind it, with its picture and a link to run it.">
+    <link rel="canonical" href="https://kypaku.github.io/pages/ca2026/dataset.html">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://kypaku.github.io/pages/ca2026/dataset.html">
+    <meta property="og:title" content="Which cellular automaton rules are complex, chaotic or have gliders">
+    <meta property="og:description" content="Behavior classes and gliders of all 256 elementary, 2,187 three-color totalistic and 64 five-cell totalistic cellular automata. Select a number to see every rule behind it, with its picture and a link to run it.">
+    <meta property="og:image" content="https://kypaku.github.io/pages/ca2026/class-4/preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Space-time diagram of code 1599: tangles of triangles between narrow pulsing columns">
+    <meta name="twitter:card" content="summary_large_image">
+    <style>
+      :root { color-scheme: light dark; font: 100%/1.55 system-ui, sans-serif; --line: color-mix(in srgb, currentColor 20%, transparent); }
+      body { max-width: 88rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
+      a { text-underline-offset: .2em; }
+      nav a { margin-right: 1.2rem; }
+      h1, h2 { line-height: 1.18; text-wrap: balance; }
+      h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 1.5rem 0 .6rem; }
+      h2 { font-size: 1.35rem; margin: 0 0 .4rem; }
+      p { max-width: 75ch; margin: .6rem 0; }
+      .browser { display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: 1.5rem 3rem; align-items: start; margin-top: 1.5rem; }
+      .counts { position: sticky; top: 1rem; }
+      table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+      th, td { border-bottom: 1px solid var(--line); padding: .35rem .5rem; text-align: right; font-weight: 400; }
+      th:first-child { text-align: left; padding-left: 0; }
+      thead th { font-size: .8125rem; line-height: 1.3; vertical-align: bottom; }
+      td:has(a) { padding: 0; }
+      td a { display: block; padding: .35rem .5rem; }
+      td a:hover, .filters a:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+      [aria-current] { background: color-mix(in srgb, currentColor 18%, transparent); font-weight: 700; }
+      .gliders > * { border-top: 2px solid var(--line); }
+      tfoot { font-size: .875rem; }
+      tfoot > tr > * { border: 0; }
+      #results { min-height: 100vh; scroll-margin-top: 1rem; }
+      .filters { display: flex; flex-wrap: wrap; gap: .4rem; max-width: none; }
+      .filters a { border: 1px solid var(--line); border-radius: .3rem; padding: .15rem .6rem; text-decoration: none; }
+      .hint { font-size: .875rem; }
+      .tiles { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, 201px); gap: 1.25rem 1rem; }
+      .tiles canvas { display: block; width: 100%; aspect-ratio: 201 / 160; background: #f4f7f8; margin-bottom: .25rem; }
+      .tall canvas { aspect-ratio: 201 / 300; }
+      .tiles li { font-size: .875rem; line-height: 1.4; }
+      .tiles a { display: block; }
+      .notes { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1.5rem; }
+      @media (max-width: 62rem) {
+        .browser { grid-template-columns: minmax(0, 1fr); }
+        .counts { position: static; max-width: 32rem; }
+      }
+      @media (max-width: 30rem) {
+        .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; }
+        th, td, td a { padding-left: .25rem; padding-right: .25rem; }
+        thead th { font-size: .75rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./class-4-candidates.html">Class 4 candidates</a></nav>
+    <main>
+      <header>
+        <h1>Which cellular automaton rules are complex, chaotic or have gliders</h1>
+        <p>A program ran every rule of three families of one-dimensional cellular automata, sorted it by what it does and
+          looked for gliders. Select a number to see all the rules behind it.</p>
+      </header>
+      <div class="browser">
+        <div class="counts">
+          <table>
+            <thead><tr><th scope="col">Behavior</th><th scope="col">Elementary, random start</th><th scope="col">Elementary, single cell</th><th scope="col">3-color totalistic</th><th scope="col">2-color totalistic, 5 cells</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Dead</th><td><a href="#elementary/dead">24</a></td><td><a href="#elementary-single/dead">44</a></td><td><a href="#3-color/dead">227</a></td><td><a href="#2-color-5-cell/dead">14</a></td></tr>
+            <tr><th scope="row">Fixed</th><td><a href="#elementary/fixed">43</a></td><td><a href="#elementary-single/fixed">23</a></td><td><a href="#3-color/fixed">229</a></td><td><a href="#2-color-5-cell/fixed">8</a></td></tr>
+            <tr><th scope="row">Periodic</th><td><a href="#elementary/periodic">82</a></td><td><a href="#elementary-single/periodic">50</a></td><td><a href="#3-color/periodic">504</a></td><td><a href="#2-color-5-cell/periodic">8</a></td></tr>
+            <tr><th scope="row">Stable</th><td><a href="#elementary/stable">63</a></td><td><a href="#elementary-single/stable">64</a></td><td>0</td><td>0</td></tr>
+            <tr><th scope="row">Chaotic</th><td><a href="#elementary/chaotic">29</a></td><td><a href="#elementary-single/chaotic">44</a></td><td><a href="#3-color/chaotic">1,051</a></td><td><a href="#2-color-5-cell/chaotic">28</a></td></tr>
+            <tr><th scope="row">Complex</th><td><a href="#elementary/complex">15</a></td><td><a href="#elementary-single/complex">16</a></td><td><a href="#3-color/complex">176</a></td><td><a href="#2-color-5-cell/complex">6</a></td></tr>
+            <tr><th scope="row">Undefined</th><td>0</td><td><a href="#elementary-single/undefined">15</a></td><td>0</td><td>0</td></tr>
+            <tr class="gliders"><th scope="row">Gliders</th><td><a href="#elementary/gliders">17</a></td><td><a href="#elementary-single/gliders">114</a></td><td><a href="#3-color/gliders">86</a></td><td>0</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">Rules in all</th><td>256</td><td>256</td><td>2,187</td><td>64</td></tr></tfoot>
+          </table>
+        </div>
+        <section id="results" aria-label="Rules behind the selected number">
+          <noscript><p>The lists of rules need JavaScript. The same verdicts are in the CSV files of the
+            <a href="https://doi.org/10.5281/zenodo.25056543">dataset</a>.</p></noscript>
+        </section>
+      </div>
+      <div class="notes">
+        <h2>Data and limits</h2>
+        <p>These are the verdicts of the open dataset
+          <a href="https://doi.org/10.5281/zenodo.25056543">doi.org/10.5281/zenodo.25056543</a>, version 0.6.0. They come
+          from fixed tests with fixed thresholds, so take them as a way to find candidates, not as proof. The
+          <a href="https://github.com/kypaku/cellular-automata-explorer/tree/master/data/rule-verdicts#readme">description of the dataset</a>
+          gives the method and the known errors.</p>
+        <p>If a rule is in the wrong place, please
+          <a href="https://github.com/kypaku/cellular-automata-explorer/issues">open an issue</a>.</p>
+      </div>
+    </main>
+    <footer><p><a href="./CITATION.cff" download>Cite CA2026 (CITATION.cff)</a></p></footer>
+    <script type="application/json" id="data">{"columns":{"elementary":{"name":"Elementary rules, random start","init":"random","states":2,"cells":3,"local":true,"classes":"DPSPFPPPDPSPFFSPSPCPPPCPSPPPPPCPDPSPFPPPDXSPFCSPSPPPPPXPSSSPCPXPDPSXFFPPFPSCFFFFSPPPPPCPSCCPFFPPDXSSFCCPFCXXPPXPSSSPSPPPCXCPXPCPDCSXFPPCDXSSFFSSSXCXPCCCSCPPPPPPDCSSFCPPDCSSFSSSSSPPPPCCSSSSSSSSDXSCFFPPFPFFFFFFSSPPSPPPFFFFFFFFDCSSFSSSFFDDFFDDSSSSSSSSDDDDDDDD","gliders":"......................................................0..0..........................0..............0......0...0..0......0...0............0.......0.0.....................0..............0........0..................0............0.............................."},"elementary-single":{"name":"Elementary rules, single-cell start","init":"single","states":2,"cells":3,"local":true,"classes":"DPSPFPXDDPSPFCSPSPCDXDCDSPCPUPCDDPSPFPXPDPSPFCSPSPPPXPCDSCSPXPCDDPSPFCUPDCSCFFUCSPCPSPCDSCCPUCPDDPSCFCXPDCSPFPCPSPSPSPCDSPCPCPCDDCSPFPXCDCSSFUSSSPCCXCCDSXCXUUPDDCSSFCXCDXSSFSSSSSPPXCCDSSSSCSSDDCSXFUUUDPSFFFUFSSCXSSPDSFUFUFDDDXSSFSCSDDSDFDUDSSSSSSSDSDCDUDDD","gliders":"..00..0..000..0000..0...00.0......00..00.000..0000..00..0000.0...000......0.....00.000..0........000...0..0...00000000..0...00....0...0..000..000...0...0..0..0...00..0..000.00000..0...0000000..00.......0.....00.0000.0........000.000..0.....0000000.0......."},"3-color":{"name":"3-color totalistic rules","init":"random","states":3,"cells":3,"local":false,"classes":"DPPCPPDPPFCXCPPCPPCPPCPPCPPDCPCCXDXPFFFDDPDXPCCPCCPCPPDXPXXPDXPCPXCPPXPXCXPCXPCPPDPCCPPDCPFCCCPCCCPCCXCPXCPXDCCCCCDCXFFFDDDPPPPPPDDPCCPDXCCCCDCPCCCCXCCCPXXCCCPCPPFPCXPCFCCFCCCPPCPPCXPCPPCPPFCCCCCFCCPCCCCXCCXCPPCPPCPPFCCFCCFCCCXPXXPCXPCPPCPPCPPDPPCPCDCPFCCCPPCPPCXPCPXCXPDCPCCCDCPFFFDDPPDPCCPCCCCCPDXPCPXPXPDCCCPCCCXCXPCXXCXPDPCCPCDXPFCCCPCCCCCCCCCCCCPDCCCCCXCXFFFDDDDDDPPPPPPPPPPXCCCCPCPCCCCXCCXCCXCCPPPPPFPCCPCFCCFCCCPCCCCCCPCCXCCPFCCCCCCCCPPPCCCCCCCCCCCCCCXFCCXCCFCCCCCCXCCPPCCPCXCCPPDPPCPPDXPFCCCPCCPCCPPCPPCPPDCPCCCDCPFFFDDPPCPCCPCCPCCPDPPXXPDXPFCCCXCCCXCCPCCPCCPDPCCPCDCPFCCCPCCCCCCCCCCCCXFCCCCPXCCFFFFFFFFFFFFFFFFFFPXCCCCDCXCCCCCCCCCCCCCCCCCXFPCXPCFCCPCCCPCCCCCCPCCPCCPFCCCCCXCCPCCCCCCCCCCPCCPCCPFCCFCCFCCCPCCPCCPCCXPCXPCDPDPDCPPPXPFCCCPPCPPCPCCPXCPPDCCCCCPCPFFFDDPDCCCCCCCCCPPDCCXCCPCPPCCCXCCCPPPPPXXPPPDPPCPPDPXFCCCPXCCCCCCCXCCCPDCCCCCPCCFFFDDDPPPPXCPDDXCXDCCCCCPXPCCCCCCCCCPPPPPPPPPFPCCPCFCCFCCCPCCXCCCXCCXCCXFCCCCCFCCPCCCCCCCCCCCCCCCCXPCCXCCPCCCCCCPXCPCXXXXXCXPPDPDCPXPXPFCCCPPCPXCCCCPXCXPDCCCCCPCPFFFDDPDDDCCCCCCCCCDCCCCCPCPPCCCCCXPPPPPPPPPPPDPPCPXDPXFCCCPXCCXCCXCXPCXPDCCCCCXCCFFFDDDDDDDDDDDDDDDPCPPPPPPPPPPPPPPPPPPPPPPPPPFPCCPCPCCFCCCPCCCCCXPCCPCCXFCCCCCCCCXCCCCCCCCCCCCCCCCCPPPPPPPPPPPPPPPPPPPPPPPPPPPDPXCPCPXPFCCCPXCPXCPCCPXCPXDCCCCCPCPFFFDDPPXPCCCCCCCCCDCCXXCPCPPCCCCCCCCPPPCCXPPPDPPCPCDCXFCCCPCCCCCCCCCCCCPFCCCCPXCCFFFFFFFFFFFFFFFFFFPCCCCCCCCCCCCCCCCCCCCCCCCCCFPCXPCFCCPCCCCXCCXCCPCCXCCXXXXCCCCCCXCCCCCCCCCCCCCCCCCPPPPPPPPPPPPPPPPPPPPPPPPPPPDPCCPCDXCFCCCPPCPCCPCCPCCPCDCCCCCDCCFFFDDPDCCCCCCCCCCCDCCXCCDCCXCCCCCCCCCCCCCCCCCDPCCPCDCCFCCCPCCCCCCCCXCCCXDCCCCCPCCFFFDDDPPPPPPPDPDDDDCCCCCXCCCCCCCCCCCCCCCCCCCCFPFXPFFPFFCPXPPXPDDPDPPPDPDFCXCCCPFFPXXXXXXPDDPDDPDDPDFFFFPFFFFDDDDDDDDDDPDDPDDPDDPCCPCDXCFCCCPCCPCCCCCPCCPCDCCCCCDCCFFFDDPPPDCCCCCCCCCFCCCCCPCCFCCCCCCCCCCCCCCCCCDPCCPCDCXFCCCPCCCCCCCCCCCCCDCCCCCXCCFFFDDDDDDDDDDDDDDDPCCCCCXCCCCCCCCCCCCCCCCCCCCFPFXPXFXFFCCCPCCCCXXXXCCXCXFCCCCCCCCCCCCCCCCCCCCCCCCCCPXXXCCXXXCCCCCCCCCCCCCCCCCCDPCCPCDXCFCCCPCCPXCPCCXCCPCDCCCCCDCCFFFDDPPPPCCCCCCCCCDCCXCCDCCXCCCCCCCCCCCCCCCCCDPCCPCDCCFCCCPCCCCXPFFPDXPCFXPCXPPFPFFFFFFFFFFFFFFFFFFPPPFFFFFFFFFFFFFFFFFFFFFFFFFPFPPFFPFPPPXPPDDDDDDFDDDDDFPFFFFFFFFFFDDDDDDDDDDDDDDDFFFFFFFFFDDDDDDDDDDDDDDDDDD","gliders":"...........1....................0..............................0.......0.1..0..1.....................0.....0............................0...........0....0...................0.............................0......................0.00.00.............................0...................................0.....2..............0...........................................................0...........0..0..0............................................................1......................................................................0.......................2...0................................................................0......0................10............................................................................................0.....0.................................................0........0............1.....0..............................................................0.......................0..1................................................000.0.0.1.................0.......0............................................................0..0.....0..0..0....0..........................................................................0....................................................................0......0...........................................1..................0...........0....................0....1.........................................................0..0..0.....1................................................................0.......................................................1...................1.....0...................................................0...................................0.......................0..................................................................................................................................0........................0......................................................1...........0....................................................................0.........0.............................................0...................................0.....0.........................................................................................................................................","groups":"...........s....................s.s........t...........s.ts..s...l...u.s.s..s........................t..s..s........s...................l...........l....ts..........t...............s.....................s..s...................s.ts..s.............................t...u.s.............................s...s.s.........s.s..su.s........s.........................s.s...................l...........s..l..u..............................s.............................s...t.........s........s...........u.................................................ts..s.....s...t...................................l......s.....................l......l.................s...t.............................t.......................................s..s...........s...............s.................................t.........t........ts...........s.....l.......s.......................s....t.t.......s...................................s...s..s..s..........................s...t..........s...tluss.s.......s.s.........t.....s.t...........................................s................s..s.....s..l..s.t..t.......s..................................................................l......s.........t..............................................s....l......u..s.....s..s................s.............tl..................t...........s........................s..................................................t..........l..l.....s..ssut......t...................................................s.................................................t.....t.......................................s...u.................................l.......................u........u..l.............t.......sslsss.............................................s.................................................................................t........................l..........................u.......................t.t.t..........tttt..t.t............................ttt..utt.........................t.........t....s..................................t.....l...................................l.....t...t..t.............................................................u...................................................................."},"2-color-5-cell":{"name":"2-color totalistic rules with 5 cells","init":"random","states":2,"cells":5,"local":false,"classes":"DPXPDXCPFCCPCPCPDCCPDCCXFCCCCXCPDXCCDCCCFCCCCCCXDCCCFDDDFFFFDDDD","gliders":"................................................................"}},"about":{"Dead":"The whole row ends up in one color.","Fixed":"The row stops changing.","Periodic":"The row repeats after some steps, possibly shifted sideways, or splits into parts that each repeat.","Stable":"The row does not repeat within the test, but the number of cells of each color no longer changes.","Chaotic":"Irregular activity fills nearly the whole row.","Complex":"Activity goes on, but stays localized or sparse. Besides true class 4 candidates this holds rules that are only slow to settle and chaos shut in between walls.","Undefined":"Activity goes on, and none of the other descriptions fits.","Gliders":"A narrow structure moves across the background for at least 20 steps. It had to show up in 3 of at most 5 random starts.","GlidersSingle":"A narrow structure moves across the background for at least 20 steps. From a single cell, one moving line is enough.","long":"These take more than 1,000 steps on average to start repeating, and are the candidates for class 4. \u003ca href=\"./class-4-candidates.html\">See them in detail\u003c/a>.","short":"These settle within 1,000 steps on average on a ring of 400 cells. The class test, which stops after 160, saw them before that.","steep":"The time to settle shoots up with the size of the ring, as it does for chaotic rules.","unresolved":"Too many runs did not settle within a million steps to tell which group these belong to.","random":{"class":"Each picture shows the first random start of the test, 201 cells wide, steps 0 to 159. The class is a vote over several starts, so one picture can look different from its class. Time runs down. Select a picture to run it in the simulator.","gliders":"Each picture shows a random start in which the test found a glider, 201 cells wide, steps 300 to 599: the part that the test looks at. Time runs down. Select a picture to run it in the simulator."},"single":{"class":"Each picture shows steps 0 to 159 on a ring of 201 cells. Time runs down. Select a picture to run it in the simulator.","gliders":"Each picture shows steps 300 to 599 on a ring of 201 cells, the part that the test looks at. Time runs down. Select a picture to run it in the simulator."}},"colors":["#f4f7f8","#7ba9c0","#ca9077"]}</script>
+    <script type="module">
+// The script of public/dataset.html. scripts/dataset-page.ts puts it into the page as it is, and
+// tests/dataset-page.test.mjs imports the functions without a document. The page data (#data) holds
+// one letter per rule for the class and one digit for the gliders, see dataset-page.ts.
+
+export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', S: 'Stable', C: 'Chaotic', X: 'Complex', U: 'Undefined' }
+export const GROUPS = { l: 'long', s: 'short', t: 'steep', u: 'unresolved' }
+export const WIDTH = 201
+export const HEIGHT = 160
+/** The rows that the glider test looks at. */
+export const GLIDERS_FROM = 300
+export const GLIDERS_HEIGHT = 300
+
+const className = (column, code) => CLASSES[column.classes[code]]
+/** `gliders` holds the first start that showed a glider, or a dot. */
+const hasGliders = (column, code) => column.gliders[code] !== '.'
+const groupName = (column, code) => GROUPS[column.groups?.[code]]
+
+/** Codes behind one number of the table: `row` is a class or `Gliders`, `filter` one of `filters()`. */
+export function select(column, row, filter) {
+  const out = []
+  for (let code = 0; code < column.classes.length; code++) {
+    const glider = hasGliders(column, code)
+    if (row === 'Gliders' ? !glider : className(column, code) !== row) continue
+    if (filter && !(filter === 'gliders' ? glider : filter === groupName(column, code) || filter === className(column, code))) continue
+    out.push(code)
+  }
+  return out
+}
+
+/** What the rules of one number can be narrowed down to, with the counts. */
+export function filters(column, row) {
+  const names = row === 'Gliders' ? Object.values(CLASSES) : row === 'Complex' ? [...Object.values(GROUPS), 'gliders'] : ['gliders']
+  return names.map((name) => ({ name, count: select(column, row, name).length })).filter((f) => f.count)
+}
+
+/** `#3-color/complex/long` -> { key, row, filter }; null when there is no such number in the table. */
+export function parseHash(columns, hash) {
+  const [key, rowId, filterId] = hash.replace(/^#/, '').split('/')
+  const column = Object.hasOwn(columns, key) ? columns[key] : null
+  const row = [...Object.values(CLASSES), 'Gliders'].find((r) => r.toLowerCase() === rowId)
+  if (!column || !row || !select(column, row).length) return null
+  const filter = filters(column, row).find((f) => f.name.toLowerCase() === filterId)
+  return { key, row, filter: filter ? filter.name : '' }
+}
+
+function random(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * The rows of a start that the class test looked at, or the glider test with `gliders`: the first start,
+ * or the first one that showed a glider. The same generator and seed as src/utils/analysis (evolve.ts,
+ * shared.ts), so the same cells.
+ */
+export function picture(column, code, gliders) {
+  const from = gliders ? GLIDERS_FROM : 0
+  const height = gliders ? GLIDERS_HEIGHT : HEIGHT
+  const start = gliders ? Number(column.gliders[code]) : 0
+  const { states, cells, local, init } = column
+  let row = new Uint8Array(WIDTH)
+  if (init === 'single') row[WIDTH >> 1] = 1
+  else {
+    let seed = code
+    if (local) {
+      seed = 2166136261
+      for (let i = 0; i < 8; i++) seed = Math.imul(seed ^ (48 + ((code >> i) & 1)), 16777619)
+      seed >>>= 0
+    }
+    const rand = random(Math.imul(seed + 1, 2654435761) + Math.imul(start, 0x9e3779b9))
+    row = row.map(() => Math.floor(rand() * states))
+  }
+  const output = Array.from({ length: local ? 8 : cells * (states - 1) + 1 }, (_, i) => Math.floor(code / states ** i) % states)
+  const radius = cells >> 1
+  const rows = []
+  for (let y = 0; ; y++) {
+    if (y >= from) rows.push(row)
+    if (rows.length === height) return rows
+    const next = new Uint8Array(WIDTH)
+    for (let x = 0; x < WIDTH; x++) {
+      let index = 0
+      for (let d = -radius; d <= radius; d++) index = index * (local ? 2 : 1) + row[(x + d + WIDTH) % WIDTH]
+      next[x] = output[index]
+    }
+    row = next
+  }
+}
+
+/** The simulator with this rule; with the first row of a picture it goes on from that row. */
+export function link({ states, cells, local, init }, code, seed) {
+  const start = seed ? `custom&seed=${seed.join('')}&w=${WIDTH}&h=300` : init
+  return `./#v=1&s=${states}&m=${local ? 'local' : 'totalistic'}&r=${code}&n=${cells}&d=1&init=${start}`
+}
+
+function start() {
+  const { columns, about, colors } = JSON.parse(document.getElementById('data').textContent)
+  const palette = colors.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)))
+  const results = document.getElementById('results')
+  const el = (tag, props, ...children) => {
+    const node = Object.assign(document.createElement(tag), props)
+    node.append(...children)
+    return node
+  }
+
+  function draw(canvas, column, code, gliders) {
+    const rows = picture(column, code, gliders)
+    canvas.width = WIDTH
+    canvas.height = rows.length
+    const context = canvas.getContext('2d')
+    const image = context.createImageData(WIDTH, rows.length)
+    rows.forEach((row, y) => row.forEach((v, x) => image.data.set([...palette[v], 255], (y * WIDTH + x) * 4)))
+    context.putImageData(image, 0, 0)
+    canvas.parentNode.href = link(column, code, rows[0])
+  }
+
+  // Up to a thousand pictures: only those near the screen are drawn, the others hold no pixels.
+  let observer
+  function show() {
+    const { key, row, filter } = parseHash(columns, location.hash) || { key: 'elementary', row: 'Complex', filter: '' }
+    const column = columns[key]
+    const base = `#${key}/${row.toLowerCase()}`
+    for (const a of document.querySelectorAll('.counts a')) {
+      if (a.getAttribute('href') === base) a.setAttribute('aria-current', 'true')
+      else a.removeAttribute('aria-current')
+    }
+
+    const all = select(column, row)
+    const codes = filter ? select(column, row, filter) : all
+    const options = filters(column, row)
+    const chip = (name, count, href, on) => {
+      const a = el('a', { href, textContent: `${name} ${count.toLocaleString('en-US')}` })
+      if (on) a.setAttribute('aria-current', 'true')
+      return a
+    }
+    const chips = el('p', { className: 'filters' }, chip('All', all.length, base, !filter),
+      ...options.map((f) => chip(f.name === 'gliders' ? 'with gliders' : f.name, f.count, `${base}/${f.name.toLowerCase()}`, f.name === filter)))
+
+    observer?.disconnect()
+    const seen = observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) draw(target, column, code(target), row === 'Gliders')
+        else target.width = target.height = 0
+      }
+    }, { rootMargin: '400px' })
+    const code = (canvas) => Number(canvas.dataset.code)
+    const tiles = codes.map((c) => {
+      const canvas = el('canvas', { width: 0, height: 0 })
+      canvas.dataset.code = c
+      canvas.setAttribute('aria-hidden', 'true')
+      const notes = [row === 'Gliders' && className(column, c), groupName(column, c), row !== 'Gliders' && hasGliders(column, c) && 'gliders']
+      seen.observe(canvas)
+      return el('li', {}, el('a', { href: link(column, c) }, canvas, el('b', { textContent: `${column.local ? 'Rule' : 'Code'} ${c}` })),
+        el('span', { textContent: notes.filter(Boolean).join(', ') }))
+    })
+
+    const text = row === 'Gliders' && column.init === 'single' ? about.GlidersSingle : about[row]
+    const pictures = column.init === 'single' ? about.single : about.random
+    results.replaceChildren(
+      el('h2', { textContent: `${column.name}: ${row === 'Gliders' ? 'with gliders' : row}` }),
+      el('p', { textContent: text }),
+      ...(options.length ? [chips] : []),
+      ...(about[filter] ? [el('p', { innerHTML: about[filter] })] : []),
+      el('p', { className: 'hint', textContent: row === 'Gliders' ? pictures.gliders : pictures.class }),
+      el('ul', { className: row === 'Gliders' ? 'tiles tall' : 'tiles' }, ...tiles),
+    )
+  }
+
+  addEventListener('hashchange', () => {
+    show()
+    // Beside the table the list is in view already, unless the page was scrolled down.
+    const top = results.getBoundingClientRect().top
+    if (top < 0 || top > innerHeight * 0.6) results.scrollIntoView()
+  })
+  show()
+}
+
+if (typeof document !== 'undefined') start()
+</script>
+  </body>
+</html>

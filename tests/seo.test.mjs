@@ -18,6 +18,7 @@ const PAGE = 'https://kypaku.github.io/pages/ca2026/'
 const EXAMPLES = new URL('examples.html', PAGE)
 const examplesHtml = read('public/examples.html')
 const CLASS4 = new URL('class-4-candidates.html', PAGE)
+const DATASET = new URL('dataset.html', PAGE)
 
 /** content="..." of the first <meta> with the given property/name. */
 function meta(key) {
@@ -45,9 +46,10 @@ describe('page URL', () => {
     expect(meta('og:url')).toBe(PAGE)
     expect(jsonLd().url).toBe(PAGE)
     const locs = [...read('public/sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual([PAGE, EXAMPLES.href, CLASS4.href])
+    expect(locs).toEqual([PAGE, EXAMPLES.href, CLASS4.href, DATASET.href])
     expect(examplesHtml).toContain(`<link rel="canonical" href="${EXAMPLES.href}">`)
     expect(read('public/class-4-candidates.html')).toContain(`<link rel="canonical" href="${CLASS4.href}">`)
+    expect(read('public/dataset.html')).toContain(`<link rel="canonical" href="${DATASET.href}">`)
   })
 })
 
@@ -114,6 +116,7 @@ describe('content without JavaScript', () => {
     for (const source of [html, read('src/App.vue')]) {
       expect(source).toContain('<a href="./examples.html">Rule examples</a>')
       expect(source).toContain('<a href="./class-4-candidates.html">Class 4 candidates</a>')
+      expect(source).toContain('<a href="./dataset.html">Rule table</a>')
     }
   })
 

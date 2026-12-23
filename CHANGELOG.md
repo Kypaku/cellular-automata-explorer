@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- Page `dataset.html`: the counts of the dataset by class and gliders, where each number opens the rules behind it
+  with their pictures (`npm run dataset-page`).
+
+### Fixed
+
+- The README of the dataset still named version 0.5.0 in the citation and in the steps to reproduce it.
+
 ## 0.6.0 — 2026-12-23
 
 A new glider test, which finds gliders on a patterned background.

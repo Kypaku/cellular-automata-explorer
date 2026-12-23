@@ -114,6 +114,7 @@ describe('rule-verdicts dataset', () => {
     expect(m.related_identifiers).toEqual([
       { identifier: '10.5281/zenodo.1', relation: 'isDerivedFrom', resource_type: 'software', scheme: 'doi' },
       { identifier: 'https://github.com/x/y/tree/abcdef1234567890/data/rule-verdicts', relation: 'isSupplementTo', resource_type: 'dataset', scheme: 'url' },
+      { identifier: 'https://x.example/dataset.html', relation: 'isSourceOf', resource_type: 'other', scheme: 'url' },
     ])
     expect(m.description).toContain('<td>3-colour totalistic (3 cells), random</td><td>2187</td>')
     expect(m.description).toContain('/tree/abcdef1234567890">abcdef1</a>')

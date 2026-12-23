@@ -89,7 +89,7 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
     '<p>Random starts are seeded by the rule, so every verdict is reproducible: <code>npm run dataset</code> in the',
     ` source repository at commit <a href="${repo}/tree/${commit}">${commit.slice(0, 7)}</a> (classifier of CA2026`,
     ` ${version}) rewrites byte-identical files, except transients.csv, which scripts/transients.c measures. complex-3color.png shows all 3-colour rules classed Complex.</p>`,
-    `<p>Online explorer: <a href="${site}">${site}</a><br>Source code: <a href="${repo}">${repo}</a></p>`,
+    `<p>Interactive table, every number opens the rules behind it: <a href="${site}dataset.html">${site}dataset.html</a><br>Online explorer: <a href="${site}">${site}</a><br>Source code: <a href="${repo}">${repo}</a></p>`,
   ].join('')
   return {
     upload_type: 'dataset',
@@ -113,6 +113,7 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
     related_identifiers: [
       { identifier: softwareVersionDoi, relation: 'isDerivedFrom', resource_type: 'software', scheme: 'doi' },
       { identifier: `${repo}/tree/${commit}/data/rule-verdicts`, relation: 'isSupplementTo', resource_type: 'dataset', scheme: 'url' },
+      { identifier: `${site}dataset.html`, relation: 'isSourceOf', resource_type: 'other', scheme: 'url' },
     ],
   }
 }
