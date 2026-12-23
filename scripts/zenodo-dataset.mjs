@@ -152,7 +152,7 @@ async function main() {
   const counts = Object.fromEntries(SPACES.map(([f]) => [f, countClasses(fs.readFileSync(path.join(dir, f), 'utf8'))]))
   const longCount = countLong(fs.readFileSync(path.join(dir, 'totalistic-3color.csv'), 'utf8'))
   const base = args.sandbox ? 'https://sandbox.zenodo.org/api' : 'https://zenodo.org/api'
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date().toLocaleDateString('sv')
   const software = { creators: (cff.authors || []).map((a) => ({ name: `${a['family-names']}, ${a['given-names']}` })) }
   // The files must be what the named commit writes.
   const dirty = execFileSync('git', ['status', '--porcelain', '--', 'data', 'scripts', 'src', 'package.json'], { cwd: root, encoding: 'utf8' })
