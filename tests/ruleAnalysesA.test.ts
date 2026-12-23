@@ -51,7 +51,7 @@ beforeEach(() => {
     hasLines: false, direction: null, lineCount: 0, blockSize: 1, period: 1,
   })
   vi.spyOn(analysis, 'detectGliders').mockReturnValue({
-    hasGliders: true, votes: 2, starts: 2, gliders: 1, speed: 0.5, backgroundPeriod: 1, backgroundShift: 0,
+    hasGliders: true, votes: 2, starts: 2, gliders: 1, speed: 0.5, foundAt: { start: 0, row: 20, cell: 5 }, backgroundPeriod: 1, backgroundShift: 0,
   })
 })
 
@@ -197,7 +197,7 @@ describe.each(cases)('$name analysis', ({ name, create, detector }) => {
   it('counts both verdicts and forwards all detector-specific options', () => {
     vi.mocked(analysis.detectAgentSurvival).mockReturnValueOnce(survival(false))
     vi.mocked(analysis.detectLines).mockReturnValueOnce({ hasLines: true, direction: 'vertical', lineCount: 2, blockSize: 1, period: 1 })
-    vi.mocked(analysis.detectGliders).mockReturnValueOnce({ hasGliders: false, votes: 0, starts: 3, gliders: 0, speed: 0, backgroundPeriod: 1, backgroundShift: 0 })
+    vi.mocked(analysis.detectGliders).mockReturnValueOnce({ hasGliders: false, votes: 0, starts: 3, gliders: 0, speed: 0, foundAt: null, backgroundPeriod: 1, backgroundShift: 0 })
     const api = create()
     const p = params({ to: 1 })
     api.start(p)

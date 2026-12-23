@@ -124,7 +124,8 @@ function onUndoFound(): void {
           cells (at most {{ maxWidth }} cells wide; background gaps of up to {{ gap }} cell(s) per cell of
           the rule's radius still join it) is followed from row to row until it merges, splits or
           disappears. If it lasts {{ minLength }} rows or more and moves at least {{ minDrift }} cell(s)
-          relative to the background, it is a glider. Chaos also leaves such groups, but they keep
+          relative to the background, and at least as far as it is wide, it is a glider; a column that
+          pulses in place is not. Chaos also leaves such groups, but they keep
           merging and splitting. Whether a glider is visible depends on the random start, so up to
           {{ starts }} starts are tried and the tag «{{ resolvedTargetTag }}» is applied when
           {{ votes }} of them show a glider (a single-cell start is tried once). The tag is independent

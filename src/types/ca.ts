@@ -271,7 +271,7 @@ export interface GlidersOptions {
   maxWidth: number
   /** Background cells, per cell of radius, that still join two defects into one structure. */
   gap: number
-  /** Cells a structure must move relative to the background. */
+  /** Cells a structure must move relative to the background; never less than its own width. */
   minDrift: number
   condition: GliderCondition
   init: AnalysisInitMode
@@ -285,8 +285,10 @@ export interface GlidersResult {
   starts: number
   /** Gliders followed in the first start that showed one (0 when none did). */
   gliders: number
-  /** Cells per step of the longest of them, relative to the background (+ = right). */
+  /** Cells per step of the one that moved farthest, relative to the background (+ = right). */
   speed: number
+  /** Where that one begins: the number of the start, the row and the cell. Null when there is none. */
+  foundAt: { start: number; row: number; cell: number } | null
   /** Background of that start (or of the last start run). */
   backgroundPeriod: number
   backgroundShift: number

@@ -207,22 +207,20 @@ export const FIELDS_DEFAULTS = {
 // class analysis, since its tag can coexist with any class). See utils/analysis/gliders.ts:
 // narrow structures that differ from the best periodic background are followed row by
 // row over the last `window` rows; one that lasts `minLength` rows and moves `minDrift`
-// cells is a glider. Gliders of class-4 rules often appear only once the random start
-// has thinned out, hence the long run. With these values, of the 256 elementary rules
-// from a random start 54, 106 and 110 and all their mirror and colour-swap equivalents
-// have gliders (41 and its equivalents are periodic by step 600 on 201 cells), and so
-// have 7 rules whose stripes carry a moving dislocation (57, 84, 99, 113, 145, 184, 212).
+// cells, and as far as it is wide, is a glider. Many rules lose their gliders within a
+// hundred steps, others only show them once the random start has thinned out, hence the
+// long run, searched from step 20 on.
 export const GLIDERS_DEFAULTS = {
   width: 201, // W of the evolved generation
   height: 600, // H of the evolved generation
   init: 'random' as 'random' | 'single', // 'random' | 'single'
-  window: 300, // rows at the end of the run that are searched
+  window: 580, // rows at the end of the run that are searched (all but the first 20)
   starts: 5, // random starts tried at most
   votes: 3, // starts that must show a glider
   minLength: 20, // rows a structure must be followed for
   maxWidth: 20, // widest a structure may get, in cells
   gap: 3, // background cells (per cell of radius) that still join two defects
-  minDrift: 2, // cells a structure must move relative to the background
+  minDrift: 2, // cells a structure must move relative to the background, at least its own width
   // Which structures count: 'all' (also ones that stay in place), 'moving'
   // (they must drift), 'bidirectional' (gliders moving both left and right).
   condition: 'moving' as 'all' | 'moving' | 'bidirectional',

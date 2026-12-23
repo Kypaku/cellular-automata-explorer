@@ -1,6 +1,6 @@
 # Rule verdicts: behaviour class and gliders for three complete 1D rule spaces
 
-Automated verdicts of the CA2026 cellular automaton explorer (version 0.6.0,
+Automated verdicts of the CA2026 cellular automaton explorer (version 0.6.1,
 [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623)) for every rule of three
 rule spaces of one-dimensional cellular automata:
 
@@ -26,10 +26,10 @@ carries its summary. It narrows the list down to 22 rules (12 up to colour swap)
 
 | Space, start | Dead | Fixed | Periodic | Stable | Chaotic | Complex | Undefined | gliders |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| elementary, random | 24 | 43 | 82 | 63 | 29 | 15 | 0 | 17 |
-| elementary, single cell | 44 | 23 | 50 | 64 | 44 | 16 | 15 | 114 |
-| 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 86 |
-| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 0 |
+| elementary, random | 24 | 43 | 82 | 63 | 29 | 15 | 0 | 25 |
+| elementary, single cell | 44 | 23 | 50 | 64 | 44 | 16 | 15 | 150 |
+| 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 137 |
+| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 2 |
 
 Each number as a list of rules with pictures: <https://kypaku.github.io/pages/ca2026/dataset.html>.
 
@@ -68,6 +68,20 @@ mirror image and colour swap, for comparison with Table 1 of the paper. The 27 r
 growth of at most 0.02 here and the 38 logarithmic ones 0.14 to 0.42; all of them are `short`. Of the 9 linear ones 8
 are `short`, and the ninth, rule 110, is the only elementary rule in `long`. The remaining 14 (exponential,
 affine and fractal) are `steep` or `unresolved`.
+
+## Changes in version 0.6.1
+
+The glider test is corrected in two places; the classes are the same.
+
+- It looked only at steps 300 to 599, so gliders that are gone by then were missed, for example the walls that run
+  across 2-colour 5-cell 11 and 52. Now it looks at steps 20 to 599.
+- A structure had to move 2 cells. A wide patch that shrinks to one side and then pulses in place passed that:
+  this is what 0.6.0 counted in 3-colour 1599, 1635, 2007 and 2043. Now a structure must move at least as far as it is
+  wide, and keep moving.
+
+From a random start this adds 12 elementary rules and removes 4, adds 74 3-colour rules and removes 23, and adds
+2 2-colour 5-cell rules. A 3-colour rule and its colour-swapped twin now differ in 9 pairs. `glider_speed` is now that
+of the glider that moved farthest, not of the one that lasted longest.
 
 ## Changes in version 0.6.0
 
@@ -124,19 +138,20 @@ find candidates and to compare rule spaces, then look at the rules.
   elementary rules it names, ten carry one moving diagonal (6, 20, 38, 52, 134, 148, 155, 166, 180,
   211), and six draw a nested triangle that changes fewer cells per step than the 0.12 threshold
   (60, 102, 153, 169, 195, 225).
-- Gliders from a random start. Elementary: 54, 106 and 110 with all their mirror images and colour swaps (10
-  rules; 41 and its equivalents are periodic by step 600 on this ring), and 7 rules whose stripes carry a moving
-  dislocation, like the jams of traffic rule 184 (57, 84, 99, 113, 145, 184, 212). 3-colour: 20 of the 22 `long`
-  rules (not 65 and its twin 593), 19 of the 53 `steep` ones (including 2049 from Wolfram's list), 29 of the
-  87 `short` ones, whose gliders are still about at step 600 on 201 cells, 3 `unresolved`, 4 `Periodic` and 11
-  `Chaotic` (63, 173, 231, 529, 646, 740, 1325, 1330, 1388, 1541, 1547). In these 11 a narrow strip of chaos
-  between large triangles can last 20 rows and drift; the test cannot tell it from a glider. 2-colour 5-cell:
-  none.
-- The glider test misses gliders that do not last: in 3-colour 543, 1883 and 1889 diagonal gliders cross
-  the field early on, but by step 300 the chaos has swallowed them. Wolfram's class 4 codes 357 and 1329 are
-  `short`: their gliders are gone by step 300 on a ring of 201 cells.
-- From a single cell a structure that moves on an empty background counts, so a lone moving cell or
-  diagonal line is a glider: 114 elementary rules, all 64 `Stable` ones among them.
+- What counts as a glider: any narrow structure that keeps moving across the background. That includes a wall between
+  two different areas (5-cell 11 and 52, 3-colour 1665) and a dislocation in stripes, like the jams of traffic rule 184;
+  stricter definitions ask for the same background on both sides.
+- Gliders from a random start. Elementary, 25 rules: 54, 110, 14, 25, 57, 62 and 184 with all their mirror images and
+  colour swaps, 113 and 212 (but not 43 and 142, the same rule), and 125 (but not 9, 65 and 111). 3-colour, 137
+  rules: 13 of the 22 `long` ones (not 65/593, 629, 1153/1273, 1599/1635 and 2007/2043), 18 of the 53 `steep` ones
+  (including 2049 from Wolfram's list), 59 of the 87 `short` ones, 5 `unresolved`, 35 `Periodic`, 2 `Dead` (974, 1665) and
+  5 `Chaotic` (157, 231, 250, 1388, 1547). 2-colour 5-cell: 11 and 52.
+- Elementary 106 and its equivalents 120, 169 and 225 have none by this test: their diagonal structures move at nearly the
+  speed of the background, so that relative to it they do not get as far as they are wide.
+- The glider test misses 3-colour 1883 and 1889, whose diagonal gliders chaos swallows early, so that fewer than 3 of
+  5 starts show one, and structures wider than 20 cells. Wolfram's class 4 codes 357 and 1329 have none by this test: what lives on there grows and shrinks in place.
+- From a single cell a structure that moves on an empty background counts, so a lone moving cell, a diagonal line or the
+  edge of a growing pattern is a glider: 150 elementary rules, all 64 `Stable` ones among them.
 
 ### Against a published list
 
@@ -179,7 +194,7 @@ wins. The vote ends early when the first three starts agree or the leader can no
 overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Stable`, `Periodic`,
 `Fixed`, `Dead`.
 
-**Gliders** (600 generations, rows 300–599 examined): the background is the period p ≤ 8 and
+**Gliders** (600 generations, rows 20–599 examined): the background is the period p ≤ 8 and
 shift s (|s| ≤ p·radius) with which row y equals row y − p shifted by s in the most cells; a
 background that moves is used only if it fits at least 5 % of the cells better than the best one
 that stands still. Cells that differ from it are defects. In every row the defects are grouped,
@@ -187,7 +202,9 @@ background gaps of up to 3 cells (6 for the 5-cell rules) still joining a group,
 linked to the groups of the previous row that it comes within the radius of. A group linked to
 exactly one group, which is linked to it alone, continues that group's track; a merge, a split, a
 birth or a death ends tracks. A track that lasts at least 20 rows, is never wider than 20 cells
-and moves at least 2 cells relative to the background is a glider. Up to 5 random starts are run,
+and moves, relative to the background, at least 2 cells and at least as far as its greatest width is a glider. How far
+it moves is the smaller of two measures that agree for a steady motion: from its first row to its last, and twice the
+way between its average places in the first and the second half of the track. Up to 5 random starts are run,
 and a rule has gliders when 3 of them show one; the run stops as soon as the answer is settled. A
 single-cell start is run once.
 
@@ -220,7 +237,7 @@ Full description: the "For researchers" section of the
 | `background_period`, `background_shift` | period p and sideways shift s of that background |
 | `gliders` | 1 when moving localized structures were found, else 0 |
 | `glider_votes`, `glider_starts` | how many of the glider test's starts showed a glider, and how many were run |
-| `glider_speed` | cells per step, relative to the background, of the longest glider in the first start that showed one (+ = to the right) |
+| `glider_speed` | cells per step, relative to the background, of the glider that moved farthest in the first start that showed one (+ = to the right) |
 | `transient_cells` | only in `totalistic-3color.csv`, as the next three, and only for `Complex` rules: the largest ring on which at least 95 % of the starts repeated (400 is the largest tried) |
 | `transient` | mean transient on that ring, in steps |
 | `transient_growth` | slope of log(transient) over log(cells) from 100 cells up: 0 = does not depend on the ring, 1 = proportional to it. Empty with fewer than three such rings and for `unresolved` rules |
@@ -240,7 +257,7 @@ Full description: the "For researchers" section of the
 
 The Zenodo record names the commit of the
 [source repository](https://github.com/Kypaku/cellular-automata-explorer) that wrote these files
-(classifier of CA2026 0.6.0). At that commit:
+(classifier of CA2026 0.6.1). At that commit:
 
 ```sh
 npm ci
@@ -260,5 +277,5 @@ node scripts/transients.mjs --exe ./transients
 
 The data is released under CC BY 4.0, the code under MIT. Please cite this dataset by its DOI
 and, for the method, the software:
-Kypaku, A. *CA2026: Cellular Automaton Explorer*, version 0.6.0.
+Kypaku, A. *CA2026: Cellular Automaton Explorer*, version 0.6.1.
 https://doi.org/10.5281/zenodo.24893623

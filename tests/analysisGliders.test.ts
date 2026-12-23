@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { GLIDERS_DEFAULTS } from '../src/constants/ca'
 import { codeToLocalRule } from '../src/utils/caMath'
-import { detectGliders, quietBackground, rowClusters } from '../src/utils/analysis/gliders'
+import { detectGliders, quietBackground, rowClusters, trackDrift } from '../src/utils/analysis/gliders'
 import type { GlidersOptions, RuleParts } from '../src/types/ca'
 
 const elementary = (code: number): RuleParts => ({
@@ -35,7 +35,7 @@ const random = (overrides: Partial<GlidersOptions> = {}): GlidersOptions => ({ .
 describe('analysis/gliders: a lone moving cell', () => {
   it('rule 184 moves one cell right per step on a still background', () => {
     expect(detectGliders(elementary(184), lone())).toEqual({
-      hasGliders: true, votes: 1, starts: 1, gliders: 1, speed: 1, backgroundPeriod: 1, backgroundShift: 0,
+      hasGliders: true, votes: 1, starts: 1, gliders: 1, speed: 1, foundAt: { start: 0, row: 20, cell: 51 }, backgroundPeriod: 1, backgroundShift: 0,
     })
   })
 
@@ -96,6 +96,24 @@ describe('analysis/gliders: a lone moving cell', () => {
 })
 
 describe('analysis/gliders: helpers', () => {
+  it('trackDrift: a steady motion counts in full, whatever its length', () => {
+    for (const n of [2, 3, 20, 21]) {
+      expect(trackDrift(Array.from({ length: n }, (_, i) => 5 + i / 2))).toBeCloseTo((n - 1) / 2)
+      expect(trackDrift(Array.from({ length: n }, (_, i) => -i))).toBeCloseTo(1 - n)
+    }
+    expect(trackDrift([7])).toBe(0)
+  })
+
+  it('trackDrift: a structure that ends up beside its start but stays in place does not move', () => {
+    // A wide patch shrinks to one side in two rows, then stands still for 38.
+    expect(trackDrift([0, 4, ...Array(38).fill(8)])).toBeLessThan(2)
+    // A zigzag of eight cells cut off at its far end.
+    const zigzag = Array.from({ length: 41 }, (_, i) => Math.abs(((i + 8) % 16) - 8))
+    expect(Math.abs(trackDrift(zigzag))).toBeLessThan(3)
+    // The ends and the halves disagree about the direction.
+    expect(trackDrift([0, 9, 9, 9, 1, 1, 1, 1])).toBe(0)
+  })
+
   it('rowClusters joins defects across up to `gap` background cells, also across the edge', () => {
     const row = Uint8Array.from([1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1])
     expect(rowClusters(row, 3)).toEqual([{ a: 5, w: 2 }, { a: 12, w: 6 }])
@@ -121,7 +139,7 @@ describe('analysis/gliders: helpers', () => {
 })
 
 describe('analysis/gliders: elementary rules from random starts (default options)', () => {
-  it.each([54, 106, 110])('class 4 rule %i has gliders', (code) => {
+  it.each([54, 110])('class 4 rule %i has gliders', (code) => {
     const result = detectGliders(elementary(code), random())
     expect(result.hasGliders).toBe(true)
     expect(result.votes).toBe(3)
@@ -129,8 +147,15 @@ describe('analysis/gliders: elementary rules from random starts (default options
     expect(result.starts).toBeLessThanOrEqual(5)
   })
 
-  it.each([18, 22, 30, 45, 60, 90, 105, 150])('chaotic rule %i has none, and the vote stops after 3 starts', (code) => {
-    expect(detectGliders(elementary(code), random())).toMatchObject({ hasGliders: false, votes: 0, starts: 3, gliders: 0, speed: 0 })
+  it.each([18, 22, 30, 45, 60, 90, 106, 105, 150])('chaotic rule %i has none, and the vote stops after 3 starts', (code) => {
+    expect(detectGliders(elementary(code), random())).toMatchObject({ hasGliders: false, votes: 0, starts: 3, gliders: 0, speed: 0, foundAt: null })
+  })
+
+  // A wall between two different areas that runs across the field and is gone by step 150.
+  it.each([11, 52])('totalistic 5-cell code %i: a moving wall early in the run counts', (code) => {
+    const parts: RuleParts = { stateCount: 2, mode: 'totalistic', code, localRule: '', neighborhood: 5 }
+    expect(detectGliders(parts, random())).toMatchObject({ hasGliders: true, votes: 3 })
+    expect(detectGliders(parts, random({ window: 300 })).hasGliders).toBe(false)
   })
 
   it('rule 184 from a random start: the jam moves against the traffic', () => {

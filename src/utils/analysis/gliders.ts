@@ -16,8 +16,10 @@
 // come within the radius of. A cluster with exactly one predecessor that has exactly
 // one successor continues its track; a merge, split, birth or death ends tracks. A
 // track counts as a glider when it lasts at least `minLength` rows, never gets wider
-// than `maxWidth` cells and drifts at least `minDrift` cells relative to the
-// background's own motion.
+// than `maxWidth` cells and moves, relative to the background's own motion, at least
+// `minDrift` cells and at least as far as its greatest width. Both the first and last
+// row and the averages of the two halves of the track must show that much: a column that
+// pulses or zigzags in place, or a patch that shrinks to one side, does not move.
 //
 // The answer depends on the random start: whether a glider is isolated at the right
 // moment is luck. So a random start is repeated up to `starts` times and the rule has
@@ -41,8 +43,11 @@ interface Track {
   width: number
   /** Centre of the cluster, unwrapped: it keeps counting past the edge of the ring. */
   centre: number
-  /** Centre in the first row. */
-  start: number
+  /** Centre relative to the moving background, in every row of the track. */
+  path: number[]
+  /** First row, and the cell of the centre there. */
+  row: number
+  cell: number
 }
 
 interface Cluster {
@@ -58,8 +63,29 @@ interface StartResult {
   left: boolean
   right: boolean
   speed: number
+  row: number
+  cell: number
   period: number
   shift: number
+}
+
+/**
+ * How far a track moved: the smaller of the way from the first to the last row and twice the
+ * way between the averages of its halves, which are equal for a steady motion. 0 when the two
+ * disagree about the direction.
+ */
+export function trackDrift(path: number[]): number {
+  const half = path.length >> 1
+  let first = 0
+  let second = 0
+  for (let i = 0; i < half; i++) {
+    first += path[i]
+    second += path[path.length - 1 - i]
+  }
+  const ends = path[path.length - 1] - path[0]
+  const halves = half ? (2 * (second - first)) / half : 0
+  if (ends * halves <= 0) return 0
+  return Math.abs(ends) < Math.abs(halves) ? ends : halves
 }
 
 /**
@@ -181,7 +207,7 @@ function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number
     if (y < height - 1) evolver.step()
   }
 
-  const none: StartResult = { gliders: 0, left: false, right: false, speed: 0, period: 0, shift: 0 }
+  const none: StartResult = { gliders: 0, left: false, right: false, speed: 0, row: 0, cell: 0, period: 0, shift: 0 }
   const window = Math.max(1, Math.min(height - 1, Math.floor(options.window)))
   const y0 = height - window
   const maxPeriod = Math.min(MAX_BACKGROUND_PERIOD, y0)
@@ -193,19 +219,21 @@ function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number
   const gap = Math.max(0, Math.floor(options.gap)) * radius
   const minLength = Math.max(2, Math.floor(options.minLength))
   const maxWidth = Math.max(1, Math.floor(options.maxWidth))
-  const minDrift = options.condition === 'all' ? 0 : Math.max(1, Number(options.minDrift) || 1)
-  let bestLength = 0
+  const moving = options.condition !== 'all'
+  const minDrift = Math.max(1, Number(options.minDrift) || 1)
+  let farthest = -1
   const finish = (track: Track) => {
     if (track.length < minLength || track.width > maxWidth) return
-    // Drift relative to the background, which itself moves `shift` cells per `period` rows.
-    const drift = track.centre - track.start - (shift / period) * (track.length - 1)
-    if (Math.abs(drift) < minDrift) return
+    const drift = trackDrift(track.path)
+    if (moving && Math.abs(drift) < Math.max(minDrift, track.width)) return
     result.gliders++
     if (drift > 0) result.right = true
     if (drift < 0) result.left = true
-    if (track.length > bestLength) {
-      bestLength = track.length
+    if (Math.abs(drift) > farthest) {
+      farthest = Math.abs(drift)
       result.speed = drift / (track.length - 1)
+      result.row = track.row
+      result.cell = track.cell
     }
   }
 
@@ -242,11 +270,13 @@ function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number
         const from = open[prev[0]]
         const track = from.track
         track.centre += ringStep(from.a + (from.w - 1) / 2, mid, width)
+        // The background itself moves `shift` cells per `period` rows.
+        track.path.push(track.centre - (shift / period) * track.length)
         track.length++
         track.width = Math.max(track.width, c.w)
         return { ...c, track }
       }
-      return { ...c, track: { length: 1, width: c.w, centre: mid, start: mid } }
+      return { ...c, track: { length: 1, width: c.w, centre: mid, path: [mid], row: y, cell: Math.floor(mid) % width } }
     })
   }
   for (const c of open) finish(c.track)
@@ -267,13 +297,17 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
   let votes = 0
   let run = 0
   let shown: StartResult | null = null
+  let shownStart = 0
   let last: StartResult | null = null
   while (run < starts) {
     last = scanStart(parts, options, run++, radius)
     const ok = options.condition === 'bidirectional' ? last.left && last.right : last.gliders > 0
     if (ok) {
       votes++
-      if (!shown) shown = last
+      if (!shown) {
+        shown = last
+        shownStart = run - 1
+      }
     }
     if (votes >= needed || votes + (starts - run) < needed) break
   }
@@ -284,6 +318,7 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
     starts: run,
     gliders: shown ? shown.gliders : 0,
     speed: shown ? Math.round(shown.speed * 1000) / 1000 : 0,
+    foundAt: shown ? { start: shownStart, row: shown.row, cell: shown.cell } : null,
     backgroundPeriod: stats.period,
     backgroundShift: stats.shift,
   }

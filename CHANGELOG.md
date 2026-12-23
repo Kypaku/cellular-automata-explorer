@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-24
+
+The glider test corrected, and a page where every number of the dataset opens its rules.
+
 ### Added
 
 - Page `dataset.html`: the counts of the dataset by class and gliders, where each number opens the rules behind it
@@ -9,6 +13,12 @@
 
 ### Fixed
 
+- Glider test: it searched only steps 300 to 599 and missed gliders that are gone by then (2-colour 5-cell 11 and
+  52, many 3-colour rules). It now searches steps 20 to 599.
+- Glider test: a patch that shrinks to one side and then pulses in place counted as moving (3-colour 1599, 1635, 2007,
+  2043). A structure must now move at least as far as it is wide, and keep moving. With both changes the random
+  start gives 25 elementary rules instead of 17, 137 3-colour rules instead of 86 and 2 2-colour 5-cell rules
+  instead of none; 13 of the 22 class 4 candidates have gliders instead of 20.
 - The README of the dataset still named version 0.5.0 in the citation and in the steps to reproduce it.
 
 ## 0.6.0 — 2026-12-23

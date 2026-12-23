@@ -1,6 +1,6 @@
 // data/rule-verdicts/: the hand-written README must quote the counts the CSV files hold,
 // and scripts/zenodo-dataset.mjs must describe them correctly. The files themselves are
-// written by `npm run dataset` (deterministic, ~10 s, not run here).
+// written by `npm run dataset` (deterministic, ~4 min, not run here).
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { elementaryRepresentatives, parseTransients, summarize } from '../scripts/transients.mjs'

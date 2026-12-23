@@ -2,7 +2,7 @@
 // rules of the dataset, and its pictures must be the starts that the tests of the dataset ran.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CLASSES, GLIDERS_FROM, GLIDERS_HEIGHT, GROUPS, HEIGHT, WIDTH, filters, link, parseHash, picture, select } from '../scripts/dataset-page-client.js'
+import { ABOVE, CLASSES, GLIDERS_ROWS, GROUPS, HEIGHT, WIDTH, filters, link, parseHash, picture, select } from '../scripts/dataset-page-client.js'
 import { ANALYSIS_DEFAULTS, GLIDERS_DEFAULTS } from '../src/constants/ca'
 import { createEvolver, evolveRows } from '../src/utils/analysis/evolve'
 import { detectGliders } from '../src/utils/analysis/gliders'
@@ -57,7 +57,7 @@ describe('dataset page', () => {
     expect(select(c, 'Complex', 'gliders')).toEqual(codes(complex.filter((r) => r.gliders === '1')))
     expect(select(c, 'Gliders', 'Chaotic')).toEqual(codes(DATA['3-color'].filter((r) => r.gliders === '1' && r.class === 'Chaotic')))
     expect(filters(c, 'Gliders').reduce((n, f) => n + f.count, 0)).toBe(select(c, 'Gliders').length)
-    expect(filters(c, 'Dead')).toEqual([])
+    expect(filters(c, 'Fixed')).toEqual([])
     for (const name of [...Object.values(CLASSES), 'Gliders', ...Object.values(GROUPS)]) expect(about[name]).toBeTruthy()
   })
 
@@ -68,24 +68,25 @@ describe('dataset page', () => {
     for (const hash of ['', '#', '#toString/dead', '#3-color', '#3-color/stable', '#3-color/nonsense']) expect(parseHash(columns, hash)).toBeNull()
   })
 
-  it('draws the first start of the class test, and one with a glider for the glider test', () => {
+  it('draws the first start of the class test, and the place of a glider for the glider test', () => {
     expect([ANALYSIS_DEFAULTS.width, ANALYSIS_DEFAULTS.height]).toEqual([WIDTH, HEIGHT])
-    expect([GLIDERS_DEFAULTS.width, GLIDERS_DEFAULTS.window, GLIDERS_DEFAULTS.height]).toEqual([WIDTH, GLIDERS_HEIGHT, GLIDERS_FROM + GLIDERS_HEIGHT])
+    expect([GLIDERS_DEFAULTS.width, GLIDERS_DEFAULTS.height]).toEqual([WIDTH, GLIDERS_ROWS])
     for (const c of Object.values(columns)) {
       for (let code = 0; code < c.classes.length; code += c.states === 3 ? 23 : 3) {
         const run = evolveRows(parts(c, code), { width: WIDTH, height: HEIGHT, init: c.init }).rows
-        expect(text(picture(c, code))).toEqual(text(run))
+        expect(text(picture(c, code).rows)).toEqual(text(run))
       }
-      const { votes: _, ...options } = GLIDERS_DEFAULTS
-      select(c, 'Gliders').filter((code, i) => i % 9 === 0 || c.gliders[code] > '1').forEach((code) => {
-        const start = +c.gliders[code]
-        const evolver = createEvolver(parts(c, code), { width: WIDTH, init: c.init, start })
-        for (let y = 0; y < GLIDERS_FROM; y++) evolver.step()
+      select(c, 'Gliders').filter((_, i) => i % 9 === 0).forEach((code) => {
+        const { hasGliders, foundAt } = detectGliders(parts(c, code), { ...GLIDERS_DEFAULTS, init: c.init })
+        expect([hasGliders, c.gliders[code]]).toEqual([true, [foundAt.start, foundAt.row, foundAt.cell]])
+        const { from, rows: shown, mark } = picture(c, code, true)
+        expect([mark.x, from + mark.y]).toEqual([foundAt.cell, foundAt.row])
+        expect(mark.y >= ABOVE && mark.y < HEIGHT).toBe(true)
+        const evolver = createEvolver(parts(c, code), { width: WIDTH, init: c.init, start: foundAt.start })
+        for (let y = 0; y < from; y++) evolver.step()
         const run = [evolver.current]
-        while (run.length < GLIDERS_HEIGHT) run.push(evolver.step())
-        expect(text(picture(c, code, true))).toEqual(text(run))
-        const starts = (n) => detectGliders(parts(c, code), { ...options, init: c.init, starts: n, votes: 1 }).hasGliders
-        expect([start > 0 && starts(start), starts(start + 1)]).toEqual([false, true])
+        while (run.length < HEIGHT) run.push(evolver.step())
+        expect(text(shown)).toEqual(text(run))
       })
     }
   })
@@ -96,7 +97,7 @@ describe('dataset page', () => {
       const expected = { stateCount: c.states, neighborhood: c.cells, depth: 1, mode: c.local ? 'local' : 'totalistic', ...(c.local ? { localRule: codeToLocalRule(code, 2) } : { code }) }
       const open = (href) => parseShareLink(new URL(href, 'https://x/').hash)
       expect(open(link(c, code))).toMatchObject({ kind: 'ok', state: { ...expected, init: c.init } })
-      const [first] = picture(c, code)
+      const [first] = picture(c, code).rows
       expect(open(link(c, code, first))).toMatchObject({ kind: 'ok', state: { ...expected, init: 'custom', seed: first.join(''), width: WIDTH, height: 300 } })
     }
   })

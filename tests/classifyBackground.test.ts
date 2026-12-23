@@ -130,14 +130,24 @@ describe('glider test: only gliders that last', () => {
     expect(gliders(eca(code), 'single').hasGliders).toBe(true)
   })
 
-  // Class 4 rules from Wolfram's list (NKS p. 948) and their colour-swapped twins.
-  it.each([1599, 1635, 2007, 2043, 2049])('3-colour %i has gliders', (code) => {
+  // From Wolfram's list of class 4 rules (NKS p. 948), and two long-running twins.
+  it.each([1815, 1659, 2049, 148, 1070])('3-colour %i has gliders', (code) => {
     expect(gliders(tot3(code)).hasGliders).toBe(true)
   })
 
-  // Diagonal gliders that the chaos of nested triangles swallows within a few hundred
-  // steps: the early version, which looked at step 160–200, counted them.
-  it.each([543, 1883, 1889])('3-colour %i loses its diagonal gliders to chaos', (code) => {
+  // Their structures pulse in place (1599, 1635) or grow and shrink (2007, 2043). Version 0.6.0
+  // took a wide start that settles beside its first centre for motion.
+  it.each([1599, 1635, 2007, 2043, 160, 176, 599, 843, 1663])('3-colour %i: a column that pulses in place is not a glider', (code) => {
+    expect(gliders(tot3(code)).hasGliders).toBe(false)
+  })
+
+  // Gliders that are gone by step 300, which 0.6.0 began to look at.
+  it.each([543, 472, 998, 1154])('3-colour %i has gliders early in the run', (code) => {
+    expect(gliders(tot3(code)).hasGliders).toBe(true)
+  })
+
+  // Known misses: chaos swallows their diagonal gliders early, and fewer than 3 of 5 starts show one.
+  it.each([1883, 1889])('3-colour %i loses its diagonal gliders to chaos', (code) => {
     expect(gliders(tot3(code)).hasGliders).toBe(false)
   })
 })

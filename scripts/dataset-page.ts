@@ -34,19 +34,19 @@ const ABOUT = {
   Chaotic: 'Irregular activity fills nearly the whole row.',
   Complex: 'Activity goes on, but stays localized or sparse. Besides true class 4 candidates this holds rules that are only slow to settle and chaos shut in between walls.',
   Undefined: 'Activity goes on, and none of the other descriptions fits.',
-  Gliders: 'A narrow structure moves across the background for at least 20 steps. It had to show up in 3 of at most 5 random starts.',
-  GlidersSingle: 'A narrow structure moves across the background for at least 20 steps. From a single cell, one moving line is enough.',
+  Gliders: 'A narrow structure, or the wall between two different areas, moves sideways for at least 20 steps and at least as far as it is wide. It had to show up in 3 of at most 5 random starts.',
+  GlidersSingle: 'A narrow structure moves sideways for at least 20 steps and at least as far as it is wide. From a single cell, one moving line or the edge of a growing pattern is enough.',
   long: 'These take more than 1,000 steps on average to start repeating, and are the candidates for class 4. <a href="./class-4-candidates.html">See them in detail</a>.',
   short: 'These settle within 1,000 steps on average on a ring of 400 cells. The class test, which stops after 160, saw them before that.',
   steep: 'The time to settle shoots up with the size of the ring, as it does for chaotic rules.',
   unresolved: 'Too many runs did not settle within a million steps to tell which group these belong to.',
   random: {
     class: `Each picture shows the first random start of the test, 201 cells wide, steps 0 to 159. The class is a vote over several starts, so one picture can look different from its class. ${PICTURE}`,
-    gliders: `Each picture shows a random start in which the test found a glider, 201 cells wide, steps 300 to 599: the part that the test looks at. ${PICTURE}`,
+    gliders: `Each picture shows 160 steps of a random start on 201 cells, and the red ring marks where a glider begins. ${PICTURE}`,
   },
   single: {
     class: `Each picture shows steps 0 to 159 on a ring of 201 cells. ${PICTURE}`,
-    gliders: `Each picture shows steps 300 to 599 on a ring of 201 cells, the part that the test looks at. ${PICTURE}`,
+    gliders: `Each picture shows 160 steps on a ring of 201 cells, and the red ring marks where a glider begins. ${PICTURE}`,
   },
 }
 
@@ -56,13 +56,13 @@ const letter = (names: Record<string, string>, name: string) => {
   return found
 }
 
-// The first start in which the glider test finds one: with one vote needed it stops there.
-function gliderStart(space: (typeof SPACES)[number], code: number): string {
+// Where the glider test finds the glider that moves farthest: start, row and cell.
+function gliderPlace(space: (typeof SPACES)[number], code: number): number[] {
   const { states, cells, local, init } = space
   const parts = { stateCount: states, mode: local ? 'local' as const : 'totalistic' as const, code, localRule: local ? codeToLocalRule(code, states) : '', neighborhood: cells }
-  const found = detectGliders(parts, { ...GLIDERS_DEFAULTS, votes: 1, init: init as AnalysisInitMode })
-  if (!found.hasGliders) throw Error(`${space.key} ${code}: the dataset has gliders, the test finds none`)
-  return String(found.starts - 1)
+  const { hasGliders, foundAt } = detectGliders(parts, { ...GLIDERS_DEFAULTS, init: init as AnalysisInitMode })
+  if (!hasGliders || !foundAt) throw Error(`${space.key} ${code}: the dataset has gliders, the test finds none`)
+  return [foundAt.start, foundAt.row, foundAt.cell]
 }
 
 const columns = Object.fromEntries(SPACES.map((space) => {
@@ -74,7 +74,7 @@ const columns = Object.fromEntries(SPACES.map((space) => {
   return [key, {
     name, init, states, cells, local,
     classes: rules.map((r) => letter(CLASSES, r.class)).join(''),
-    gliders: rules.map((r, code) => (r.gliders === '1' ? gliderStart(space, code) : '.')).join(''),
+    gliders: Object.fromEntries(rules.flatMap((r, code) => (r.gliders === '1' ? [[code, gliderPlace(space, code)]] : []))),
     ...(names.includes('transient_group') ? { groups: rules.map((r) => (r.transient_group ? letter(GROUPS, r.transient_group) : '.')).join('') } : {}),
   }]
 }))
@@ -139,7 +139,6 @@ writeFileSync('public/dataset.html', `<!doctype html>
       .hint { font-size: .875rem; }
       .tiles { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, 201px); gap: 1.25rem 1rem; }
       .tiles canvas { display: block; width: 100%; aspect-ratio: 201 / 160; background: #f4f7f8; margin-bottom: .25rem; }
-      .tall canvas { aspect-ratio: 201 / 300; }
       .tiles li { font-size: .875rem; line-height: 1.4; }
       .tiles a { display: block; }
       .notes { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1.5rem; }

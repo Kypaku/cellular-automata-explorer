@@ -1,18 +1,19 @@
 // The script of public/dataset.html. scripts/dataset-page.ts puts it into the page as it is, and
 // tests/dataset-page.test.mjs imports the functions without a document. The page data (#data) holds
-// one letter per rule for the class and one digit for the gliders, see dataset-page.ts.
+// one letter per rule for the class, and the place of a glider for the rules that have some, see
+// dataset-page.ts.
 
 export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', S: 'Stable', C: 'Chaotic', X: 'Complex', U: 'Undefined' }
 export const GROUPS = { l: 'long', s: 'short', t: 'steep', u: 'unresolved' }
 export const WIDTH = 201
 export const HEIGHT = 160
-/** The rows that the glider test looks at. */
-export const GLIDERS_FROM = 300
-export const GLIDERS_HEIGHT = 300
+/** Rows of a run of the glider test, and how many of them a picture shows above its glider. */
+export const GLIDERS_ROWS = 600
+export const ABOVE = 20
 
 const className = (column, code) => CLASSES[column.classes[code]]
-/** `gliders` holds the first start that showed a glider, or a dot. */
-const hasGliders = (column, code) => column.gliders[code] !== '.'
+/** `gliders` holds [start, row, cell] of a glider by the code of the rule. */
+const hasGliders = (column, code) => Object.hasOwn(column.gliders, code)
 const groupName = (column, code) => GROUPS[column.groups?.[code]]
 
 /** Codes behind one number of the table: `row` is a class or `Gliders`, `filter` one of `filters()`. */
@@ -54,14 +55,13 @@ function random(seed) {
 }
 
 /**
- * The rows of a start that the class test looked at, or the glider test with `gliders`: the first start,
- * or the first one that showed a glider. The same generator and seed as src/utils/analysis (evolve.ts,
- * shared.ts), so the same cells.
+ * The rows that the class test looked at in its first start or, with `gliders`, the part of a run of the
+ * glider test where a glider begins, `mark` being its place there. The same generator and seed as
+ * src/utils/analysis (evolve.ts, shared.ts), so the same cells.
  */
 export function picture(column, code, gliders) {
-  const from = gliders ? GLIDERS_FROM : 0
-  const height = gliders ? GLIDERS_HEIGHT : HEIGHT
-  const start = gliders ? Number(column.gliders[code]) : 0
+  const [start, row0, cell] = gliders ? column.gliders[code] : [0, 0, 0]
+  const from = Math.max(0, Math.min(row0 - ABOVE, GLIDERS_ROWS - HEIGHT))
   const { states, cells, local, init } = column
   let row = new Uint8Array(WIDTH)
   if (init === 'single') row[WIDTH >> 1] = 1
@@ -80,7 +80,7 @@ export function picture(column, code, gliders) {
   const rows = []
   for (let y = 0; ; y++) {
     if (y >= from) rows.push(row)
-    if (rows.length === height) return rows
+    if (rows.length === HEIGHT) return { from, rows, mark: gliders ? { x: cell, y: row0 - from } : null }
     const next = new Uint8Array(WIDTH)
     for (let x = 0; x < WIDTH; x++) {
       let index = 0
@@ -108,13 +108,21 @@ function start() {
   }
 
   function draw(canvas, column, code, gliders) {
-    const rows = picture(column, code, gliders)
+    const { rows, mark } = picture(column, code, gliders)
     canvas.width = WIDTH
-    canvas.height = rows.length
+    canvas.height = HEIGHT
     const context = canvas.getContext('2d')
-    const image = context.createImageData(WIDTH, rows.length)
+    const image = context.createImageData(WIDTH, HEIGHT)
     rows.forEach((row, y) => row.forEach((v, x) => image.data.set([...palette[v], 255], (y * WIDTH + x) * 4)))
     context.putImageData(image, 0, 0)
+    if (mark) {
+      for (const [lineWidth, strokeStyle] of [[5, '#fff'], [2.5, '#d6002f']]) {
+        Object.assign(context, { lineWidth, strokeStyle })
+        context.beginPath()
+        context.arc(mark.x + 0.5, mark.y + 0.5, 11, 0, 7)
+        context.stroke()
+      }
+    }
     canvas.parentNode.href = link(column, code, rows[0])
   }
 
@@ -166,7 +174,7 @@ function start() {
       ...(options.length ? [chips] : []),
       ...(about[filter] ? [el('p', { innerHTML: about[filter] })] : []),
       el('p', { className: 'hint', textContent: row === 'Gliders' ? pictures.gliders : pictures.class }),
-      el('ul', { className: row === 'Gliders' ? 'tiles tall' : 'tiles' }, ...tiles),
+      el('ul', { className: 'tiles' }, ...tiles),
     )
   }
 
