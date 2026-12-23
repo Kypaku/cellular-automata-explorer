@@ -111,8 +111,8 @@ for (const space of spaces) {
       coverage: cls.stats.defectCoverage === undefined ? null : Math.round(cls.stats.defectCoverage * 1e4) / 1e4,
       background: cls.stats.backgroundPeriod === undefined ? null : `${cls.stats.backgroundPeriod}/${cls.stats.backgroundShift}`,
       gliders: gl.hasGliders,
-      glidersShift: gl.bestShift,
-      glidersDy: gl.bestDy,
+      glidersVotes: `${gl.votes}/${gl.starts}`,
+      glidersSpeed: gl.speed,
     })
   }
   console.log(`${space}: ${Date.now() - t0} ms`)

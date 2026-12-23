@@ -390,8 +390,8 @@ describe('cx022 short hot-loop experiments', () => {
   const detectors: [string, (parts: RuleParts) => unknown][] = [
     ['classify 201x160', p => classifyRule(p, ANALYSIS_DEFAULTS)],
     ['Fields 201x160', p => detectFields(p, FIELDS_DEFAULTS)],
-    ['Gliders 201x200', p => detectGliders(p, GLIDERS_DEFAULTS)],
-    ['Gliders all (search enabled) 201x200', p => detectGliders(p, { ...GLIDERS_DEFAULTS, condition: 'all' })],
+    ['Gliders 201x600, up to 5 starts', p => detectGliders(p, GLIDERS_DEFAULTS)],
+    ['Gliders all 201x600, up to 5 starts', p => detectGliders(p, { ...GLIDERS_DEFAULTS, condition: 'all' })],
     ['Lines 201x200', p => detectLines(p, LINES_DEFAULTS)],
     ['Chaos 201x200', p => detectChaos(p, CHAOS_DEFAULTS)],
     ['Chaos2 201x200', p => detectChaos2(p, CHAOS2_DEFAULTS)],

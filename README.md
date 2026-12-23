@@ -68,7 +68,7 @@ sample of them, or already-tagged rules) and tags the results:
 |---|---|---|
 | Classification | `Dead`/`Fixed`/`Periodic`/`Stable`/`Chaotic`/`Complex`/`Undefined` | The automaton's base behavior class (mutually exclusive tags). |
 | Fields | `Fields` | Tiles the diagram into blocks and looks for a repeating (possibly shifting) pattern: at least K% of the non-uniform blocks, and at least two matches (single-color blocks are not counted). |
-| Gliders | `Gliders` | Looks for a localized structure that reappears shifted sideways within the light cone (a moving object), with guards against false positives on fields; the `all` condition also accepts a zero shift and skips the background check. |
+| Gliders | `Gliders` | Marks the cells that differ from the best repeating (possibly moving) background and follows each narrow group of them row by row; one that lasts and moves sideways is a glider. Up to 5 random starts vote. Finds the gliders of rules 54 and 110, which move over a patterned background; the `all` condition also accepts groups that stay in place. |
 | Custom search | `customSearch` | The user draws one or more templates (specific states, an "any" wildcard, and equality variables); a rule passes when none of the templates ever occur. |
 | Absence of lines | `NoLines` | Checks for full-height vertical/diagonal (any slope) solid-pattern lines; the tag marks rules with fewer than N such lines in every direction (the **absence** of lines). |
 | Chaos | `NoChaos` | Reduces the diagram to a pattern map; chaos is judged by whether the dominant pattern fails to stand out from the distribution; the tag marks the **absence** of chaos. |

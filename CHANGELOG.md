@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The glider test is new. The old one required one colour to fill at least 70 % of the diagram, so it missed
+  gliders that move over a patterned background: those of elementary rules 54 and 110 and of the long-lived
+  3-colour rules. The new one marks the cells that differ from the best repeating background and follows each
+  narrow group of them row by row; a group that lasts 20 rows and moves at least 2 cells is a glider. It runs
+  600 steps and up to 5 random starts, 3 of which must show a glider. From a random start it now finds 54, 106
+  and 110 with all their equivalents, and 20 of the 22 3-colour candidates for class 4. Its settings in the
+  panel changed accordingly.
+- Dataset: the `gliders` column is recomputed with the new test; `glider_shift` and `glider_dy` are replaced by
+  `glider_votes`, `glider_starts` and `glider_speed`.
+
 ## 0.5.1 — 2026-12-14
 
 The diagram and the rule controls fit on small screens together.

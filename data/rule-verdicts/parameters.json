@@ -1,5 +1,5 @@
 {
-  "generator": "CA2026 0.5.0, scripts/export-dataset.ts",
+  "generator": "CA2026 0.5.1, scripts/export-dataset.ts",
   "analysis": {
     "width": 201,
     "height": 160,
@@ -11,18 +11,15 @@
   },
   "gliders": {
     "width": 201,
-    "height": 200,
+    "height": 600,
     "init": "random",
-    "blockWidth": 6,
-    "blockHeight": 6,
-    "maxPeriods": 6,
-    "minShift": 1,
-    "minMatches": 2,
-    "backgroundMin": 70,
-    "spaceshipRepeats": 3,
-    "spaceshipGap": 12,
-    "spaceshipStep": 8,
-    "spaceshipDetections": 3,
+    "window": 300,
+    "starts": 5,
+    "votes": 3,
+    "minLength": 20,
+    "maxWidth": 20,
+    "gap": 3,
+    "minDrift": 2,
     "condition": "moving"
   }
 }

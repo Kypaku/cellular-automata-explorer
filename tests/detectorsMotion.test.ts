@@ -1,8 +1,8 @@
-// Exact motion/geometry oracles; all detectors and the evolver are real.
+// Exact motion/geometry oracles; all detectors and the evolver are real. The glider
+// detector's own oracles are in analysisGliders.test.ts.
 import { describe, expect, it } from 'vitest'
 import type { GlidersOptions, LinesOptions, RuleParts } from '../src/types/ca'
 import { codeToLocalRule } from '../src/utils/caMath'
-import { evolveRows } from '../src/utils/analysis/evolve'
 import { detectGliders } from '../src/utils/analysis/gliders'
 import { detectLines } from '../src/utils/analysis/lines'
 import { isUniformPatch, patchesEqual } from '../src/utils/analysis/patches'
@@ -13,11 +13,8 @@ const elementary = (code: number): RuleParts => ({
 })
 
 const motion = (overrides: Partial<GlidersOptions> = {}): GlidersOptions => ({
-  width: 32, height: 8, init: 'single',
-  blockWidth: 3, blockHeight: 2, maxPeriods: 3,
-  minShift: 1, minMatches: 3, backgroundMin: 80,
-  spaceshipRepeats: 2, spaceshipGap: 2, spaceshipStep: 1, spaceshipDetections: 2,
-  condition: 'moving', ...overrides,
+  width: 32, height: 8, init: 'single', window: 4, starts: 1, votes: 1,
+  minLength: 3, maxWidth: 4, gap: 1, minDrift: 1, condition: 'moving', ...overrides,
 })
 
 const lines = (overrides: Partial<LinesOptions> = {}): LinesOptions => ({
@@ -26,7 +23,6 @@ const lines = (overrides: Partial<LinesOptions> = {}): LinesOptions => ({
   ignoreBackground: true, maxPeriod: 1, maxDrift: 1, ...overrides,
 })
 
-const noMotion = { hasGliders: false, matches: 0, bestShift: 0, bestDy: 0, bestX0: -1 }
 const noLines = { hasLines: false, direction: null, lineCount: 0, blockSize: 1, period: 1 }
 const diagonal = { hasLines: true, direction: 'diagonal', lineCount: 1, blockSize: 1, period: 1 }
 const field = (...rows: number[][]): Uint8Array[] => rows.map((row) => Uint8Array.from(row))
@@ -37,97 +33,6 @@ const alternatingMover: RuleParts = {
   stateCount: 3, mode: 'local', code: 0,
   localRule: '000000000222222222111111111',
 }
-
-describe('real glider detector: known translations', () => {
-  it('rule 0 has no moving recurrence even with the locality gate disabled', () => {
-    // Existing rule-0 test covers condition "all"; this exercises moving mode.
-    expect(detectGliders(elementary(0), motion({ backgroundMin: 0 }))).toEqual(noMotion)
-  })
-
-  it.each(['all', 'moving', 'bidirectional'] as const)(
-    'rule 255 fills the field and has no gliders under %s', (condition) => {
-      expect(detectGliders(elementary(255), motion({ condition, backgroundMin: 0 }))).toEqual(noMotion)
-    },
-  )
-
-  it.each([
-    { code: 184, shift: 3, x0: 14 },
-    { code: 170, shift: -3, x0: 13 },
-  ])('rule $code confirms three recurrences with displacement $shift', ({ code, shift, x0 }) => {
-    // 184 moves an isolated car right; 170 copies the right neighbour (left shift).
-    // The whole run stays away from the periodic boundary.
-    expect(detectGliders(elementary(code), motion())).toEqual({
-      hasGliders: true, matches: 3, bestShift: shift, bestDy: 3, bestX0: x0,
-    })
-  })
-
-  it('a right-moving car does not satisfy bidirectional motion', () => {
-    expect(detectGliders(elementary(184), motion({ condition: 'bidirectional' }))).toEqual({
-      hasGliders: false, matches: 3, bestShift: 3, bestDy: 3, bestX0: 14,
-    })
-  })
-
-  it('minShift includes the last available displacement and rejects one cell more', () => {
-    // The reference row is height − blockHeight − maxDy = 8 − 1 − 3 = 4, where the car
-    // started at 16 has reached 20: the first 3-wide patch holding it starts at 18.
-    const opts = motion({ blockHeight: 1, maxPeriods: 3, minMatches: 1, minShift: 3 })
-    expect(detectGliders(elementary(184), opts)).toEqual({
-      hasGliders: true, matches: 1, bestShift: 3, bestDy: 3, bestX0: 18,
-    })
-    expect(detectGliders(elementary(184), { ...opts, minShift: 4 })).toEqual(noMotion)
-  })
-
-  it('height minus blockHeight limits hits, including the last complete patch', () => {
-    const opts = motion({ height: 5, maxPeriods: 100 })
-    const threeHits = { matches: 3, bestShift: 3, bestDy: 3, bestX0: 14 }
-    expect(detectGliders(elementary(184), opts)).toEqual({ hasGliders: true, ...threeHits })
-    expect(detectGliders(elementary(184), { ...opts, minMatches: 4 })).toEqual({
-      hasGliders: false, ...threeHits,
-    })
-  })
-
-  it('locality accepts exactly 95 percent background and rejects just above it', () => {
-    // One live cell per 20-cell row: exactly 19/20 background in every generation.
-    const opts = motion({ width: 20, height: 6, backgroundMin: 95 })
-    expect(detectGliders(elementary(184), opts)).toEqual({
-      hasGliders: true, matches: 3, bestShift: 3, bestDy: 3, bestX0: 8,
-    })
-    expect(detectGliders(elementary(184), { ...opts, backgroundMin: 95.01 })).toEqual(noMotion)
-  })
-
-  it('a one-cell-wide temporal patch detects motion, while a 1x1 patch is uniform', () => {
-    expect(detectGliders(elementary(184), motion({ blockWidth: 1 }))).toEqual({
-      hasGliders: true, matches: 3, bestShift: 3, bestDy: 3, bestX0: 16,
-    })
-    expect(detectGliders(elementary(184), motion({ blockWidth: 1, blockHeight: 1 }))).toEqual(noMotion)
-  })
-
-  it('a patch spanning the full width cannot translate inside the diagram', () => {
-    expect(detectGliders(elementary(184), motion({ blockWidth: 32 }))).toEqual(noMotion)
-  })
-
-  it('three-state colour-changing motion recurs every two generations', () => {
-    expect(detectGliders(alternatingMover, motion({ minMatches: 2 }))).toEqual({
-      hasGliders: true, matches: 2, bestShift: 4, bestDy: 4, bestX0: 14,
-    })
-  })
-
-  it('rule 110 has a left-moving edge recurrence in a small window', () => {
-    // Independent finite oracle, not an assertion that a single seed produces
-    // an isolated spaceship: the 001/011 edge repeats while the live region grows.
-    const opts = motion({ width: 16, height: 4, minMatches: 2, backgroundMin: 0 })
-    const { rows } = evolveRows(elementary(110), { width: 16, height: 4, keep: 4, init: 'single' })
-    expect(rows.map((row) => [...row.slice(4, 10)])).toEqual([
-      [0, 0, 0, 0, 1, 0],
-      [0, 0, 0, 1, 1, 0],
-      [0, 0, 1, 1, 1, 0],
-      [0, 1, 1, 0, 1, 0],
-    ])
-    expect(detectGliders(elementary(110), opts)).toEqual({
-      hasGliders: true, matches: 2, bestShift: -2, bestDy: 2, bestX0: 5,
-    })
-  })
-})
 
 describe('real line detector: motion, periods and finite geometry', () => {
   it.each([184, 170])('rule %d has one full-height diagonal before wrapping', (code) => {
@@ -161,7 +66,7 @@ describe('real line detector: motion, periods and finite geometry', () => {
   })
 
   it.each([0, 1])('requested %dx%d geometry has no temporal evidence', (size) => {
-    expect(detectGliders(elementary(184), motion({ width: size, height: size }))).toEqual(noMotion)
+    expect(detectGliders(elementary(184), motion({ width: size, height: size })).hasGliders).toBe(false)
     expect(detectLines(elementary(184), lines({ width: size, height: size }))).toEqual(noLines)
   })
 

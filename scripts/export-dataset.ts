@@ -60,7 +60,7 @@ const round = (v: number | undefined) => (v === undefined ? '' : String(Math.rou
 
 const COLUMNS = [
   'code', 'init', 'table', 'class', 'votes', 'starts', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
-  'background_period', 'background_shift', 'gliders', 'glider_shift', 'glider_dy', 'url',
+  'background_period', 'background_shift', 'gliders', 'glider_votes', 'glider_starts', 'glider_speed', 'url',
 ]
 // Only in the 3-colour table, before `url`; empty for the rules that are not Complex.
 const TRANSIENT_COLUMNS = ['transient_cells', 'transient', 'transient_growth', 'transient_group']
@@ -98,7 +98,7 @@ function rows(space: Space): { csv: string; counts: Record<string, Record<string
       lines.push([
         code, init, table(space, code), cls.tag, s.votes ?? 1, s.starts ?? 1, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
         round(s.defectCoverage), s.backgroundPeriod ?? '', s.backgroundShift ?? '', gl.hasGliders ? 1 : 0,
-        gl.hasGliders ? gl.bestShift : '', gl.hasGliders ? gl.bestDy : '',
+        gl.votes, gl.starts, gl.hasGliders ? gl.speed : '',
         ...(withTransients ? (cls.tag === 'Complex' ? transientCells(code) : ['', '', '', '']) : []), link(space, code, init),
       ].join(','))
     }

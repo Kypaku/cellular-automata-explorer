@@ -204,35 +204,27 @@ export const FIELDS_DEFAULTS = {
 }
 
 // Default parameters for the standalone "gliders" test (run separately from the
-// class analysis, since its tag can coexist with any class). A reference patch
-// blockWidth×blockHeight is taken at the top of the diagram; the test walks down
-// in time and, for every time offset dy up to maxPeriods×blockHeight, looks for
-// an identical patch shifted horizontally within the light cone (|shift| <= dy).
-// A rule is tagged GLIDERS_TAG when at least `minMatches` such shifted copies
-// (moving by at least `minShift` cells) are found — the signature of a glider or
-// spaceship translating across the lattice.
+// class analysis, since its tag can coexist with any class). See utils/analysis/gliders.ts:
+// narrow structures that differ from the best periodic background are followed row by
+// row over the last `window` rows; one that lasts `minLength` rows and moves `minDrift`
+// cells is a glider. Gliders of class-4 rules often appear only once the random start
+// has thinned out, hence the long run. With these values, of the 256 elementary rules
+// from a random start 54, 106 and 110 and all their mirror and colour-swap equivalents
+// have gliders (41 and its equivalents are periodic by step 600 on 201 cells), and so
+// have 7 rules whose stripes carry a moving dislocation (57, 84, 99, 113, 145, 184, 212).
 export const GLIDERS_DEFAULTS = {
   width: 201, // W of the evolved generation
-  height: 200, // H of the evolved generation
+  height: 600, // H of the evolved generation
   init: 'random' as 'random' | 'single', // 'random' | 'single'
-  blockWidth: 6, // W of the reference patch
-  blockHeight: 6, // H of the reference patch
-  maxPeriods: 6, // K: search down to y = maxPeriods × blockHeight
-  minShift: 1, // minimum |horizontal shift| that counts as movement
-  minMatches: 2, // shifted copies required to confirm a glider/spaceship
-  backgroundMin: 70, // min % the dominant (background) value must fill — gliders live
-  // on a mostly-quiescent background; space-filling fields (~50/50) are rejected.
-  spaceshipRepeats: 3, // K: same-column repeats (from the bottom up) that mark a
-  spaceshipGap: 12, //    stationary "spaceship" (oscillator / striped field); N = max
-  //                     gap in rows between consecutive repeats. In the 'moving'
-  //                     conditions such in-place repeaters are excluded (a real
-  //                     glider leaves its column and never repeats in place).
-  spaceshipStep: 8, // xStep: sideways stride between the columns re-checked after the
-  spaceshipDetections: 3, // K2: stepped columns that must ALL repeat in place before the
-  //                        gate fires — one in-place column cannot tell a lone stationary
-  //                        spaceship from a space-filling field, several stepped ones can.
-  // Which recurrences count: 'all' (incl. zero-shift oscillators), 'moving'
-  // (nonzero shift only), 'bidirectional' (require movers both left and right).
+  window: 300, // rows at the end of the run that are searched
+  starts: 5, // random starts tried at most
+  votes: 3, // starts that must show a glider
+  minLength: 20, // rows a structure must be followed for
+  maxWidth: 20, // widest a structure may get, in cells
+  gap: 3, // background cells (per cell of radius) that still join two defects
+  minDrift: 2, // cells a structure must move relative to the background
+  // Which structures count: 'all' (also ones that stay in place), 'moving'
+  // (they must drift), 'bidirectional' (gliders moving both left and right).
   condition: 'moving' as 'all' | 'moving' | 'bidirectional',
 }
 

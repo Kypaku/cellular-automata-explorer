@@ -26,10 +26,10 @@ carries its summary. It narrows the list down to 22 rules (12 up to colour swap)
 
 | Space, start | Dead | Fixed | Periodic | Stable | Chaotic | Complex | Undefined | gliders |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| elementary, random | 24 | 43 | 82 | 63 | 29 | 15 | 0 | 39 |
-| elementary, single cell | 44 | 23 | 50 | 64 | 44 | 16 | 15 | 92 |
-| 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 18 |
-| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 2 |
+| elementary, random | 24 | 43 | 82 | 63 | 29 | 15 | 0 | 17 |
+| elementary, single cell | 44 | 23 | 50 | 64 | 44 | 16 | 15 | 114 |
+| 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 86 |
+| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 0 |
 
 ## Transients: which `Complex` rules keep going
 
@@ -67,7 +67,15 @@ growth of at most 0.02 here and the 38 logarithmic ones 0.14 to 0.42; all of the
 are `short`, and the ninth, rule 110, is the only elementary rule in `long`. The remaining 14 (exponential,
 affine and fractal) are `steep` or `unresolved`.
 
-## Changes since version 0.5.0
+## Changes since version 0.5.0-r2
+
+The glider test is new; the classes are the same. The old test required one colour to fill at least 70 % of
+the diagram. Gliders that move over a patterned background failed that, so it found none in elementary 54
+and 110 nor in any of the 22 `long` 3-colour rules, and counted the edges of nested triangles instead. The new
+test is described under [Method](#method). `glider_shift` and `glider_dy` are replaced by `glider_votes`,
+`glider_starts` and `glider_speed`.
+
+## Changes in version 0.5.0-r2
 
 Only additions and one correction in this text; the verdicts are the same.
 
@@ -114,8 +122,19 @@ find candidates and to compare rule spaces, then look at the rules.
   elementary rules it names, ten carry one moving diagonal (6, 20, 38, 52, 134, 148, 155, 166, 180,
   211), and six draw a nested triangle that changes fewer cells per step than the 0.12 threshold
   (60, 102, 153, 169, 195, 225).
-- The glider test also counts the edges of large nested triangles as moving structures
-  (elementary 18, 146, 182; 3-colour 69, 357, 1565).
+- Gliders from a random start. Elementary: 54, 106 and 110 with all their mirror images and colour swaps (10
+  rules; 41 and its equivalents are periodic by step 600 on this ring), and 7 rules whose stripes carry a moving
+  dislocation, like the jams of traffic rule 184 (57, 84, 99, 113, 145, 184, 212). 3-colour: 20 of the 22 `long`
+  rules (not 65 and its twin 593), 19 of the 53 `steep` ones (including 2049 from Wolfram's list), 29 of the
+  87 `short` ones, whose gliders are still about at step 600 on 201 cells, 3 `unresolved`, 4 `Periodic` and 11
+  `Chaotic` (63, 173, 231, 529, 646, 740, 1325, 1330, 1388, 1541, 1547). In these 11 a narrow strip of chaos
+  between large triangles can last 20 rows and drift; the test cannot tell it from a glider. 2-colour 5-cell:
+  none.
+- The glider test misses gliders that do not last: in 3-colour 543, 1883 and 1889 diagonal gliders cross
+  the field early on, but by step 300 the chaos has swallowed them. Wolfram's class 4 codes 357 and 1329 are
+  `short`: their gliders are gone by step 300 on a ring of 201 cells.
+- From a single cell a structure that moves on an empty background counts, so a lone moving cell or
+  diagonal line is a glider: 114 elementary rules, all 64 `Stable` ones among them.
 
 ### Against a published list
 
@@ -158,9 +177,17 @@ wins. The vote ends early when the first three starts agree or the leader can no
 overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Stable`, `Periodic`,
 `Fixed`, `Dead`.
 
-**Gliders** (200 generations): a 6 × 6 block of a late row that is not just a cell repeating in
-place is searched for in earlier rows, shifted sideways; at least 2 shifted copies on a
-background that fills ≥ 70 % of the row count as a glider.
+**Gliders** (600 generations, rows 300–599 examined): the background is the period p ≤ 8 and
+shift s (|s| ≤ p·radius) with which row y equals row y − p shifted by s in the most cells; a
+background that moves is used only if it fits at least 5 % of the cells better than the best one
+that stands still. Cells that differ from it are defects. In every row the defects are grouped,
+background gaps of up to 3 cells (6 for the 5-cell rules) still joining a group, and each group is
+linked to the groups of the previous row that it comes within the radius of. A group linked to
+exactly one group, which is linked to it alone, continues that group's track; a merge, a split, a
+birth or a death ends tracks. A track that lasts at least 20 rows, is never wider than 20 cells
+and moves at least 2 cells relative to the background is a glider. Up to 5 random starts are run,
+and a rule has gliders when 3 of them show one; the run stops as soon as the answer is settled. A
+single-cell start is run once.
 
 **Transient** (`scripts/transients.c`): uniform random starts on rings of 10, 15, 20, 25, 30, 35, 40, 50, 60,
 80, 100, 130, 160, 200, 250, 300 and 400 cells. At least 200 starts per ring, then in steps of 20 until the 95 %
@@ -190,7 +217,8 @@ Full description: the "For researchers" section of the
 | `defect_coverage` | share of window cells within 4 cells of such a cell (flux ≥ 0.12 only) |
 | `background_period`, `background_shift` | period p and sideways shift s of that background |
 | `gliders` | 1 when moving localized structures were found, else 0 |
-| `glider_shift`, `glider_dy` | the matched copy is `glider_shift` cells sideways and `glider_dy` rows earlier |
+| `glider_votes`, `glider_starts` | how many of the glider test's starts showed a glider, and how many were run |
+| `glider_speed` | cells per step, relative to the background, of the longest glider in the first start that showed one (+ = to the right) |
 | `transient_cells` | only in `totalistic-3color.csv`, as the next three, and only for `Complex` rules: the largest ring on which at least 95 % of the starts repeated (400 is the largest tried) |
 | `transient` | mean transient on that ring, in steps |
 | `transient_growth` | slope of log(transient) over log(cells) from 100 cells up: 0 = does not depend on the ring, 1 = proportional to it. Empty with fewer than three such rings and for `unresolved` rules |

@@ -13,6 +13,9 @@ import type {
   RuleSnapshot,
 } from '../types/ca'
 
+// Time after which a frame of the scan hands control back to the page.
+const FRAME_BUDGET_MS = 25
+
 /** Callback invoked with the gliders verdict for each scanned rule. */
 export type ApplyGliders = (hasGliders: boolean, parts: RuleParts, snapshot: RuleSnapshot) => void
 
@@ -29,16 +32,13 @@ export interface GlidersAnalysisStartParams {
   width: number
   height: number
   init: AnalysisInitMode
-  blockWidth: number
-  blockHeight: number
-  maxPeriods: number
-  minShift: number
-  minMatches: number
-  backgroundMin: number
-  spaceshipRepeats: number
-  spaceshipGap: number
-  spaceshipStep: number
-  spaceshipDetections: number
+  window: number
+  starts: number
+  votes: number
+  minLength: number
+  maxWidth: number
+  gap: number
+  minDrift: number
   condition: GliderCondition
   sourceMode?: AnalysisSourceMode
   sampleCount?: number
@@ -78,8 +78,7 @@ export function useRuleGlidersAnalysis() {
     if (running.value) {
       return
     }
-    const { stateCount, mode, width, height, init, blockWidth, blockHeight, maxPeriods, minShift, minMatches, apply } =
-      params
+    const { stateCount, mode, width, height, init, apply } = params
     const from = Number.isFinite(params.from) ? Math.max(0, Math.floor(params.from)) : 0
     const to = Number.isFinite(params.to) ? Math.max(from, Math.floor(params.to)) : from
     const ruleItems = params.sourceMode === 'tags' ? params.rules || [] : null
@@ -105,6 +104,8 @@ export function useRuleGlidersAnalysis() {
     running.value = true
 
     let index = 0
+    // Up to 25 rules per frame, but one rule runs up to `starts` long runs (tens of
+    // milliseconds), so a frame also ends after FRAME_BUDGET_MS.
     const batchSize = 25
 
     const step = () => {
@@ -112,7 +113,9 @@ export function useRuleGlidersAnalysis() {
         return
       }
       const batchEnd = Math.min(total.value - 1, index + batchSize - 1)
-      while (running.value && index <= batchEnd) {
+      const batchStart = index
+      const deadline = performance.now() + FRAME_BUDGET_MS
+      while (running.value && index <= batchEnd && (index === batchStart || performance.now() < deadline)) {
         let parts: RuleParts
         let snapshot: RuleSnapshot
         if (ruleItems) {
@@ -140,16 +143,13 @@ export function useRuleGlidersAnalysis() {
         const { hasGliders } = detectGliders(parts, {
           width,
           height,
-          blockWidth,
-          blockHeight,
-          maxPeriods,
-          minShift,
-          minMatches,
-          backgroundMin: params.backgroundMin,
-          spaceshipRepeats: params.spaceshipRepeats,
-          spaceshipGap: params.spaceshipGap,
-          spaceshipStep: params.spaceshipStep,
-          spaceshipDetections: params.spaceshipDetections,
+          window: params.window,
+          starts: params.starts,
+          votes: params.votes,
+          minLength: params.minLength,
+          maxWidth: params.maxWidth,
+          gap: params.gap,
+          minDrift: params.minDrift,
           condition: params.condition,
           init,
         })

@@ -13,9 +13,8 @@ const params = (overrides: Partial<Params> = {}): Params => ({
   memorySize: 5, sequenceLength: 3, health: 7, stagnantRepeats: 2,
   cutTop: 10, minBlock: 1, maxBlock: 3, blockStep: 2, lineCount: 2,
   ignoreBackground: true, maxPeriod: 4, maxDrift: 2,
-  blockWidth: 3, blockHeight: 4, maxPeriods: 5, minShift: 1, minMatches: 2,
-  backgroundMin: 70, spaceshipRepeats: 3, spaceshipGap: 2, spaceshipStep: 4,
-  spaceshipDetections: 2, condition: 'moving', apply: vi.fn(), ...overrides,
+  window: 10, starts: 4, votes: 2, minLength: 6, maxWidth: 8, gap: 1, minDrift: 3,
+  condition: 'moving', apply: vi.fn(), ...overrides,
 })
 
 const survival = (survived: boolean): AgentSurvivalResult => ({
@@ -52,7 +51,7 @@ beforeEach(() => {
     hasLines: false, direction: null, lineCount: 0, blockSize: 1, period: 1,
   })
   vi.spyOn(analysis, 'detectGliders').mockReturnValue({
-    hasGliders: true, matches: 3, bestShift: 1, bestDy: 2, bestX0: 0,
+    hasGliders: true, votes: 2, starts: 2, gliders: 1, speed: 0.5, backgroundPeriod: 1, backgroundShift: 0,
   })
 })
 
@@ -198,7 +197,7 @@ describe.each(cases)('$name analysis', ({ name, create, detector }) => {
   it('counts both verdicts and forwards all detector-specific options', () => {
     vi.mocked(analysis.detectAgentSurvival).mockReturnValueOnce(survival(false))
     vi.mocked(analysis.detectLines).mockReturnValueOnce({ hasLines: true, direction: 'vertical', lineCount: 2, blockSize: 1, period: 1 })
-    vi.mocked(analysis.detectGliders).mockReturnValueOnce({ hasGliders: false, matches: 0, bestShift: 0, bestDy: 0, bestX0: 0 })
+    vi.mocked(analysis.detectGliders).mockReturnValueOnce({ hasGliders: false, votes: 0, starts: 3, gliders: 0, speed: 0, backgroundPeriod: 1, backgroundShift: 0 })
     const api = create()
     const p = params({ to: 1 })
     api.start(p)
@@ -210,7 +209,7 @@ describe.each(cases)('$name analysis', ({ name, create, detector }) => {
       ? { ...common, memorySize: 5, sequenceLength: 3, health: 7, stagnantRepeats: 2 }
       : name === 'lines'
         ? { ...common, cutTop: 10, minBlock: 1, maxBlock: 3, blockStep: 2, lineCount: 2, ignoreBackground: true, maxPeriod: 4, maxDrift: 2 }
-        : { ...common, blockWidth: 3, blockHeight: 4, maxPeriods: 5, minShift: 1, minMatches: 2, backgroundMin: 70, spaceshipRepeats: 3, spaceshipGap: 2, spaceshipStep: 4, spaceshipDetections: 2, condition: 'moving' }
+        : { ...common, window: 10, starts: 4, votes: 2, minLength: 6, maxWidth: 8, gap: 1, minDrift: 3, condition: 'moving' }
     expect(analysis[detector]).toHaveBeenNthCalledWith(1, expect.any(Object), options)
   })
 

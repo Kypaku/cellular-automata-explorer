@@ -30,16 +30,13 @@ const emit = defineEmits(['run', 'stop', 'undo-found', 'clear-tag'])
 // makes the tags/analysis tab hard to scroll through.
 const collapsed = ref(true)
 
-const blockWidth = ref(GLIDERS_DEFAULTS.blockWidth)
-const blockHeight = ref(GLIDERS_DEFAULTS.blockHeight)
-const maxPeriods = ref(GLIDERS_DEFAULTS.maxPeriods)
-const minShift = ref(GLIDERS_DEFAULTS.minShift)
-const minMatches = ref(GLIDERS_DEFAULTS.minMatches)
-const backgroundMin = ref(GLIDERS_DEFAULTS.backgroundMin)
-const spaceshipRepeats = ref(GLIDERS_DEFAULTS.spaceshipRepeats)
-const spaceshipGap = ref(GLIDERS_DEFAULTS.spaceshipGap)
-const spaceshipStep = ref(GLIDERS_DEFAULTS.spaceshipStep)
-const spaceshipDetections = ref(GLIDERS_DEFAULTS.spaceshipDetections)
+const windowRows = ref(GLIDERS_DEFAULTS.window)
+const starts = ref(GLIDERS_DEFAULTS.starts)
+const votes = ref(GLIDERS_DEFAULTS.votes)
+const minLength = ref(GLIDERS_DEFAULTS.minLength)
+const maxWidth = ref(GLIDERS_DEFAULTS.maxWidth)
+const gap = ref(GLIDERS_DEFAULTS.gap)
+const minDrift = ref(GLIDERS_DEFAULTS.minDrift)
 const condition = ref<GliderCondition>(GLIDERS_DEFAULTS.condition)
 
 // The tag that found rules are attached to. Defaults to the built-in Gliders tag
@@ -63,28 +60,22 @@ function clampInt(value: number, min: number, max: number, fallback: number): nu
 }
 
 function onRun(config: AnalysisRunConfig): void {
-  blockWidth.value = clampInt(blockWidth.value, 1, 64, GLIDERS_DEFAULTS.blockWidth)
-  blockHeight.value = clampInt(blockHeight.value, 1, 64, GLIDERS_DEFAULTS.blockHeight)
-  maxPeriods.value = clampInt(maxPeriods.value, 1, 50, GLIDERS_DEFAULTS.maxPeriods)
-  minShift.value = clampInt(minShift.value, 1, 32, GLIDERS_DEFAULTS.minShift)
-  minMatches.value = clampInt(minMatches.value, 1, 20, GLIDERS_DEFAULTS.minMatches)
-  backgroundMin.value = clampInt(backgroundMin.value, 0, 100, GLIDERS_DEFAULTS.backgroundMin)
-  spaceshipRepeats.value = clampInt(spaceshipRepeats.value, 1, 50, GLIDERS_DEFAULTS.spaceshipRepeats)
-  spaceshipGap.value = clampInt(spaceshipGap.value, 1, 200, GLIDERS_DEFAULTS.spaceshipGap)
-  spaceshipStep.value = clampInt(spaceshipStep.value, 1, 200, GLIDERS_DEFAULTS.spaceshipStep)
-  spaceshipDetections.value = clampInt(spaceshipDetections.value, 1, 50, GLIDERS_DEFAULTS.spaceshipDetections)
+  windowRows.value = clampInt(windowRows.value, 1, 2000, GLIDERS_DEFAULTS.window)
+  starts.value = clampInt(starts.value, 1, 50, GLIDERS_DEFAULTS.starts)
+  votes.value = clampInt(votes.value, 1, starts.value, Math.min(starts.value, GLIDERS_DEFAULTS.votes))
+  minLength.value = clampInt(minLength.value, 2, 2000, GLIDERS_DEFAULTS.minLength)
+  maxWidth.value = clampInt(maxWidth.value, 1, 1000, GLIDERS_DEFAULTS.maxWidth)
+  gap.value = clampInt(gap.value, 0, 50, GLIDERS_DEFAULTS.gap)
+  minDrift.value = clampInt(minDrift.value, 1, 1000, GLIDERS_DEFAULTS.minDrift)
   emit('run', {
     ...config,
-    blockWidth: blockWidth.value,
-    blockHeight: blockHeight.value,
-    maxPeriods: maxPeriods.value,
-    minShift: minShift.value,
-    minMatches: minMatches.value,
-    backgroundMin: backgroundMin.value,
-    spaceshipRepeats: spaceshipRepeats.value,
-    spaceshipGap: spaceshipGap.value,
-    spaceshipStep: spaceshipStep.value,
-    spaceshipDetections: spaceshipDetections.value,
+    window: windowRows.value,
+    starts: starts.value,
+    votes: votes.value,
+    minLength: minLength.value,
+    maxWidth: maxWidth.value,
+    gap: gap.value,
+    minDrift: minDrift.value,
     condition: condition.value,
     targetTag: resolvedTargetTag.value,
   })
@@ -127,17 +118,17 @@ function onUndoFound(): void {
     >
       <template #description>
         <label class="ca-label">
-          Separate run: a reference patch {{ blockWidth }}×{{ blockHeight }} is taken from the top and
-          searched for further down in time, shifted sideways within the light cone (|shift| ≤ dy). The tag
-          «{{ resolvedTargetTag }}» is applied if at least {{ minMatches }} matches are found with a shift
-          of {{ minShift }} cell(s) or more — a sign of a moving structure (glider / spaceship). In modes
-          with a shift, the rule is checked bottom-to-top for a "stationary spaceship": if a patch
-          repeats in the same column ≥ {{ spaceshipRepeats }} times (gap ≤ {{ spaceshipGap }} rows)
-          right away in {{ spaceshipDetections }} columns in a row with a step of {{ spaceshipStep }}, this is an oscillator /
-          field standing still — such a rule is not tagged (a single repeat in a column can't be told apart from a
-          local spaceship, so a series of stepped detections is required). Additionally, a single
-          (background) colour must cover ≥ {{ backgroundMin }}% of the field. The tag is independent and
-          can coexist with any class (currently {{ modeLabel }} for {{ stateCount }} states).
+          Separate run. Gliders often move over a patterned background, not an empty one, so the test
+          first finds the best repeating background of the last {{ windowRows }} rows (period up to 8
+          rows, possibly moving sideways) and marks the cells that differ from it. A narrow group of such
+          cells (at most {{ maxWidth }} cells wide; background gaps of up to {{ gap }} cell(s) per cell of
+          the rule's radius still join it) is followed from row to row until it merges, splits or
+          disappears. If it lasts {{ minLength }} rows or more and moves at least {{ minDrift }} cell(s)
+          relative to the background, it is a glider. Chaos also leaves such groups, but they keep
+          merging and splitting. Whether a glider is visible depends on the random start, so up to
+          {{ starts }} starts are tried and the tag «{{ resolvedTargetTag }}» is applied when
+          {{ votes }} of them show a glider (a single-cell start is tried once). The tag is independent
+          and can coexist with any class (currently {{ modeLabel }} for {{ stateCount }} states).
         </label>
       </template>
 
@@ -148,50 +139,35 @@ function onUndoFound(): void {
 
         <div class="ca-inline">
           <label class="ca-field">
-            <span class="ca-field-cap">patch W</span>
-            <input class="ca-number" type="number" min="1" max="64" step="1" v-model.number="blockWidth" :disabled="running" />
+            <span class="ca-field-cap">rows searched</span>
+            <input class="ca-number" type="number" min="1" max="2000" step="1" v-model.number="windowRows" :disabled="running" />
           </label>
           <label class="ca-field">
-            <span class="ca-field-cap">patch H</span>
-            <input class="ca-number" type="number" min="1" max="64" step="1" v-model.number="blockHeight" :disabled="running" />
+            <span class="ca-field-cap">starts</span>
+            <input class="ca-number" type="number" min="1" max="50" step="1" v-model.number="starts" :disabled="running" />
           </label>
           <label class="ca-field">
-            <span class="ca-field-cap">periods K</span>
-            <input class="ca-number" type="number" min="1" max="50" step="1" v-model.number="maxPeriods" :disabled="running" />
-          </label>
-        </div>
-
-        <div class="ca-inline">
-          <label class="ca-field">
-            <span class="ca-field-cap">min shift</span>
-            <input class="ca-number" type="number" min="1" max="32" step="1" v-model.number="minShift" :disabled="running" />
-          </label>
-          <label class="ca-field">
-            <span class="ca-field-cap">min matches</span>
-            <input class="ca-number" type="number" min="1" max="20" step="1" v-model.number="minMatches" :disabled="running" />
-          </label>
-          <label class="ca-field">
-            <span class="ca-field-cap">min background (% single colour)</span>
-            <input class="ca-number" type="number" min="0" max="100" step="1" v-model.number="backgroundMin" :disabled="running" />
+            <span class="ca-field-cap">starts with a glider</span>
+            <input class="ca-number" type="number" min="1" :max="starts" step="1" v-model.number="votes" :disabled="running" />
           </label>
         </div>
 
         <div class="ca-inline">
           <label class="ca-field">
-            <span class="ca-field-cap">spaceship: repeats K</span>
-            <input class="ca-number" type="number" min="1" max="50" step="1" v-model.number="spaceshipRepeats" :disabled="running" />
+            <span class="ca-field-cap">min rows followed</span>
+            <input class="ca-number" type="number" min="2" max="2000" step="1" v-model.number="minLength" :disabled="running" />
           </label>
           <label class="ca-field">
-            <span class="ca-field-cap">spaceship: gap N (rows)</span>
-            <input class="ca-number" type="number" min="1" max="200" step="1" v-model.number="spaceshipGap" :disabled="running" />
+            <span class="ca-field-cap">max width (cells)</span>
+            <input class="ca-number" type="number" min="1" max="1000" step="1" v-model.number="maxWidth" :disabled="running" />
           </label>
           <label class="ca-field">
-            <span class="ca-field-cap">spaceship: step xStep</span>
-            <input class="ca-number" type="number" min="1" max="200" step="1" v-model.number="spaceshipStep" :disabled="running" />
+            <span class="ca-field-cap">gap (cells)</span>
+            <input class="ca-number" type="number" min="0" max="50" step="1" v-model.number="gap" :disabled="running" />
           </label>
           <label class="ca-field">
-            <span class="ca-field-cap">spaceship: detections K2</span>
-            <input class="ca-number" type="number" min="1" max="50" step="1" v-model.number="spaceshipDetections" :disabled="running" />
+            <span class="ca-field-cap">min shift (cells)</span>
+            <input class="ca-number" type="number" min="1" max="1000" step="1" v-model.number="minDrift" :disabled="running" />
           </label>
         </div>
 
@@ -204,7 +180,7 @@ function onUndoFound(): void {
               :disabled="running"
               @change="condition = 'all'"
             />
-            <span>all</span>
+            <span>also standing ones</span>
           </label>
           <label class="ca-check">
             <input
@@ -213,7 +189,7 @@ function onUndoFound(): void {
               :disabled="running"
               @change="condition = 'moving'"
             />
-            <span>no spaceships (no shift)</span>
+            <span>moving only</span>
           </label>
           <label class="ca-check">
             <input

@@ -1,268 +1,290 @@
-// "Gliders" test: detects translating localized structures (gliders / spaceships)
-// while rejecting space-filling fields via stationary-spaceship and locality gates.
+// "Gliders" test: finds localized structures that move across a periodic background.
+//
+// Gliders of class-4 rules rarely travel on an empty background. In rule 110 they move
+// through a striped "ether" of period 7, in rule 54 through a background of period 4,
+// and in the long-lived 3-colour rules the most common colour fills only 40–70 % of the
+// field. So the test does not look at colours but at defects: cells that differ from
+// the best periodic, possibly shifting background (found as in the class test, but a
+// still background is preferred when it fits almost as well, see quietBackground). On
+// that background a glider is a narrow cluster of defects that keeps its identity from
+// row to row and drifts sideways; chaos is a sea of defects whose clusters are wide and
+// keep merging and splitting.
+//
+// For every start, the last `window` rows of a `height`-row run are scanned row by
+// row. Defect clusters (defect cells joined across gaps of at most `gap`·radius
+// background cells, on the ring) are linked to the clusters of the previous row they
+// come within the radius of. A cluster with exactly one predecessor that has exactly
+// one successor continues its track; a merge, split, birth or death ends tracks. A
+// track counts as a glider when it lasts at least `minLength` rows, never gets wider
+// than `maxWidth` cells and drifts at least `minDrift` cells relative to the
+// background's own motion.
+//
+// The answer depends on the random start: whether a glider is isolated at the right
+// moment is luck. So a random start is repeated up to `starts` times and the rule has
+// gliders when at least `votes` starts show one (the vote stops as soon as the answer
+// is settled). From a single cell there is one start and one vote.
 import type { AnalysisInitMode, GlidersOptions, GlidersResult, RuleParts } from '../../types/ca'
-import { evolveRows } from './evolve'
-import { isUniformPatch, patchesEqual } from './patches'
+import { getConfig } from '../caMath'
+import { createEvolver } from './evolve'
+
+// Longest background period tried, as in the class test (rule 110's ether has period 7).
+const MAX_BACKGROUND_PERIOD = 8
+// A still background is preferred to a moving one that fits at most this much better
+// (share of cells): a lone glider on an empty ring is exactly a row moving sideways,
+// but it is the glider that moves, not the empty background.
+const STILL_PREFERENCE = 0.05
+
+interface Track {
+  /** Rows the cluster was followed for. */
+  length: number
+  /** Widest the cluster got, in cells. */
+  width: number
+  /** Centre of the cluster, unwrapped: it keeps counting past the edge of the ring. */
+  centre: number
+  /** Centre in the first row. */
+  start: number
+}
+
+interface Cluster {
+  /** First cell on the ring. */
+  a: number
+  /** Width in cells (may wrap past the end of the row). */
+  w: number
+  track: Track
+}
+
+interface StartResult {
+  gliders: number
+  left: boolean
+  right: boolean
+  speed: number
+  period: number
+  shift: number
+}
 
 /**
- * "Gliders" test. Detects translating localized structures (gliders / spaceships):
- * a non-uniform reference patch (`blockWidth` × `blockHeight`) taken late in the
- * space-time diagram (row `height − blockHeight − maxPeriods × blockHeight`, after
- * the transient) that reappears further down in time, shifted sideways.
- *
- * For every horizontal start `x0` whose reference patch is non-uniform, the scan
- * walks down in time by `dy = 1 .. maxPeriods × blockHeight` rows. At each `dy` it
- * searches the light cone `|x - x0| <= dy` for an identical patch. The `condition`
- * decides which recurrences count: `'all'` accepts any shift (including a
- * zero-shift oscillator / "spaceship without displacement"); `'moving'` requires a
- * shift of at least `minShift` cells (a real glider); `'bidirectional'` further
- * demands confirmed movers going both left and right. For `'moving'` and
- * `'bidirectional'` two extra guards reject space-filling
- * FIELDS masquerading as motion: (1) a *locality gate* — the diagram's most common
- * (background) value must fill at least `backgroundMin`% of the cells, since a
- * glider is a localized structure on a quiescent background whereas a field splits
- * space roughly evenly; and (2) *temporal novelty* — the matched column must not
- * already hold the same pattern at any row since the reference row. Requiring `minMatches` hits filters out
- * chance coincidences (a period-`p` spaceship reappears at `dy = p, 2p, 3p, …`).
- * `hasGliders` reflects the chosen condition.
+ * The periodic background of rows `start..`: the period p ≤ maxPeriod and shift
+ * |s| ≤ p·radius with which row[y][x] = row[y−p][x−s] holds for the most cells.
+ * Among backgrounds within {@link STILL_PREFERENCE} of the best, the one that moves
+ * least (then the shortest period) wins. `residual` is the share of cells off it.
+ */
+export function quietBackground(
+  rows: Uint8Array[],
+  start: number,
+  width: number,
+  maxPeriod: number,
+  radius: number
+): { residual: number; period: number; shift: number } {
+  const count = rows.length - start
+  const fits: { residual: number; period: number; shift: number }[] = []
+  let best = 1
+  for (let p = 1; p <= maxPeriod && p <= start; p++) {
+    const reach = Math.min(Math.floor(width / 2), p * radius)
+    for (let s = -reach; s <= reach; s++) {
+      const limit = Math.min(1, best + STILL_PREFERENCE) * count * width
+      let diff = 0
+      for (let y = start; y < rows.length && diff <= limit; y++) {
+        const a = rows[y]
+        const b = rows[y - p]
+        for (let x = 0; x < width; x++) {
+          let xs = x - s
+          if (xs < 0) xs += width
+          else if (xs >= width) xs -= width
+          if (a[x] !== b[xs]) diff++
+        }
+      }
+      if (diff > limit) continue
+      const residual = diff / (count * width)
+      fits.push({ residual, period: p, shift: s })
+      if (residual < best) best = residual
+    }
+  }
+  const close = fits.filter((f) => f.residual <= best + STILL_PREFERENCE)
+  close.sort((a, b) => Math.abs(a.shift) / a.period - Math.abs(b.shift) / b.period || a.period - b.period || a.residual - b.residual)
+  return close[0] ?? { residual: 1, period: 1, shift: 0 }
+}
+
+/** Radius of the rule's neighbourhood: how far one step can carry information. */
+function ruleRadius(parts: RuleParts): number {
+  if (parts.mode === 'descendants') return 1
+  const neighborhood = getConfig(parts.stateCount, parts.neighborhood, parts.depth).neighborhood
+  return Math.max(1, Math.floor((neighborhood - 1) / 2))
+}
+
+/**
+ * Splits one row of defects into clusters on the ring: runs of defect cells, where up to
+ * `gap` background cells between two defects still join them. A row whose defects leave
+ * no such gap anywhere is one cluster as wide as the ring.
+ */
+export function rowClusters(defect: Uint8Array, gap: number): { a: number; w: number }[] {
+  const width = defect.length
+  // Start scanning just after a run of more than `gap` background cells, so that no
+  // cluster is cut in two by the edge of the row.
+  let origin = -1
+  let run = 0
+  for (let i = 0; i < 2 * width && origin < 0; i++) {
+    if (defect[i % width]) run = 0
+    else if (++run > gap) origin = (i + 1) % width
+  }
+  if (origin < 0) {
+    return defect.some((d) => d !== 0) ? [{ a: 0, w: width }] : []
+  }
+  const clusters: { a: number; w: number }[] = []
+  let i = 0
+  while (i < width) {
+    if (!defect[(origin + i) % width]) {
+      i++
+      continue
+    }
+    const first = i
+    let last = i
+    let background = 0
+    for (i = i + 1; i < width; i++) {
+      if (defect[(origin + i) % width]) {
+        last = i
+        background = 0
+      } else if (++background > gap) {
+        break
+      }
+    }
+    clusters.push({ a: (origin + first) % width, w: last - first + 1 })
+    i = last + 1
+  }
+  return clusters
+}
+
+/** True when the ring intervals [a, a+w) and [b, b+v) come within `reach` cells. */
+function near(a: number, w: number, b: number, v: number, reach: number, width: number): boolean {
+  if (w + v + 2 * reach >= width) return true
+  const from = (((b - (a - reach)) % width) + width) % width
+  const back = (((a - reach - b) % width) + width) % width
+  return from < w + 2 * reach || back < v
+}
+
+/** Signed shortest step from centre x to centre y on a ring of `width` cells. */
+function ringStep(x: number, y: number, width: number): number {
+  let d = (y - x) % width
+  if (d > width / 2) d -= width
+  else if (d < -width / 2) d += width
+  return d
+}
+
+/** Runs one start and counts the tracks that qualify as gliders. */
+function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number, radius: number): StartResult {
+  const width = Math.max(2, Math.floor(options.width))
+  const height = Math.max(2, Math.floor(options.height))
+  const init: AnalysisInitMode = options.init === 'single' ? 'single' : 'random'
+  const evolver = createEvolver(parts, { width, init, start: startIndex })
+  const rows: Uint8Array[] = []
+  for (let y = 0; y < height; y++) {
+    rows.push(evolver.current.slice())
+    if (y < height - 1) evolver.step()
+  }
+
+  const none: StartResult = { gliders: 0, left: false, right: false, speed: 0, period: 0, shift: 0 }
+  const window = Math.max(1, Math.min(height - 1, Math.floor(options.window)))
+  const y0 = height - window
+  const maxPeriod = Math.min(MAX_BACKGROUND_PERIOD, y0)
+  const background = quietBackground(rows, y0, width, maxPeriod, radius)
+  const { period, shift } = background
+  const result: StartResult = { ...none, period, shift }
+  if (background.residual === 0) return result
+
+  const gap = Math.max(0, Math.floor(options.gap)) * radius
+  const minLength = Math.max(2, Math.floor(options.minLength))
+  const maxWidth = Math.max(1, Math.floor(options.maxWidth))
+  const minDrift = options.condition === 'all' ? 0 : Math.max(1, Number(options.minDrift) || 1)
+  let bestLength = 0
+  const finish = (track: Track) => {
+    if (track.length < minLength || track.width > maxWidth) return
+    // Drift relative to the background, which itself moves `shift` cells per `period` rows.
+    const drift = track.centre - track.start - (shift / period) * (track.length - 1)
+    if (Math.abs(drift) < minDrift) return
+    result.gliders++
+    if (drift > 0) result.right = true
+    if (drift < 0) result.left = true
+    if (track.length > bestLength) {
+      bestLength = track.length
+      result.speed = drift / (track.length - 1)
+    }
+  }
+
+  const defect = new Uint8Array(width)
+  let open: Cluster[] = []
+  for (let y = y0; y < height; y++) {
+    const row = rows[y]
+    const before = rows[y - period]
+    for (let x = 0; x < width; x++) {
+      let xs = x - shift
+      if (xs < 0) xs += width
+      else if (xs >= width) xs -= width
+      defect[x] = row[x] !== before[xs] ? 1 : 0
+    }
+    const found = rowClusters(defect, gap)
+    const successors = open.map(() => [] as number[])
+    const predecessors = found.map(() => [] as number[])
+    for (let i = 0; i < open.length; i++) {
+      for (let j = 0; j < found.length; j++) {
+        if (near(open[i].a, open[i].w, found[j].a, found[j].w, radius, width)) {
+          successors[i].push(j)
+          predecessors[j].push(i)
+        }
+      }
+    }
+    for (let i = 0; i < open.length; i++) {
+      const next = successors[i]
+      if (!(next.length === 1 && predecessors[next[0]].length === 1)) finish(open[i].track)
+    }
+    open = found.map((c, j) => {
+      const mid = c.a + (c.w - 1) / 2
+      const prev = predecessors[j]
+      if (prev.length === 1 && successors[prev[0]].length === 1) {
+        const from = open[prev[0]]
+        const track = from.track
+        track.centre += ringStep(from.a + (from.w - 1) / 2, mid, width)
+        track.length++
+        track.width = Math.max(track.width, c.w)
+        return { ...c, track }
+      }
+      return { ...c, track: { length: 1, width: c.w, centre: mid, start: mid } }
+    })
+  }
+  for (const c of open) finish(c.track)
+  return result
+}
+
+/**
+ * "Gliders" test (see the top of this file). `condition` decides what counts:
+ * `'moving'` needs a structure that drifts relative to the background, `'all'` also
+ * accepts structures that stay in place (oscillators), `'bidirectional'` needs
+ * gliders moving left and right in the same start.
  */
 export function detectGliders(parts: RuleParts, options: GlidersOptions): GlidersResult {
-  const width = Math.max(2, Math.floor(options.width))
-  const height = Math.max(1, Math.floor(options.height))
-  const blockWidth = Math.max(1, Math.min(width, Math.floor(options.blockWidth)))
-  const blockHeight = Math.max(1, Math.min(height, Math.floor(options.blockHeight)))
-  const maxPeriods = Math.max(1, Math.floor(options.maxPeriods))
-  const minShift = Math.max(1, Math.floor(options.minShift))
-  const minMatches = Math.max(1, Math.floor(options.minMatches))
-  const condition =
-    options.condition === 'all' || options.condition === 'bidirectional' ? options.condition : 'moving'
-  const effMinShift = condition === 'all' ? 0 : minShift
-  const requireNovelty = condition !== 'all'
-  const backgroundMin = Math.max(0, Math.min(100, Number(options.backgroundMin))) / 100
-  const spaceshipRepeats = Math.max(1, Math.floor(options.spaceshipRepeats))
-  const spaceshipGap = Math.max(1, Math.floor(options.spaceshipGap))
-  const spaceshipStep = Math.max(1, Math.floor(options.spaceshipStep))
-  const spaceshipDetections = Math.max(1, Math.floor(options.spaceshipDetections))
-  const init: AnalysisInitMode = options.init === 'single' ? 'single' : 'random'
-
-  const { rows } = evolveRows(parts, { width, height, keep: height, init })
-
-  // Stationary-spaceship gate (moving conditions only): starting from the settled
-  // bottom of the diagram, if a column's patch repeats in place (same x) over time,
-  // the structure recurs WITHOUT horizontal displacement — an oscillator or striped
-  // field, not a glider. Because a single in-place column looks identical to a lone
-  // spaceship, the gate only fires when the recurrence holds across `spaceshipDetections`
-  // stepped columns (stride `spaceshipStep`) — the signature of a space-filling field.
-  // A real glider leaves its column, so it never repeats in place. Such rules are
-  // excluded when the "no spaceships" (moving) conditions are active.
-  if (
-    requireNovelty &&
-    hasStationarySpaceship(
-      rows,
-      width,
-      height,
-      blockWidth,
-      blockHeight,
-      spaceshipGap,
-      spaceshipRepeats,
-      spaceshipStep,
-      spaceshipDetections
-    )
-  ) {
-    return { hasGliders: false, matches: 0, bestShift: 0, bestDy: 0, bestX0: -1 }
+  const radius = ruleRadius(parts)
+  const single = options.init === 'single'
+  const starts = single ? 1 : Math.max(1, Math.floor(options.starts))
+  const needed = single ? 1 : Math.max(1, Math.min(starts, Math.floor(options.votes)))
+  let votes = 0
+  let run = 0
+  let shown: StartResult | null = null
+  let last: StartResult | null = null
+  while (run < starts) {
+    last = scanStart(parts, options, run++, radius)
+    const ok = options.condition === 'bidirectional' ? last.left && last.right : last.gliders > 0
+    if (ok) {
+      votes++
+      if (!shown) shown = last
+    }
+    if (votes >= needed || votes + (starts - run) < needed) break
   }
-
-  // Locality gate (moving conditions only): a glider/spaceship is a localized
-  // structure travelling over a mostly-quiescent background, whereas a field fills
-  // space (~evenly split between values). Reject diagrams whose most common value
-  // does not dominate — this kills striped / checker / chaotic space-filling
-  // textures, including oscillating stripe fields whose phase-flip mimics motion.
-  if (requireNovelty && backgroundMin > 0) {
-    const freq = new Map<number, number>()
-    for (let y = 0; y < height; y++) {
-      const rowData = rows[y]
-      for (let x = 0; x < width; x++) {
-        const v = rowData[x]
-        freq.set(v, (freq.get(v) || 0) + 1)
-      }
-    }
-    let dominant = 0
-    for (const count of freq.values()) {
-      if (count > dominant) {
-        dominant = count
-      }
-    }
-    if (dominant / (width * height) < backgroundMin) {
-      return { hasGliders: false, matches: 0, bestShift: 0, bestDy: 0, bestX0: -1 }
-    }
+  const stats = (shown ?? last) as StartResult
+  return {
+    hasGliders: votes >= needed,
+    votes,
+    starts: run,
+    gliders: shown ? shown.gliders : 0,
+    speed: shown ? Math.round(shown.speed * 1000) / 1000 : 0,
+    backgroundPeriod: stats.period,
+    backgroundShift: stats.shift,
   }
-
-  const maxDy = Math.min(height - blockHeight, maxPeriods * blockHeight)
-  // Reference band: as late as the search window allows, so only structures that
-  // survive the transient count. Taken at the top (y = 0), the random initial row
-  // itself drifting for a few steps before it dies out read as a glider.
-  const y0 = Math.max(0, height - blockHeight - maxDy)
-
-  let matches = 0
-  let bestShift = 0
-  let bestDy = 0
-  let bestX0 = -1
-  let confirmedAny = false
-  let confirmedLeft = false
-  let confirmedRight = false
-
-  for (let x0 = 0; x0 + blockWidth <= width; x0++) {
-    if (isUniformPatch(rows, x0, y0, blockWidth, blockHeight)) {
-      continue
-    }
-    let hits = 0
-    let lastShift = 0
-    let lastDy = 0
-    for (let dy = 1; dy <= maxDy; dy++) {
-      const xMin = Math.max(0, x0 - dy)
-      const xMax = Math.min(width - blockWidth, x0 + dy)
-      let foundShift = 0
-      let found = false
-      for (let x = xMin; x <= xMax; x++) {
-        const shift = x - x0
-        if (Math.abs(shift) < effMinShift) {
-          continue
-        }
-        if (!patchesEqual(rows, x0, y0, x, y0 + dy, blockWidth, blockHeight)) {
-          continue
-        }
-        // Reject static periodicity (striped fields, checkerboard stripes whose
-        // one-cell shift looks like motion): a genuine mover ARRIVES at column x, so
-        // the matched pattern must not have been there at any earlier row since y0.
-        if (requireNovelty && occursInPlace(rows, x, y0, y0 + dy, blockWidth, blockHeight)) {
-          continue
-        }
-        found = true
-        foundShift = shift
-        break
-      }
-      if (found) {
-        hits += 1
-        lastShift = foundShift
-        lastDy = dy
-        if (hits >= minMatches) {
-          confirmedAny = true
-          if (lastShift > 0) {
-            confirmedRight = true
-          } else if (lastShift < 0) {
-            confirmedLeft = true
-          }
-          if (condition !== 'bidirectional') {
-            return { hasGliders: true, matches: hits, bestShift: lastShift, bestDy: lastDy, bestX0: x0 }
-          }
-          if (confirmedLeft && confirmedRight) {
-            return { hasGliders: true, matches: hits, bestShift: lastShift, bestDy: lastDy, bestX0: x0 }
-          }
-          break
-        }
-      }
-    }
-    if (hits > matches) {
-      matches = hits
-      bestShift = lastShift
-      bestDy = lastDy
-      bestX0 = x0
-    }
-  }
-
-  const hasGliders = condition === 'bidirectional' ? confirmedLeft && confirmedRight : confirmedAny
-  return { hasGliders, matches, bestShift, bestDy, bestX0 }
-}
-
-/** True when the patch at (x, y) also occurs at the same x in a row from `from` to y − 1. */
-function occursInPlace(rows: Uint8Array[], x: number, from: number, y: number, blockWidth: number, blockHeight: number): boolean {
-  for (let yy = from; yy < y; yy++) {
-    if (patchesEqual(rows, x, y, x, yy, blockWidth, blockHeight)) {
-      return true
-    }
-  }
-  return false
-}
-
-/**
- * Bottom-up stationary-"spaceship" test. Starting from the settled bottom row band
- * (`y0 = height - blockHeight`), for every column it takes a `blockWidth×blockHeight`
- * reference patch and scans UP in time looking for the SAME patch at the SAME
- * column. The first repeat must appear within `gap` rows; once repeats start they
- * must accumulate to `repeats` total, each within `gap` rows of the previous. A
- * column that satisfies this hosts a structure recurring in place — an oscillator
- * or striped field (a "spaceship without displacement").
- *
- * A SINGLE such in-place column cannot tell a localized stationary spaceship apart
- * from a space-filling field, so one detection is not enough. After the first hit
- * at column `x` the scan steps sideways by `step` and demands the same in-place
- * recurrence at `x + step`, `x + 2·step`, … until `detections` columns confirm it
- * in a row (any miss breaks the chain and the outer scan resumes at the next `x`).
- * Only a structure that repeats in place across several stepped columns — a genuine
- * field / striped background — passes, which is what the "no spaceships" mode wants
- * to exclude. A genuine glider leaves its column and never repeats at the same x.
- */
-function hasStationarySpaceship(
-  rows: Uint8Array[],
-  width: number,
-  height: number,
-  blockWidth: number,
-  blockHeight: number,
-  gap: number,
-  repeats: number,
-  step: number,
-  detections: number
-): boolean {
-  const y0 = height - blockHeight
-  if (y0 < 1) {
-    return false
-  }
-
-  // True when the column whose reference patch sits at (x, y0) recurs in place:
-  // scanning UP in time it matches the same-x patch `repeats` times, each within
-  // `gap` rows of the previous. Uniform columns never count.
-  const columnRepeatsInPlace = (x: number): boolean => {
-    if (x < 0 || x + blockWidth > width) {
-      return false
-    }
-    if (isUniformPatch(rows, x, y0, blockWidth, blockHeight)) {
-      return false
-    }
-    let matched = 0
-    let since = 0
-    for (let yy = y0 - 1; yy >= 0; yy--) {
-      since += 1
-      if (patchesEqual(rows, x, y0, x, yy, blockWidth, blockHeight)) {
-        matched += 1
-        if (matched >= repeats) {
-          return true
-        }
-        since = 0
-      } else if (since >= gap) {
-        break
-      }
-    }
-    return false
-  }
-
-  const needed = Math.max(1, detections)
-  const stride = Math.max(1, step)
-  for (let x = 0; x + blockWidth <= width; x++) {
-    if (!columnRepeatsInPlace(x)) {
-      continue
-    }
-    // Confirm it is a real field (not a lone stationary spaceship) by stepping
-    // sideways and requiring the in-place recurrence to hold `detections` times.
-    let found = 1
-    for (let cx = x + stride; found < needed && cx + blockWidth <= width; cx += stride) {
-      if (!columnRepeatsInPlace(cx)) {
-        break
-      }
-      found += 1
-    }
-    if (found >= needed) {
-      return true
-    }
-  }
-  return false
 }

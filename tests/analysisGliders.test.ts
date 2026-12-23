@@ -1,127 +1,139 @@
-// Tests for the "gliders" detector: clear elementary rules (extinction,
-// identity, chaos, rule 110) plus option normalisation and result invariants.
+// Tests for the "gliders" detector (utils/analysis/gliders.ts): exact oracles on a lone
+// moving cell (rules 184 and 170 from a single cell), the limits of every option, the
+// ring, and the verdicts on well-known elementary rules from random starts.
 import { describe, expect, it } from 'vitest'
+import { GLIDERS_DEFAULTS } from '../src/constants/ca'
 import { codeToLocalRule } from '../src/utils/caMath'
-import { detectGliders } from '../src/utils/analysis/gliders'
-import type { GlidersOptions, GlidersResult, RuleParts } from '../src/types/ca'
+import { detectGliders, quietBackground, rowClusters } from '../src/utils/analysis/gliders'
+import type { GlidersOptions, RuleParts } from '../src/types/ca'
 
 const elementary = (code: number): RuleParts => ({
   stateCount: 2,
   mode: 'local',
-  code: 0,
+  code,
   localRule: codeToLocalRule(code, 2),
 })
 
-const glidersOptions = (overrides: Partial<GlidersOptions> = {}): GlidersOptions => ({
-  width: 31,
-  height: 12,
-  blockWidth: 3,
-  blockHeight: 1,
-  maxPeriods: 3,
-  minShift: 1,
-  minMatches: 1,
-  backgroundMin: 0,
-  spaceshipRepeats: 2,
-  spaceshipGap: 2,
-  spaceshipStep: 1,
-  spaceshipDetections: 2,
-  condition: 'moving',
+// One car on an empty ring of 64 cells, followed over the last 40 of 60 rows.
+const lone = (overrides: Partial<GlidersOptions> = {}): GlidersOptions => ({
+  width: 64,
+  height: 60,
   init: 'single',
+  window: 40,
+  starts: 5,
+  votes: 3,
+  minLength: 20,
+  maxWidth: 4,
+  gap: 1,
+  minDrift: 2,
+  condition: 'moving',
   ...overrides,
 })
 
-const noGliders = (): GlidersResult => ({
-  hasGliders: false,
-  matches: 0,
-  bestShift: 0,
-  bestDy: 0,
-  bestX0: -1,
+const random = (overrides: Partial<GlidersOptions> = {}): GlidersOptions => ({ ...GLIDERS_DEFAULTS, init: 'random', ...overrides })
+
+describe('analysis/gliders: a lone moving cell', () => {
+  it('rule 184 moves one cell right per step on a still background', () => {
+    expect(detectGliders(elementary(184), lone())).toEqual({
+      hasGliders: true, votes: 1, starts: 1, gliders: 1, speed: 1, backgroundPeriod: 1, backgroundShift: 0,
+    })
+  })
+
+  it('rule 170 moves one cell left per step', () => {
+    expect(detectGliders(elementary(170), lone())).toMatchObject({ hasGliders: true, gliders: 1, speed: -1 })
+  })
+
+  it('a single-cell start is tried once, whatever starts and votes say', () => {
+    expect(detectGliders(elementary(184), lone({ starts: 9, votes: 9 }))).toMatchObject({ hasGliders: true, votes: 1, starts: 1 })
+  })
+
+  it('follows the cell across the edge of the ring', () => {
+    // On 48 cells the car, started at cell 24, crosses the edge at row 24, inside the
+    // 40 rows searched; its track must not break.
+    expect(detectGliders(elementary(184), lone({ width: 48, minLength: 40 }))).toMatchObject({ hasGliders: true, gliders: 1, speed: 1 })
+  })
+
+  it('minLength accepts the whole window and rejects one row more', () => {
+    expect(detectGliders(elementary(184), lone({ minLength: 40 })).hasGliders).toBe(true)
+    expect(detectGliders(elementary(184), lone({ minLength: 41 })).hasGliders).toBe(false)
+  })
+
+  it('maxWidth: the defects of a moving cell span its old and new place, two cells', () => {
+    expect(detectGliders(elementary(184), lone({ maxWidth: 2 })).hasGliders).toBe(true)
+    expect(detectGliders(elementary(184), lone({ maxWidth: 1 })).hasGliders).toBe(false)
+  })
+
+  it('minDrift: the car moves 39 cells in 40 rows', () => {
+    expect(detectGliders(elementary(184), lone({ minDrift: 39 })).hasGliders).toBe(true)
+    expect(detectGliders(elementary(184), lone({ minDrift: 40 })).hasGliders).toBe(false)
+  })
+
+  it('condition "all" also accepts a structure that does not drift far enough', () => {
+    expect(detectGliders(elementary(184), lone({ minDrift: 1000 })).hasGliders).toBe(false)
+    expect(detectGliders(elementary(184), lone({ minDrift: 1000, condition: 'all' })).hasGliders).toBe(true)
+  })
+
+  it('condition "bidirectional" needs gliders going both ways', () => {
+    expect(detectGliders(elementary(184), lone({ condition: 'bidirectional' })).hasGliders).toBe(false)
+  })
+
+  it('a three-state cell that changes colour every step is still one glider', () => {
+    // new(x) = 0 if left == 0, otherwise 3 - left: the seed moves right, 1 -> 2 -> 1.
+    const alternating: RuleParts = { stateCount: 3, mode: 'local', code: 0, localRule: '000000000222222222111111111' }
+    expect(detectGliders(alternating, lone())).toMatchObject({ hasGliders: true, gliders: 1, speed: 1 })
+  })
+
+  it('a still cell (rule 204) and an empty row (rule 0) have no gliders', () => {
+    for (const code of [0, 204]) {
+      expect(detectGliders(elementary(code), lone({ condition: 'all' }))).toMatchObject({ hasGliders: false, gliders: 0, speed: 0 })
+    }
+  })
+
+  it('normalises degenerate geometry', () => {
+    const result = detectGliders(elementary(110), lone({ width: 1, height: 1, window: 0, minLength: 0, maxWidth: 0, gap: -1, minDrift: 0 }))
+    expect(result).toMatchObject({ hasGliders: false, votes: 0, starts: 1, gliders: 0 })
+  })
 })
 
-describe('analysis/gliders', () => {
-  it('rule 0 extinguishes every initial pattern and finds no recurrence', () => {
-    const result = detectGliders(elementary(0), glidersOptions({ condition: 'all' }))
-
-    expect(result).toEqual(noGliders())
+describe('analysis/gliders: helpers', () => {
+  it('rowClusters joins defects across up to `gap` background cells, also across the edge', () => {
+    const row = Uint8Array.from([1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1])
+    expect(rowClusters(row, 3)).toEqual([{ a: 5, w: 2 }, { a: 12, w: 6 }])
+    expect(rowClusters(row, 2)).toEqual([{ a: 5, w: 2 }, { a: 12, w: 1 }, { a: 16, w: 2 }])
+    expect(rowClusters(new Uint8Array(6), 3)).toEqual([])
+    expect(rowClusters(Uint8Array.from([1, 1, 0, 1, 1, 1]), 3)).toEqual([{ a: 0, w: 6 }])
   })
 
-  it('rule 204 repeats in place and counts under condition "all"', () => {
-    const result = detectGliders(
-      elementary(204),
-      glidersOptions({ condition: 'all', minMatches: 1 })
-    )
+  it('quietBackground prefers a still background that fits almost as well', () => {
+    // A lone cell moving right: moving with it explains every cell, standing still
+    // misses 2 of 64 cells per row (3 %), within the 5 % preference.
+    const rows = Array.from({ length: 10 }, (_, y) => {
+      const row = new Uint8Array(64)
+      row[10 + y] = 1
+      return row
+    })
+    expect(quietBackground(rows, 2, 64, 2, 1)).toEqual({ residual: 2 / 64, period: 1, shift: 0 })
+    // A dense row moving as a whole has no still background close to it.
+    const first = Uint8Array.from({ length: 64 }, (_, x) => ((x * 7919) % 13) % 2)
+    const dense = Array.from({ length: 10 }, (_, y) => Uint8Array.from({ length: 64 }, (_, x) => first[(x - y + 64) % 64]))
+    expect(quietBackground(dense, 2, 64, 2, 1)).toEqual({ residual: 0, period: 1, shift: 1 })
+  })
+})
 
+describe('analysis/gliders: elementary rules from random starts (default options)', () => {
+  it.each([54, 106, 110])('class 4 rule %i has gliders', (code) => {
+    const result = detectGliders(elementary(code), random())
     expect(result.hasGliders).toBe(true)
-    expect(result.matches).toBe(1)
-    expect(result.bestShift).toBe(0)
-    expect(result.bestDy).toBe(1)
-    expect(result.bestX0).toBeGreaterThanOrEqual(0)
-    expect(result.bestX0).toBeLessThanOrEqual(31 - 3)
+    expect(result.votes).toBe(3)
+    expect(result.starts).toBeGreaterThanOrEqual(3)
+    expect(result.starts).toBeLessThanOrEqual(5)
   })
 
-  it('caps the recurrence search at maxPeriods × blockHeight', () => {
-    const result = detectGliders(
-      elementary(204),
-      glidersOptions({ condition: 'all', maxPeriods: 2, minMatches: 3 })
-    )
-
-    expect(result.hasGliders).toBe(false)
-    expect(result.matches).toBe(2)
-    expect(result.bestShift).toBe(0)
-    expect(result.bestDy).toBe(2)
-    expect(result.bestX0).toBeGreaterThanOrEqual(0)
+  it.each([18, 22, 30, 45, 60, 90, 105, 150])('chaotic rule %i has none, and the vote stops after 3 starts', (code) => {
+    expect(detectGliders(elementary(code), random())).toMatchObject({ hasGliders: false, votes: 0, starts: 3, gliders: 0, speed: 0 })
   })
 
-  it('rule 204 zero-shift recurrence does not satisfy the bidirectional condition', () => {
-    const result = detectGliders(
-      elementary(204),
-      glidersOptions({ condition: 'bidirectional', minShift: 1 })
-    )
-
-    expect(result).toEqual(noGliders())
-  })
-
-  it.each([90, 30])('chaotic rule %d is rejected by the strict locality gate', (code) => {
-    const result = detectGliders(
-      elementary(code),
-      glidersOptions({ condition: 'moving', backgroundMin: 100 })
-    )
-
-    expect(result).toEqual(noGliders())
-  })
-
-  it('normalises degenerate geometry and keeps rule-110 results well formed', () => {
-    const degenerate = detectGliders(
-      elementary(110),
-      glidersOptions({
-        condition: 'all',
-        width: 1,
-        height: 1,
-        blockWidth: 0,
-        blockHeight: 0,
-        maxPeriods: 0,
-        minShift: 0,
-        minMatches: 0,
-      })
-    )
-    expect(degenerate).toEqual(noGliders())
-
-    const result = detectGliders(
-      elementary(110),
-      glidersOptions({ condition: 'all', width: 41, height: 20, maxPeriods: 6, minMatches: 2 })
-    )
-
-    expect(Number.isInteger(result.matches)).toBe(true)
-    expect(result.matches).toBeGreaterThanOrEqual(0)
-    expect(result.bestX0).toBeGreaterThanOrEqual(-1)
-    expect(result.bestX0).toBeLessThanOrEqual(41 - 3)
-    expect(result.bestDy).toBeGreaterThanOrEqual(0)
-    expect(result.bestDy).toBeLessThanOrEqual(6)
-    expect(Math.abs(result.bestShift)).toBeLessThanOrEqual(result.bestDy)
-    if (result.hasGliders) {
-      expect(result.matches).toBeGreaterThanOrEqual(2)
-      expect(result.bestDy).toBeGreaterThanOrEqual(1)
-      expect(result.bestX0).toBeGreaterThanOrEqual(0)
-    }
+  it('rule 184 from a random start: the jam moves against the traffic', () => {
+    expect(detectGliders(elementary(184), random())).toMatchObject({ hasGliders: true })
   })
 })

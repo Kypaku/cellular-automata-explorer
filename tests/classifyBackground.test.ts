@@ -108,9 +108,9 @@ describe('background helpers', () => {
   })
 })
 
-describe('glider test: late reference band', () => {
-  // These rules die out or freeze; before, their first random row drifting for a few
-  // steps counted as gliders.
+describe('glider test: only gliders that last', () => {
+  // These rules die out or freeze; an early version counted their first random row
+  // drifting for a few steps as gliders.
   it.each([40, 72, 96, 128, 136, 160, 168, 192, 224, 234, 248, 252])('elementary %i (dies or freezes) has no gliders', (code) => {
     expect(['Dead', 'Fixed']).toContain(classify(eca(code)).tag)
     expect(gliders(eca(code)).hasGliders).toBe(false)
@@ -121,8 +121,7 @@ describe('glider test: late reference band', () => {
     expect(gliders(tot3(code)).hasGliders).toBe(false)
   })
 
-  // A single line crossing a uniform background is a glider; before, the reference row
-  // (one cell on zeros, while every later row is ones) never recurred.
+  // A single line crossing a uniform background is a glider.
   it.each([139, 209, 229, 245])('elementary %i from a single cell has a glider', (code) => {
     expect(gliders(eca(code), 'single').hasGliders).toBe(true)
   })
@@ -131,7 +130,14 @@ describe('glider test: late reference band', () => {
     expect(gliders(eca(code), 'single').hasGliders).toBe(true)
   })
 
-  it.each([543, 1883, 1889])('3-colour %i has diagonal gliders', (code) => {
+  // Class 4 rules from Wolfram's list (NKS p. 948) and their colour-swapped twins.
+  it.each([1599, 1635, 2007, 2043, 2049])('3-colour %i has gliders', (code) => {
     expect(gliders(tot3(code)).hasGliders).toBe(true)
+  })
+
+  // Diagonal gliders that the chaos of nested triangles swallows within a few hundred
+  // steps: the early version, which looked at step 160–200, counted them.
+  it.each([543, 1883, 1889])('3-colour %i loses its diagonal gliders to chaos', (code) => {
+    expect(gliders(tot3(code)).hasGliders).toBe(false)
   })
 })

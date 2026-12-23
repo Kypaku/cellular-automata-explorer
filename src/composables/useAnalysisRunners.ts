@@ -132,16 +132,13 @@ interface RunGlidersAnalysisPayload {
   width: number
   height: number
   init: AnalysisInitMode
-  blockWidth: number
-  blockHeight: number
-  maxPeriods: number
-  minShift: number
-  minMatches: number
-  backgroundMin: number
-  spaceshipRepeats: number
-  spaceshipGap: number
-  spaceshipStep: number
-  spaceshipDetections: number
+  window: number
+  starts: number
+  votes: number
+  minLength: number
+  maxWidth: number
+  gap: number
+  minDrift: number
   condition: GliderCondition
   sourceMode: AnalysisSourceMode
   sampleCount: number
@@ -412,16 +409,13 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
     width,
     height,
     init: glidersInit,
-    blockWidth,
-    blockHeight,
-    maxPeriods,
-    minShift,
-    minMatches,
-    backgroundMin,
-    spaceshipRepeats,
-    spaceshipGap,
-    spaceshipStep,
-    spaceshipDetections,
+    window: glidersWindow,
+    starts,
+    votes,
+    minLength,
+    maxWidth,
+    gap,
+    minDrift,
     condition,
     sourceMode,
     sampleCount,
@@ -443,16 +437,13 @@ export function useAnalysisRunners(deps: AnalysisRunnersDeps) {
       width,
       height,
       init: glidersInit,
-      blockWidth,
-      blockHeight,
-      maxPeriods,
-      minShift,
-      minMatches,
-      backgroundMin,
-      spaceshipRepeats,
-      spaceshipGap,
-      spaceshipStep,
-      spaceshipDetections,
+      window: glidersWindow,
+      starts,
+      votes,
+      minLength,
+      maxWidth,
+      gap,
+      minDrift,
       condition,
       sourceMode,
       sampleCount,

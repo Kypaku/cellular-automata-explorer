@@ -259,16 +259,20 @@ export type GliderCondition = 'all' | 'moving' | 'bidirectional'
 export interface GlidersOptions {
   width: number
   height: number
-  blockWidth: number
-  blockHeight: number
-  maxPeriods: number
-  minShift: number
-  minMatches: number
-  backgroundMin: number
-  spaceshipRepeats: number
-  spaceshipGap: number
-  spaceshipStep: number
-  spaceshipDetections: number
+  /** Rows at the end of the run that are searched. */
+  window: number
+  /** Random starts tried at most. */
+  starts: number
+  /** Starts that must show a glider. */
+  votes: number
+  /** Rows a structure must be followed for. */
+  minLength: number
+  /** Widest a structure may get, in cells. */
+  maxWidth: number
+  /** Background cells, per cell of radius, that still join two defects into one structure. */
+  gap: number
+  /** Cells a structure must move relative to the background. */
+  minDrift: number
   condition: GliderCondition
   init: AnalysisInitMode
 }
@@ -276,10 +280,16 @@ export interface GlidersOptions {
 /** Result of {@link detectGliders}. */
 export interface GlidersResult {
   hasGliders: boolean
-  matches: number
-  bestShift: number
-  bestDy: number
-  bestX0: number
+  /** Starts that showed a glider, and starts run. */
+  votes: number
+  starts: number
+  /** Gliders followed in the first start that showed one (0 when none did). */
+  gliders: number
+  /** Cells per step of the longest of them, relative to the background (+ = right). */
+  speed: number
+  /** Background of that start (or of the last start run). */
+  backgroundPeriod: number
+  backgroundShift: number
 }
 
 /**
