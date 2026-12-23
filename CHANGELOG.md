@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.6.0 — 2026-12-23
 
 A new glider test, which finds gliders on a patterned background.
