@@ -1,6 +1,6 @@
 # Rule verdicts: behaviour class and gliders for three complete 1D rule spaces
 
-Automated verdicts of the CA2026 cellular automaton explorer (version 0.5.0,
+Automated verdicts of the CA2026 cellular automaton explorer (version 0.6.0,
 [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623)) for every rule of three
 rule spaces of one-dimensional cellular automata:
 
@@ -67,7 +67,7 @@ growth of at most 0.02 here and the 38 logarithmic ones 0.14 to 0.42; all of the
 are `short`, and the ninth, rule 110, is the only elementary rule in `long`. The remaining 14 (exponential,
 affine and fractal) are `steep` or `unresolved`.
 
-## Changes since version 0.5.0-r2
+## Changes in version 0.6.0
 
 The glider test is new; the classes are the same. The old test required one colour to fill at least 70 % of
 the diagram. Gliders that move over a patterned background failed that, so it found none in elementary 54
