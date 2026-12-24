@@ -20,7 +20,7 @@ const PAGE = 'https://kypaku.github.io/pages/ca2026/'
 const URL_ = `${PAGE}class-4-candidates.html`
 const TITLE = 'Class 4 candidates among the 3-color totalistic cellular automata'
 const DESCRIPTION =
-  'All 2,187 nearest-neighbor, 3-color totalistic cellular automata, narrowed down to 22 rules whose structures keep interacting for thousands of steps. Pictures, codes and a link to run each one.'
+  'All 2,187 nearest-neighbor, 3-color totalistic cellular automata, narrowed down to 24 rules whose structures keep interacting for thousands of steps. Pictures, codes and a link to run each one.'
 
 // The rule drawn for each pair (the other one is the same picture with states 0 and 2 swapped).
 const TEXTS: Record<number, string> = {
@@ -198,7 +198,7 @@ writeFileSync('public/class-4-candidates.html', `<!doctype html>
           structures appear, move and collide for a long time. There are 2,187 totalistic rules with three colors
           and nearest neighbors. These are the ${rules.size} in which an automatic search found the
           longest-lasting activity of this kind.</p>
-        <p>They include ${families.filter((f) => f.codes.length === 2).length} pairs that become the same rule when colors 0 and 2 are swapped, so there are ${families.length} different behaviors
+        <p>They come in pairs that become the same rule when colors 0 and 2 are swapped, so there are ${families.length} different behaviors
           below, the slowest to settle first. It is a shortlist, not a proof: whether a rule belongs to class 4 is
           still judged by eye.</p>
         <p class="codes">
@@ -214,8 +214,8 @@ ${sections.join('\n')}
       </div>
       <div class="notes">
         <h2>How the rules were found</h2>
-        <p>First, a classifier looked at 160 steps of every rule from several random starts and called 176 of them complex.
-          That is too short to tell a rule that stays complex from one that is merely slow to settle. So each of the 176 was
+        <p>First, a classifier looked at 160 steps of every rule from several random starts and called 179 of them complex.
+          That is too short to tell a rule that stays complex from one that is merely slow to settle. So each of the 179 was
           run from many random starts until the whole row began to repeat, on rings of 10 to ${WIDTH} cells.
           How this time grows with the ring separates the kinds of behavior, as
           <a href="https://arxiv.org/abs/2108.01573">Hudcová and Mikolov</a> showed for elementary rules.</p>
@@ -226,9 +226,9 @@ ${sections.join('\n')}
         <p><cite>A New Kind of Science</cite> <a href="https://www.wolframscience.com/nks/notes-6-2--class-4-cellular-automaton-rules/">names 16 class 4 rules</a>
           of this type as examples. Four of them are here: 1599, 1635, 1815 and 2007. The search left out the other twelve:</p>
         <ul>
-          <li>357, 600, 1041, 1086, 1329 and 1662 were called complex, but settle after 200 to 630 steps on average.</li>
+          <li>357, 600, 1041, 1086, 1329, 1572 and 1662 were called complex, but settle after 200 to 630 steps on average.</li>
           <li>2049 was called complex, but its time to settle grows as fast as in chaotic rules.</li>
-          <li>438, 792, 924, 1038 and 1572 did not pass the first test.</li>
+          <li>438, 792, 924 and 1038 did not pass the first test.</li>
         </ul>
         <p>So a rule that is missing here can still be class 4.</p>
         <h2>Data and code</h2>

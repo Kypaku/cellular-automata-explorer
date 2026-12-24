@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ABOVE, CLASSES, GLIDERS_ROWS, GROUPS, HEIGHT, WIDTH, filters, link, parseHash, picture, select } from '../scripts/dataset-page-client.js'
+import { equivalents, representative } from '../scripts/equivalents.mjs'
 import { ANALYSIS_DEFAULTS, GLIDERS_DEFAULTS } from '../src/constants/ca'
 import { createEvolver, evolveRows } from '../src/utils/analysis/evolve'
 import { detectGliders } from '../src/utils/analysis/gliders'
@@ -29,7 +30,8 @@ const parts = (c, code) => ({ stateCount: c.states, mode: c.local ? 'local' : 't
 
 describe('dataset page', () => {
   it('has the current script and dataset version', () => {
-    expect(html).toContain(read('scripts/dataset-page-client.js'))
+    const [before, after] = read('scripts/dataset-page-client.js').split("import { equivalents, representative } from './equivalents.mjs'\n")
+    expect(html).toContain(before + read('scripts/equivalents.mjs') + after)
     expect(html).toContain(`version ${read('data/rule-verdicts/parameters.json').match(/CA2026 ([\d.]+)/)[1]}`)
   })
 
@@ -76,7 +78,9 @@ describe('dataset page', () => {
         const run = evolveRows(parts(c, code), { width: WIDTH, height: HEIGHT, init: c.init }).rows
         expect(text(picture(c, code).rows)).toEqual(text(run))
       }
-      select(c, 'Gliders').filter((_, i) => i % 9 === 0).forEach((code) => {
+      const drawn = select(c, 'Gliders').filter((code) => representative(c, code) === code)
+      expect(select(c, 'Gliders').filter((code) => c.gliders[code] === 0)).toEqual(select(c, 'Gliders').filter((code) => !drawn.includes(code)))
+      drawn.filter((_, i) => i % 5 === 0).forEach((code) => {
         const { hasGliders, foundAt } = detectGliders(parts(c, code), { ...GLIDERS_DEFAULTS, init: c.init })
         expect([hasGliders, c.gliders[code]]).toEqual([true, [foundAt.start, foundAt.row, foundAt.cell]])
         const { from, rows: shown, mark } = picture(c, code, true)
@@ -88,6 +92,17 @@ describe('dataset page', () => {
         while (run.length < HEIGHT) run.push(evolver.step())
         expect(text(shown)).toEqual(text(run))
       })
+    }
+  })
+
+  it('draws a family once, in the list of its smallest code', () => {
+    for (const c of Object.values(columns)) {
+      for (const row of [...Object.values(CLASSES), 'Gliders']) {
+        const list = select(c, row)
+        const drawn = list.filter((code) => representative(c, code) === code)
+        const shown = drawn.flatMap((code) => [code, ...equivalents(c, code).map((e) => e.code)])
+        expect(shown.sort((a, b) => a - b)).toEqual(list)
+      }
     }
   })
 

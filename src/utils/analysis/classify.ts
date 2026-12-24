@@ -47,7 +47,7 @@ const DEFECT_REACH = 4
 // 0.94–1.00 and class 4 rules 0.26–0.75.
 const CHAOS_COVERAGE = 0.85
 // A vote stops early once this many starts all gave the same class.
-const UNANIMOUS_STARTS = 3
+const UNANIMOUS_STARTS = 5
 // Winner of a tied vote: the first of these. A fixed order, so that colour-swapped twins
 // with the same votes get the same class.
 const TIE_ORDER = [

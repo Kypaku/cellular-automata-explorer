@@ -22,7 +22,7 @@ Try the same single-cell start with two states. [Rule 30][demo-30] grows an irre
 while [Rule 90][demo-90] draws the repeating triangles of the Sierpiński triangle.
 The [illustrated examples](https://kypaku.github.io/pages/ca2026/examples.html) show the three
 diagrams together with their starting conditions and links to the corresponding Wolfram Atlas entries.
-[Class 4 candidates](https://kypaku.github.io/pages/ca2026/class-4-candidates.html) shows the 22 of all
+[Class 4 candidates](https://kypaku.github.io/pages/ca2026/class-4-candidates.html) shows the 24 of all
 2187 such three-color rules whose structures keep interacting the longest, each ready to run.
 The [rule table](https://kypaku.github.io/pages/ca2026/dataset.html) counts the rules of three complete rule spaces by
 class and gliders; select a number to see every rule behind it.
@@ -142,11 +142,12 @@ row are `Complex`, Rule 30 is `Chaotic` and shifting stripes such as Rule 15 are
 are heuristics with tunable thresholds, not proofs: between class 3 and class 4 they are fuzzy
 (chaos confined between walls also reads as `Complex`).
 
-Near a threshold one random start is a coin toss, so by default up to 15 seeded starts vote: three
+Near a threshold one random start is a coin toss, so by default up to 15 seeded starts vote: five
 that agree from the beginning are enough, otherwise the most frequent class wins. `stats.votes` of
 `stats.starts` shows how sure the verdict is. No statistic treats a colour as special, so a rule and
 its colour-swapped twin (3-colour 1599 and 1635) are judged alike; they still draw different random
-rows, and 21 of the 1080 pairs of 3-colour totalistic twins end up in different classes. The other tests and their parameters are
+rows, and 17 of the 1080 pairs of 3-colour totalistic twins end up in different classes. In the dataset below only one
+rule of each pair is tested, and its twin gets the same verdict. The other tests and their parameters are
 documented at the top of each file in `src/utils/analysis/`.
 
 ### Reproducing results
@@ -181,7 +182,7 @@ documented at the top of each file in `src/utils/analysis/`.
 elementary rule (random and single-cell start), every 3-colour totalistic rule (2187 codes) and
 every 2-colour 5-cell totalistic rule, one CSV per space with the statistics behind each verdict
 and a link to the rule in the explorer. For the 3-colour rules classed `Complex` it also tells how long they run
-before they repeat, which leaves 22 candidates for class 4 out of 176. `npm run dataset` rewrites the files byte for byte; its
+before they repeat, which leaves 24 candidates for class 4 out of 179. `npm run dataset` rewrites the files byte for byte; its
 [README](data/rule-verdicts/README.md) gives the columns, the counts and the known false verdicts.
 Archived on Zenodo: [10.5281/zenodo.25056543](https://doi.org/10.5281/zenodo.25056543).
 
@@ -311,6 +312,7 @@ scripts/
   release.mjs                    — npm run release: build and sync dist/ into the site folder
   zenodo.mjs                     — npm run zenodo: archive a release tag on Zenodo
   export-dataset.ts              — npm run dataset: write data/rule-verdicts/
+  equivalents.mjs                — mirror images and colour swaps of a rule, tested once in the dataset
   transients.c, transients.mjs   — how long the Complex rules run before they repeat (transients.csv)
   class4-page.ts                 — npm run class4-page: write public/class-4-candidates.html and its pictures
   dataset-page.ts, dataset-page-client.js — npm run dataset-page: write public/dataset.html

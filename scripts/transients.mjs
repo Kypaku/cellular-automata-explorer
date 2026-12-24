@@ -3,9 +3,10 @@
 // (compile it first, the commands are at its top), and writes data/rule-verdicts/transients.csv:
 // the 3-colour totalistic rules classed Complex in totalistic-3color.csv, and for comparison with
 // the table of Hudcova and Mikolov (arXiv:2108.01573) the 88 elementary rules that differ up to mirror
-// image and colour swap. Run `npm run dataset` afterwards: it copies the summary into the rule tables.
+// image and colour swap. Of the 3-colour rules, too, only the tested one of each pair is measured (equivalents.mjs).
+// Run `npm run dataset` afterwards: it copies the summary into the rule tables.
 //
-//   node scripts/transients.mjs --exe ./transients [--out file] [--jobs n]     # about 20 minutes with 5 jobs
+//   node scripts/transients.mjs --exe ./transients [--out file] [--jobs n]     # about 10 minutes with 5 jobs
 //
 // By default it keeps 40 % of the processor busy, at low priority.
 // Random starts are seeded by the rule and the ring size: the same code gives the same file.
@@ -14,6 +15,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { representative } from './equivalents.mjs'
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'rule-verdicts')
 const MAX_STEPS = 1000000
@@ -29,14 +31,7 @@ const STEEP_SMALL_RING = 2000
 
 // The 88 elementary rules that are the smallest code among their mirror image and colour swaps.
 export function elementaryRepresentatives() {
-  const map = (code, f) => {
-    let out = 0
-    for (let i = 0; i < 8; i++) if (f(code, i)) out |= 1 << i
-    return out
-  }
-  const mirror = (c) => map(c, (r, i) => (r >> (((i & 1) << 2) | (i & 2) | (i >> 2))) & 1)
-  const swap = (c) => map(c, (r, i) => !((r >> (7 - i)) & 1))
-  return [...Array(256).keys()].filter((c) => c <= Math.min(mirror(c), swap(c), mirror(swap(c))))
+  return [...Array(256).keys()].filter((c) => representative({ states: 2, cells: 3, local: true }, c) === c)
 }
 
 // transients.csv -> { 'space/code': [{ cells, starts, unfinished, transient, se }, ...] }
@@ -106,7 +101,8 @@ async function main() {
   const args = parseArgs(process.argv.slice(2))
   const [head, ...lines] = fs.readFileSync(path.join(dir, 'totalistic-3color.csv'), 'utf8').trim().split(/\r?\n/)
   const iClass = head.split(',').indexOf('class')
-  const complex = lines.map((l) => l.split(',')).filter((f) => f[iClass] === 'Complex').map((f) => Number(f[0]))
+  const iTested = head.split(',').indexOf('tested_code')
+  const complex = lines.map((l) => l.split(',')).filter((f) => f[iClass] === 'Complex' && f[iTested] === f[0]).map((f) => Number(f[0]))
   const jobs = [
     ...elementaryRepresentatives().map((code) => ({ space: 'elementary', code })),
     ...complex.map((code) => ({ space: 'totalistic-3color', code })),

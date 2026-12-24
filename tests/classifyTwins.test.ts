@@ -70,10 +70,10 @@ describe('vote over random starts', () => {
     expect(row(1)).toEqual(row(1))
   })
 
-  it('ends after three starts that agree, goes on while they do not', () => {
-    expect(classify(eca(30)).stats).toMatchObject({ starts: 3, votes: 3 })
+  it('ends after five starts that agree, goes on while they do not', () => {
+    expect(classify(eca(30)).stats).toMatchObject({ starts: 5, votes: 5 })
     const s = classify(tot3(1599)).stats
-    expect(s.starts).toBeGreaterThan(3)
+    expect(s.starts).toBeGreaterThan(5)
     expect(s.votes).toBeGreaterThan((s.starts as number) / 2)
     expect(classify(tot3(1599))).toEqual(classify(tot3(1599)))
   })

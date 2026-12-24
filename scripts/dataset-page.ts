@@ -1,6 +1,7 @@
 // Writes public/dataset.html: the table of counts of data/rule-verdicts/ in which every number opens
 // the rules behind it. Counts and verdicts come from the CSV files; the pictures are drawn in the
-// browser by scripts/dataset-page-client.js, which this script puts into the page.
+// browser by scripts/dataset-page-client.js, which this script puts into the page together with
+// equivalents.mjs.
 //
 //   npm run dataset-page        # after npm run dataset
 //
@@ -11,6 +12,7 @@ import type { AnalysisInitMode } from '../src/types/ca'
 import { detectGliders } from '../src/utils/analysis/gliders'
 import { codeToLocalRule } from '../src/utils/caMath'
 import { CLASSES, GROUPS, select } from './dataset-page-client.js'
+import { representative } from './equivalents.mjs'
 
 const PAGE = 'https://kypaku.github.io/pages/ca2026/'
 const URL_ = `${PAGE}dataset.html`
@@ -19,10 +21,10 @@ const DESCRIPTION =
   'Behavior classes and gliders of all 256 elementary, 2,187 three-color totalistic and 64 five-cell totalistic cellular automata. Select a number to see every rule behind it, with its picture and a link to run it.'
 
 const SPACES = [
-  { key: 'elementary', name: 'Elementary rules, random start', head: 'Elementary, random start', file: 'elementary', init: 'random', states: 2, cells: 3, local: true },
-  { key: 'elementary-single', name: 'Elementary rules, single-cell start', head: 'Elementary, single cell', file: 'elementary', init: 'single', states: 2, cells: 3, local: true },
-  { key: '3-color', name: '3-color totalistic rules', head: '3-color totalistic', file: 'totalistic-3color', init: 'random', states: 3, cells: 3, local: false },
-  { key: '2-color-5-cell', name: '2-color totalistic rules with 5 cells', head: '2-color totalistic, 5 cells', file: 'totalistic-2color-5cell', init: 'random', states: 2, cells: 5, local: false },
+  { key: 'elementary', name: 'Elementary rules, random start', head: 'Elementary, random start', same: 'a mirror image or a swap of the two colors', file: 'elementary', init: 'random', states: 2, cells: 3, local: true },
+  { key: 'elementary-single', name: 'Elementary rules, single-cell start', head: 'Elementary, single cell', same: 'a mirror image', file: 'elementary', init: 'single', states: 2, cells: 3, local: true },
+  { key: '3-color', name: '3-color totalistic rules', head: '3-color totalistic', same: 'a swap of colors 0 and 2', file: 'totalistic-3color', init: 'random', states: 3, cells: 3, local: false },
+  { key: '2-color-5-cell', name: '2-color totalistic rules with 5 cells', head: '2-color totalistic, 5 cells', same: 'a swap of the two colors', file: 'totalistic-2color-5cell', init: 'random', states: 2, cells: 5, local: false },
 ]
 
 const PICTURE = 'Time runs down. Select a picture to run it in the simulator.'
@@ -66,15 +68,15 @@ function gliderPlace(space: (typeof SPACES)[number], code: number): number[] {
 }
 
 const columns = Object.fromEntries(SPACES.map((space) => {
-  const { key, name, file, init, states, cells, local } = space
+  const { key, name, same, file, init, states, cells, local } = space
   const [head, ...lines] = readFileSync(`data/rule-verdicts/${file}.csv`, 'utf8').trim().split(/\r?\n/)
   const names = head.split(',')
   const rules = lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [names[i], v])) as Record<string, string>).filter((r) => r.init === init)
   if (rules.some((r, i) => Number(r.code) !== i)) throw Error(`${file}: codes are not in order`)
   return [key, {
-    name, init, states, cells, local,
+    name, same, init, states, cells, local,
     classes: rules.map((r) => letter(CLASSES, r.class)).join(''),
-    gliders: Object.fromEntries(rules.flatMap((r, code) => (r.gliders === '1' ? [[code, gliderPlace(space, code)]] : []))),
+    gliders: Object.fromEntries(rules.flatMap((r, code) => (r.gliders === '1' ? [[code, representative(space, code) === code ? gliderPlace(space, code) : 0]] : []))),
     ...(names.includes('transient_group') ? { groups: rules.map((r) => (r.transient_group ? letter(GROUPS, r.transient_group) : '.')).join('') } : {}),
   }]
 }))
@@ -88,7 +90,8 @@ const tableRows = [...Object.values(CLASSES), 'Gliders'].map((row) => {
   return `            <tr${row === 'Gliders' ? ' class="gliders"' : ''}><th scope="row">${row}</th>${cells.join('')}</tr>`
 })
 
-const client = readFileSync('scripts/dataset-page-client.js', 'utf8').replace(/\r\n/g, '\n')
+const source = (file: string) => readFileSync(`scripts/${file}`, 'utf8').replace(/\r\n/g, '\n')
+const client = source('dataset-page-client.js').replace(/import .* from '.\/equivalents.mjs'\n/, () => source('equivalents.mjs'))
 const data = JSON.stringify({ columns, about: ABOUT, colors: CA_COLORS.slice(0, 3) }).replace(/</g, '\\u003c')
 const version = JSON.parse(readFileSync('data/rule-verdicts/parameters.json', 'utf8')).generator.match(/CA2026 ([\d.]+)/)[1]
 
@@ -140,7 +143,7 @@ writeFileSync('public/dataset.html', `<!doctype html>
       .tiles { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, 201px); gap: 1.25rem 1rem; }
       .tiles canvas { display: block; width: 100%; aspect-ratio: 201 / 160; background: #f4f7f8; margin-bottom: .25rem; }
       .tiles li { font-size: .875rem; line-height: 1.4; }
-      .tiles a { display: block; }
+      .tiles li > a, .tiles li > span { display: block; }
       .notes { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1.5rem; }
       @media (max-width: 62rem) {
         .browser { grid-template-columns: minmax(0, 1fr); }

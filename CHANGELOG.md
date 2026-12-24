@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+Rules that are mirror images or colour swaps of each other are tested once and share the verdict.
+
+### Changed
+
+- Dataset: one rule of each such family is tested, the others get its verdict (new columns `tested_code` and
+  `symmetry`), which halves the time of `npm run dataset`. Before, two equal rules could get different verdicts
+  near a threshold: 21 pairs of 3-colour rules had different classes. 31 classes changed.
+- Class 4 candidates: 24 rules instead of 22, all in pairs. 173 and 1388, the twins of 629 and 622, are new.
+- Rule table: one picture for each family, with links to the rules that share it.
+- The vote on the class ends early only when the first five starts agree, not three.
+
 ## 0.6.1 — 2026-12-24
 
 The glider test corrected, and a page where every number of the dataset opens its rules.

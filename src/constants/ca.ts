@@ -186,7 +186,7 @@ export const ANALYSIS_DEFAULTS = {
   chaosFlux: 0.12, // flux threshold above which behaviour is deemed chaotic
   sparseFill: 0.14, // share of cells off the main colour below which persistent activity is deemed localized/complex
   windowFraction: 3, // fallback-statistics window = height / windowFraction (min 8 rows)
-  starts: 15, // up to how many random starts vote on the class (3 that agree are enough)
+  starts: 15, // up to how many random starts vote on the class (5 that agree are enough)
 }
 
 // Default parameters for the standalone "fields" test (run separately from the

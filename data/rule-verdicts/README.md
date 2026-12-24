@@ -12,24 +12,25 @@ rule spaces of one-dimensional cellular automata:
 
 Each row holds two independent verdicts: the behaviour class (`classify.ts`, loosely following
 Wolfram's four classes) and whether moving localized structures were found (`gliders.ts`).
-Mirror and colour-swap equivalents are not merged: every code has its own row.
+Every code has its own row, but rules that are the same up to a mirror image or a swap of colours are tested once, by
+their smallest code, and the others get its verdict (columns `tested_code` and `symmetry`).
 
-`complex-3color.png` shows all 176 3-colour rules classed `Complex`, in code order. Each tile is
+`complex-3color.png` shows all 179 3-colour rules classed `Complex`, in code order. Each tile is
 120 × 120 cells from one random start, time running down, with the code under it; the class comes
 from a vote over several starts, so a single tile need not look complex.
 
-`transients.csv` tells how long these 176 rules run before they start to repeat, and the 3-colour table
-carries its summary. It narrows the list down to 22 rules (12 up to colour swap), shown in
+`transients.csv` tells how long these 179 rules run before they start to repeat, and the 3-colour table
+carries its summary. It narrows the list down to 24 rules (12 up to colour swap), shown in
 `long-transients-3color.png` (300 × 300 cells each): see [Transients](#transients-which-complex-rules-keep-going).
 
 ## Counts
 
 | Space, start | Dead | Fixed | Periodic | Stable | Chaotic | Complex | Undefined | gliders |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| elementary, random | 24 | 43 | 82 | 63 | 29 | 15 | 0 | 25 |
+| elementary, random | 24 | 43 | 81 | 64 | 26 | 18 | 0 | 22 |
 | elementary, single cell | 44 | 23 | 50 | 64 | 44 | 16 | 15 | 150 |
-| 3-colour totalistic, random | 227 | 229 | 504 | 0 | 1051 | 176 | 0 | 137 |
-| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 28 | 6 | 0 | 2 |
+| 3-colour totalistic, random | 227 | 230 | 501 | 0 | 1050 | 179 | 0 | 142 |
+| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 30 | 4 | 0 | 2 |
 
 Each number as a list of rules with pictures: <https://kypaku.github.io/pages/ca2026/dataset.html>.
 
@@ -39,26 +40,25 @@ The class looks at 160 steps and cannot tell a rule that stays complex from one 
 The transient can: the number of steps from a random start until the row enters the cycle that it then
 repeats for ever, averaged over many starts, on rings of 10 to 400 cells. Hudcová and Mikolov
 ([arXiv:2108.01573](https://arxiv.org/abs/2108.01573)) showed that its growth with the size of the ring
-separates the kinds of behaviour. The 176 `Complex` 3-colour rules fall into four groups
+separates the kinds of behaviour. The 179 `Complex` 3-colour rules fall into four groups
 (column `transient_group`):
 
 | Group | Rules | Transient at 400 cells | What it means |
 |---|---:|---|---|
-| `long` | 22 | 1578 to 10051 steps | structures meet many times before the row settles: the candidates for class 4 |
-| `short` | 87 | 164 to 785 steps | settles after a structure could cross the ring about twice at most: `Complex` only because 160 steps are too few |
-| `steep` | 53 | faster than the 1.6th power of the ring size | mostly chaos, also between static walls; some have visible localized structures (963, 1521, 1951, 2049) |
-| `unresolved` | 14 | not reached | on some ring up to 400 cells more than 5 % of the starts did not repeat within 1,000,000 steps; on smaller rings the mean is low (157 to 2332 steps) |
+| `long` | 24 | 1514 to 10051 steps | structures meet many times before the row settles: the candidates for class 4 |
+| `short` | 90 | 167 to 785 steps | settles after a structure could cross the ring about twice at most: `Complex` only because 160 steps are too few |
+| `steep` | 52 | faster than the 1.6th power of the ring size | mostly chaos, also between static walls; some have visible localized structures (963, 1521, 1951, 2049) |
+| `unresolved` | 13 | not reached | on some ring up to 400 cells more than 5 % of the starts did not repeat within 1,000,000 steps; on smaller rings the mean is low (185 to 2332 steps) |
 
-The 22 `long` rules, colour-swapped twins together: 65/593, 136/1394, 148/1070, 379/1391, 394/824, 622,
-629, 964/1222, 1153/1273, 1599/1635, 1659/1815 and 2007/2043. (The twins of 622 and 629 are classed
-`Chaotic` and were not measured.)
+The 24 `long` rules, colour-swapped twins together: 65/593, 136/1394, 148/1070, 173/629, 379/1391, 394/824,
+622/1388, 964/1222, 1153/1273, 1599/1635, 1659/1815 and 2007/2043.
 
 - The borders lie in gaps of the data. Among the rules measured up to 400 cells none has a transient
-  between 785 and 1578 steps, and none a growth between 1.38 and 1.83. `unresolved` has no such clear
+  between 785 and 1514 steps, and none a growth between 1.38 and 1.79. `unresolved` has no such clear
   border.
-- `short` holds two kinds. For 27 rules the transient hardly depends on the ring (growth 0.26 to 0.58, e.g. 357
-  and 1329); for 60 it is proportional to the ring but short (growth 0.86 to 1.38, e.g. 914). The growth alone
-  would put these 60 next to the `long` ones. Hudcová and Mikolov note the same for elementary rules: the
+- `short` holds two kinds. For 28 rules the transient hardly depends on the ring (growth 0.26 to 0.52, e.g. 357
+  and 1329); for 62 it is proportional to the ring but short (growth 0.86 to 1.38, e.g. 914). The growth alone
+  would put these 62 next to the `long` ones. Hudcová and Mikolov note the same for elementary rules: the
   interesting ones are those whose linear growth is steep.
 - `long` is a shortlist, not a proof of class 4, and a rule outside it can still be one: elementary 54,
   usually counted as class 4, comes out `steep`, and its growth is exponential in the paper too.
@@ -68,6 +68,21 @@ mirror image and colour swap, for comparison with Table 1 of the paper. The 27 r
 growth of at most 0.02 here and the 38 logarithmic ones 0.14 to 0.42; all of them are `short`. Of the 9 linear ones 8
 are `short`, and the ninth, rule 110, is the only elementary rule in `long`. The remaining 14 (exponential,
 affine and fractal) are `steep` or `unresolved`.
+
+## Changes in version 0.6.2
+
+Rules that are the same up to a mirror image or a swap of colours are now tested once, by the smallest code among them,
+and share the verdict. Before, each was tested on random starts of its own, so near a threshold two equal rules
+could get different verdicts: 21 pairs of 3-colour rules had different classes, and 9 differed in gliders.
+
+- That leaves 88 elementary rules to test with a random start and 160 with a single cell (swapping the colours changes
+  that start), 1107 3-colour and 36 2-colour 5-cell rules. The new columns `tested_code` and `symmetry` tell which
+  rule was tested.
+- The vote on the class now stops early only when the first five starts agree, not three. 3-colour 173 had got
+  `Chaotic` from three starts by chance: over 200 starts it reads as `Complex` in about 60 %.
+- 31 classes changed, all with a random start: 8 elementary, 21 3-colour and 2 2-colour 5-cell. In the gliders column
+  3 elementary rules changed (113, 125 and 212 have none now) and 9 3-colour ones.
+- `long` has two rules more, 173 and 1388, the twins of 629 and 622. `transients.csv` holds one rule of each pair.
 
 ## Changes in version 0.6.1
 
@@ -106,7 +121,7 @@ The class test was corrected; 276 of the 2763 classes changed (11 elementary wit
 a single cell, 253 3-colour, 6 2-colour 5-cell). The gliders columns are the same.
 
 - Version 0.4.0 treated state 0 as empty, so a rule and its colour-swapped twin could get different
-  classes: this happened to 218 of the 1080 pairs of 3-colour rules, now to 21. All 147 3-colour
+  classes: this happened to 218 of the 1080 pairs of 3-colour rules, in 0.5.0 to 21. All 147 3-colour
   rules that 0.4.0 called `Stable` were wrong: only the number of cells of colour 0 was constant, often
   zero. 137 of them are `Chaotic`, 9 `Complex`, 1 `Periodic`.
 - The class was decided by one random start. Now up to 15 starts vote (new columns `votes`, `starts`).
@@ -120,15 +135,13 @@ They are the output of fixed heuristics with fixed thresholds, not a ground trut
 find candidates and to compare rule spaces, then look at the rules.
 
 - Near a threshold the class depends on the random start. `votes` / `starts` shows it: 8 of 15 is
-  nearly a coin toss. 3 of 3 is better, not certain: in 7 of the 21 mismatched pairs below both rules
-  had 3 of 3.
-- The 21 pairs of 3-colour twins with different classes are 76/998, 157/989, 173/629, 181/1277,
-  544/1154, 622/1388, 627/1631, 676/1406, 724/974, 736/970, 786/1888, 832/1042, 861/1501, 894/1924,
-  927/2059, 1039/1075, 1044/1966, 1404/2134, 1572/1662, 1758/1884 and 1836/2118. Over 200 other
-  starts the two rules of a pair get each class about equally often, and no class gets more than
-  84 % of the starts.
+  nearly a coin toss, and 5 of 5 is better, not certain.
+- How much depends on the starts shows when the other rule of each pair is tested on starts of its own, as the
+  explorer does. In 17 of the 1080 pairs of 3-colour rules it then gets another class: 157/989, 181/1277, 544/1154,
+  622/1388, 627/1631, 676/1406, 724/974, 736/970, 786/1888, 832/1042, 856/1258, 861/1501, 894/1924, 1044/1966,
+  1572/1662, 1758/1884 and 1836/2118. In two of them, 157/989 and 1758/1884, both rules had 5 of 5.
 - The `Complex` list contains rules usually counted as class 4 (elementary 54 and 110 from a
-  random start; 3-colour 357, 1329, 1599, 1635, 1815, 2007 and 2049) and also class-3 activity
+  random start; 3-colour 357, 1329, 1572, 1599, 1635, 1662, 1815, 2007 and 2049) and also class-3 activity
   confined between static walls, which the test cannot tell apart from localized structures (see the
   vertical stripes in the contact sheet, e.g. 3-colour 1380, 1920, 2053).
 - Rules whose domains of different periods are still sorting themselves out at step 160 also read
@@ -141,14 +154,13 @@ find candidates and to compare rule spaces, then look at the rules.
 - What counts as a glider: any narrow structure that keeps moving across the background. That includes a wall between
   two different areas (5-cell 11 and 52, 3-colour 1665) and a dislocation in stripes, like the jams of traffic rule 184;
   stricter definitions ask for the same background on both sides.
-- Gliders from a random start. Elementary, 25 rules: 54, 110, 14, 25, 57, 62 and 184 with all their mirror images and
-  colour swaps, 113 and 212 (but not 43 and 142, the same rule), and 125 (but not 9, 65 and 111). 3-colour, 137
-  rules: 13 of the 22 `long` ones (not 65/593, 629, 1153/1273, 1599/1635 and 2007/2043), 18 of the 53 `steep` ones
-  (including 2049 from Wolfram's list), 59 of the 87 `short` ones, 5 `unresolved`, 35 `Periodic`, 2 `Dead` (974, 1665) and
-  5 `Chaotic` (157, 231, 250, 1388, 1547). 2-colour 5-cell: 11 and 52.
+- Gliders from a random start. Elementary, 22 rules: 54, 110, 14, 25, 57, 62 and 184 with all their mirror images and
+  colour swaps. 3-colour, 142 rules: 14 of the 24 `long` ones (not 65/593, 173/629, 1153/1273, 1599/1635 and
+  2007/2043), 20 of the 52 `steep` ones (including 2049 from Wolfram's list), 60 of the 90 `short` ones,
+  4 `unresolved`, 36 `Periodic`, 2 `Dead` (1665/1977) and 6 `Chaotic` (157/989, 231/1547 and 250/968). 2-colour 5-cell: 11 and 52.
 - Elementary 106 and its equivalents 120, 169 and 225 have none by this test: their diagonal structures move at nearly the
   speed of the background, so that relative to it they do not get as far as they are wide.
-- The glider test misses 3-colour 1883 and 1889, whose diagonal gliders chaos swallows early, so that fewer than 3 of
+- The glider test misses 3-colour 57/1889, whose diagonal gliders chaos swallows early, so that only 2 of
   5 starts show one, and structures wider than 20 cells. Wolfram's class 4 codes 357 and 1329 have none by this test: what lives on there grows and shrinks in place.
 - From a single cell a structure that moves on an empty background counts, so a lone moving cell, a diagonal line or the
   edge of a growing pattern is a glider: 150 elementary rules, all 64 `Stable` ones among them.
@@ -158,13 +170,13 @@ find candidates and to compare rule spaces, then look at the rules.
 Wolfram's classification, as tabulated by G. J. Martínez (2013,
 [arXiv:1306.5577](https://arxiv.org/abs/1306.5577)), has elementary rules 41, 54, 106 and 110 in
 class IV; with their mirror images and colour swaps that is 14 rules. From a random start the
-`Complex` class holds 11 of them.
+`Complex` class holds all of them.
 
-- The other three, 120, 169 and 225, are read as `Chaotic`. Together with 106 they are one rule up to
-  mirror image and colour swap, and it sits on the threshold: over 200 starts each of the four reads
-  as `Chaotic` in 57–65 % and as `Complex` in the rest. 106 is `Complex` by 8 votes of 15.
-- The class has 4 rules that are not in the list: 62, 131, 145 and 67. Their domains are still settling
-  at step 160; with 500 steps instead of 160 all four read as `Periodic`.
+- For 106, 120, 169 and 225, one rule up to mirror image and colour swap, that is luck: the rule sits on the threshold.
+  It is `Complex` by 8 votes of 15, but over 200 starts each of the four reads as `Chaotic` in 57–65 % and as
+  `Complex` in the rest.
+- The class has 4 rules that are not in the list: 62, 118, 131 and 145, again one rule up to symmetry. Their domains
+  are still settling at step 160; with 500 steps instead of 160 they read as `Periodic`.
 - The result for 41, 97, 107 and 121 (one rule up to symmetry) also depends on the length of the run: on this
   ring of 201 cells they too read as `Periodic` with 500 steps.
 
@@ -190,7 +202,7 @@ is reproducible; a single-cell start is one cell of state 1 in the middle. Param
 5. anything else is `Undefined`.
 
 **Vote** (random start only): up to 15 starts are classified this way and the most frequent class
-wins. The vote ends early when the first three starts agree or the leader can no longer be
+wins. The vote ends early when the first five starts agree or the leader can no longer be
 overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Stable`, `Periodic`,
 `Fixed`, `Dead`.
 
@@ -226,6 +238,8 @@ Full description: the "For researchers" section of the
 | `code` | rule code: Wolfram's elementary number, or the totalistic code `Σ f(S)·k^S` |
 | `init` | `random` or `single` |
 | `table` | the code in base k, highest entry first: neighbourhoods 111…000 (elementary) or sums 6…0 (totalistic). Rule 110 = `01101110`, 3-colour 1599 = `2012020` |
+| `tested_code` | the code that was tested for this rule and its equivalents: the smallest of them |
+| `symmetry` | what turns the tested rule into this one: `mirror`, `swap` or `mirror+swap`; empty for the tested rule itself |
 | `class` | `Dead`, `Fixed`, `Periodic`, `Stable`, `Chaotic`, `Complex` or `Undefined` |
 | `votes`, `starts` | how many of the classified starts gave this class (1 and 1 for a single cell). The statistics below are those of the first such start |
 | `reason` | which branch gave the class: `extinct`, `uniform`, `cycle`, `local-cycles`, `shifted-cycle`, `window` |
@@ -266,7 +280,7 @@ npm run dataset        # writes data/rule-verdicts/, byte-identical to the publi
 
 `npm run dataset` reads `transients.csv` and does not write it. To measure it again, compile the C program
 (the published file was made with Microsoft C 2022 on x64; other compilers were not tried) and run it. It takes
-about 20 minutes with 5 jobs; `--jobs` sets how many rules are measured at once:
+about 15 minutes with 5 jobs; `--jobs` sets how many rules are measured at once:
 
 ```sh
 cc -O3 -march=native -ffp-contract=off -o transients scripts/transients.c -lm

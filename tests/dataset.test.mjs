@@ -1,6 +1,6 @@
 // data/rule-verdicts/: the hand-written README must quote the counts the CSV files hold,
 // and scripts/zenodo-dataset.mjs must describe them correctly. The files themselves are
-// written by `npm run dataset` (deterministic, ~4 min, not run here).
+// written by `npm run dataset` (deterministic, ~2 min, not run here).
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { elementaryRepresentatives, parseTransients, summarize } from '../scripts/transients.mjs'
@@ -56,7 +56,7 @@ describe('rule-verdicts dataset', () => {
     const groups = {}
     for (const line of lines) {
       const f = Object.fromEntries(line.split(',').map((v, i) => [cols[i], v]))
-      const rows = measured[`totalistic-3color/${f.code}`]
+      const rows = measured[`totalistic-3color/${f.tested_code}`]
       expect(Boolean(rows)).toBe(f.class === 'Complex')
       if (!rows) {
         expect([f.transient_cells, f.transient, f.transient_growth, f.transient_group]).toEqual(['', '', '', ''])
@@ -69,11 +69,11 @@ describe('rule-verdicts dataset', () => {
     const readme = read('README.md')
     for (const [group, codes] of Object.entries(groups)) expect(readme).toContain(`| \`${group}\` | ${codes.length} |`)
     expect(countLong(read('totalistic-3color.csv'))).toBe(groups.long.length)
-    // A colour swap is the same rule, so measured twins must land in one group.
+    // A colour swap is the same rule: both are in the group.
     const twin = (c) => parseInt([...c.toString(3).padStart(7, '0')].reverse().map((d) => 2 - d).join(''), 3)
     const groupOf = Object.fromEntries(Object.entries(groups).flatMap(([g, codes]) => codes.map((c) => [c, g])))
-    for (const c of Object.keys(groupOf).map(Number)) if (groupOf[twin(c)]) expect([c, groupOf[c]]).toEqual([c, groupOf[twin(c)]])
-    const listed = readme.match(/The 22 `long` rules[^:]*: ([^.]*)\./)[1].match(/\d+/g).map(Number)
+    for (const c of Object.keys(groupOf).map(Number)) expect([c, groupOf[c]]).toEqual([c, groupOf[twin(c)]])
+    const listed = readme.match(/The 24 `long` rules[^:]*: ([^.]*)\./)[1].match(/\d+/g).map(Number)
     expect(listed.sort((a, b) => a - b)).toEqual(groups.long)
   })
 

@@ -1,7 +1,8 @@
 // Writes the rule-verdict dataset (data/rule-verdicts/): the class test (classify.ts) and
 // the glider test (gliders.ts) run with their default parameters over three complete rule
-// spaces, one CSV per space, plus a contact sheet of the 3-colour rules read as Complex.
-// transients.csv comes from scripts/transients.mjs (a C program, ~20 min); its summary is copied
+// spaces, one CSV per space, plus a contact sheet of the 3-colour rules read as Complex. Mirror images
+// and colour swaps are tested once (equivalents.mjs).
+// transients.csv comes from scripts/transients.mjs (a C program, ~15 min); its summary is copied
 // into the 3-colour table here, and the rules of its group `long` get a sheet of their own.
 // The output has no timestamps: the same code gives byte-identical files, so a change of
 // a verdict shows up in `git diff`.
@@ -19,6 +20,7 @@ import { evolveRows } from '../src/utils/analysis/evolve'
 import { codeToLocalRule } from '../src/utils/caMath'
 import { ANALYSIS_DEFAULTS, CA_COLORS, GLIDERS_DEFAULTS } from '../src/constants/ca'
 import { png } from './png'
+import { equivalents, representative } from './equivalents.mjs'
 import { parseTransients, summarize } from './transients.mjs'
 import type { AnalysisInitMode, RuleParts } from '../src/types/ca'
 
@@ -56,10 +58,13 @@ function link(space: Space, code: number, init: AnalysisInitMode): string {
   return `${SITE}#v=1&s=${space.states}&m=${space.mode}&r=${code}&n=${space.cells}&d=1&init=${init}`
 }
 
+/** The statistics of a tested rule for its mirror image: what points sideways changes its sign. */
+const sideways = (v: number | undefined, mirrored: boolean) => (v && mirrored ? -v : v) ?? ''
+
 const round = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1e4) / 1e4))
 
 const COLUMNS = [
-  'code', 'init', 'table', 'class', 'votes', 'starts', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
+  'code', 'init', 'table', 'tested_code', 'symmetry', 'class', 'votes', 'starts', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
   'background_period', 'background_shift', 'gliders', 'glider_votes', 'glider_starts', 'glider_speed', 'url',
 ]
 // Only in the 3-colour table, before `url`; empty for the rules that are not Complex.
@@ -87,19 +92,28 @@ function rows(space: Space): { csv: string; counts: Record<string, Record<string
   for (const init of space.inits) {
     counts[init] = Object.fromEntries(CLASSES.map((c) => [c, 0]))
     counts[init].gliders = 0
+    // Equivalent rules are tested once, by their smallest code.
+    const symmetry = { states: space.states, cells: space.cells, local: space.mode === 'local', init }
+    const tested = new Map<number, { cls: ReturnType<typeof classifyRule>; gl: ReturnType<typeof detectGliders> }>()
     for (let code = 0; code < space.count; code++) {
-      const parts = ruleParts(space, code)
-      const cls = classifyRule(parts, { ...ANALYSIS_DEFAULTS, init })
-      const gl = detectGliders(parts, { ...GLIDERS_DEFAULTS, init })
+      const main = representative(symmetry, code)
+      if (main === code) {
+        const parts = ruleParts(space, code)
+        tested.set(code, { cls: classifyRule(parts, { ...ANALYSIS_DEFAULTS, init }), gl: detectGliders(parts, { ...GLIDERS_DEFAULTS, init }) })
+      }
+      const { cls, gl } = tested.get(main)!
+      const to = equivalents(symmetry, main).find((e) => e.code === code)
+      const mirrored = to?.mirrored ?? false
       const s = cls.stats
       counts[init][cls.tag]++
       if (gl.hasGliders) counts[init].gliders++
       if (cls.tag === 'Complex' && init === 'random') complex.push(code)
       lines.push([
-        code, init, table(space, code), cls.tag, s.votes ?? 1, s.starts ?? 1, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
-        round(s.defectCoverage), s.backgroundPeriod ?? '', s.backgroundShift ?? '', gl.hasGliders ? 1 : 0,
-        gl.votes, gl.starts, gl.hasGliders ? gl.speed : '',
-        ...(withTransients ? (cls.tag === 'Complex' ? transientCells(code) : ['', '', '', '']) : []), link(space, code, init),
+        code, init, table(space, code), main, [mirrored && 'mirror', to?.swapped && 'swap'].filter(Boolean).join('+'),
+        cls.tag, s.votes ?? 1, s.starts ?? 1, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
+        round(s.defectCoverage), s.backgroundPeriod ?? '', sideways(s.backgroundShift, mirrored), gl.hasGliders ? 1 : 0,
+        gl.votes, gl.starts, gl.hasGliders ? sideways(gl.speed, mirrored) : '',
+        ...(withTransients ? (cls.tag === 'Complex' ? transientCells(main) : ['', '', '', '']) : []), link(space, code, init),
       ].join(','))
     }
   }
@@ -176,7 +190,7 @@ for (const space of SPACES) {
   console.log(`${space.file}: ${Date.now() - t0} ms`)
 }
 writeFileSync(path.join(out, 'complex-3color.png'), sheet(complex3, 120, 12))
-const groupOf = (code: number) => String(transientCells(code)[3])
+const groupOf = (code: number) => String(transientCells(representative({ states: 3, cells: 3, local: false }, code))[3])
 const candidates = complex3.filter((code) => groupOf(code) === 'long')
 writeFileSync(path.join(out, 'long-transients-3color.png'), sheet(candidates, 300, 6))
 writeFileSync(

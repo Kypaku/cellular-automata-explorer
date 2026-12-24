@@ -1,7 +1,8 @@
 // The script of public/dataset.html. scripts/dataset-page.ts puts it into the page as it is, and
 // tests/dataset-page.test.mjs imports the functions without a document. The page data (#data) holds
 // one letter per rule for the class, and the place of a glider for the rules that have some, see
-// dataset-page.ts.
+// dataset-page.ts, which also puts equivalents.mjs in place of the import below.
+import { equivalents, representative } from './equivalents.mjs'
 
 export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', S: 'Stable', C: 'Chaotic', X: 'Complex', U: 'Undefined' }
 export const GROUPS = { l: 'long', s: 'short', t: 'steep', u: 'unresolved' }
@@ -12,7 +13,7 @@ export const GLIDERS_ROWS = 600
 export const ABOVE = 20
 
 const className = (column, code) => CLASSES[column.classes[code]]
-/** `gliders` holds [start, row, cell] of a glider by the code of the rule. */
+/** `gliders` holds [start, row, cell] of a glider by the code of the rule, or 0 for a rule that is drawn as its twin. */
 const hasGliders = (column, code) => Object.hasOwn(column.gliders, code)
 const groupName = (column, code) => GROUPS[column.groups?.[code]]
 
@@ -91,6 +92,12 @@ export function picture(column, code, gliders) {
   }
 }
 
+/** A row as the twin of a rule has it, `turn` being an item of `equivalents()`. */
+export function turned({ states }, row, turn) {
+  const cells = turn.mirrored ? row.toReversed() : row
+  return turn.swapped ? cells.map((v) => states - 1 - v) : cells
+}
+
 /** The simulator with this rule; with the first row of a picture it goes on from that row. */
 export function link({ states, cells, local, init }, code, seed) {
   const start = seed ? `custom&seed=${seed.join('')}&w=${WIDTH}&h=300` : init
@@ -124,6 +131,14 @@ function start() {
       }
     }
     canvas.parentNode.href = link(column, code, rows[0])
+    const twins = canvas.closest('li').querySelectorAll('.twins a')
+    equivalents(column, code).forEach((twin, i) => { twins[i].href = link(column, twin.code, turned(column, rows[0], twin)) })
+  }
+
+  const howTurned = ({ mirrored, swapped }) => (mirrored && swapped ? 'both' : mirrored ? 'mirrored' : 'colors swapped')
+  function twins(column, code) {
+    const links = equivalents(column, code).map((twin, i) => [i ? ', ' : 'Same as ', el('a', { href: link(column, twin.code), textContent: twin.code }), ` (${howTurned(twin)})`])
+    return links.length ? [el('span', { className: 'twins' }, ...links.flat())] : []
   }
 
   // Up to a thousand pictures: only those near the screen are drawn, the others hold no pixels.
@@ -156,14 +171,15 @@ function start() {
       }
     }, { rootMargin: '400px' })
     const code = (canvas) => Number(canvas.dataset.code)
-    const tiles = codes.map((c) => {
+    const drawn = codes.filter((c) => representative(column, c) === c)
+    const tiles = drawn.map((c) => {
       const canvas = el('canvas', { width: 0, height: 0 })
       canvas.dataset.code = c
       canvas.setAttribute('aria-hidden', 'true')
       const notes = [row === 'Gliders' && className(column, c), groupName(column, c), row !== 'Gliders' && hasGliders(column, c) && 'gliders']
       seen.observe(canvas)
       return el('li', {}, el('a', { href: link(column, c) }, canvas, el('b', { textContent: `${column.local ? 'Rule' : 'Code'} ${c}` })),
-        el('span', { textContent: notes.filter(Boolean).join(', ') }))
+        el('span', { textContent: notes.filter(Boolean).join(', ') }), ...twins(column, c))
     })
 
     const text = row === 'Gliders' && column.init === 'single' ? about.GlidersSingle : about[row]
@@ -173,6 +189,7 @@ function start() {
       el('p', { textContent: text }),
       ...(options.length ? [chips] : []),
       ...(about[filter] ? [el('p', { innerHTML: about[filter] })] : []),
+      ...(drawn.length < codes.length ? [el('p', { textContent: `${codes.length.toLocaleString('en-US')} rules, ${drawn.length.toLocaleString('en-US')} pictures: rules that are the same up to ${column.same} share one.` })] : []),
       el('p', { className: 'hint', textContent: row === 'Gliders' ? pictures.gliders : pictures.class }),
       el('ul', { className: 'tiles' }, ...tiles),
     )
