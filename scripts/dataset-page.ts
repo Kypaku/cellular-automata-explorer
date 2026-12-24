@@ -8,7 +8,6 @@
 // tests/dataset-page.test.mjs checks the page against the data.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { CA_COLORS, GLIDERS_DEFAULTS } from '../src/constants/ca'
-import type { AnalysisInitMode } from '../src/types/ca'
 import { detectGliders } from '../src/utils/analysis/gliders'
 import { codeToLocalRule } from '../src/utils/caMath'
 import { CLASSES, GROUPS, select } from './dataset-page-client.js'
@@ -21,10 +20,9 @@ const DESCRIPTION =
   'Behavior classes and gliders of all 256 elementary, 2,187 three-color totalistic and 64 five-cell totalistic cellular automata. Select a number to see every rule behind it, with its picture and a link to run it.'
 
 const SPACES = [
-  { key: 'elementary', name: 'Elementary rules, random start', head: 'Elementary, random start', same: 'a mirror image or a swap of the two colors', file: 'elementary', init: 'random', states: 2, cells: 3, local: true },
-  { key: 'elementary-single', name: 'Elementary rules, single-cell start', head: 'Elementary, single cell', same: 'a mirror image', file: 'elementary', init: 'single', states: 2, cells: 3, local: true },
-  { key: '3-color', name: '3-color totalistic rules', head: '3-color totalistic', same: 'a swap of colors 0 and 2', file: 'totalistic-3color', init: 'random', states: 3, cells: 3, local: false },
-  { key: '2-color-5-cell', name: '2-color totalistic rules with 5 cells', head: '2-color totalistic, 5 cells', same: 'a swap of the two colors', file: 'totalistic-2color-5cell', init: 'random', states: 2, cells: 5, local: false },
+  { key: 'elementary', name: 'Elementary rules', head: 'Elementary', same: 'a mirror image or a swap of the two colors', file: 'elementary', states: 2, cells: 3, local: true },
+  { key: '3-color', name: '3-color totalistic rules', head: '3-color totalistic', same: 'a swap of colors 0 and 2', file: 'totalistic-3color', states: 3, cells: 3, local: false },
+  { key: '2-color-5-cell', name: '2-color totalistic rules with 5 cells', head: '2-color totalistic, 5 cells', same: 'a swap of the two colors', file: 'totalistic-2color-5cell', states: 2, cells: 5, local: false },
 ]
 
 const PICTURE = 'Time runs down. Select a picture to run it in the simulator.'
@@ -35,21 +33,13 @@ const ABOUT = {
   Stable: 'The row does not repeat within the test, but the number of cells of each color no longer changes.',
   Chaotic: 'Irregular activity fills nearly the whole row.',
   Complex: 'Activity goes on, but stays localized or sparse. Besides true class 4 candidates this holds rules that are only slow to settle and chaos shut in between walls.',
-  Undefined: 'Activity goes on, and none of the other descriptions fits.',
   Gliders: 'A narrow structure, or the wall between two different areas, moves sideways for at least 20 steps and at least as far as it is wide. It had to show up in 3 of at most 5 random starts.',
-  GlidersSingle: 'A narrow structure moves sideways for at least 20 steps and at least as far as it is wide. From a single cell, one moving line or the edge of a growing pattern is enough.',
   long: 'These take more than 1,000 steps on average to start repeating, and are the candidates for class 4. <a href="./class-4-candidates.html">See them in detail</a>.',
   short: 'These settle within 1,000 steps on average on a ring of 400 cells. The class test, which stops after 160, saw them before that.',
   steep: 'The time to settle shoots up with the size of the ring, as it does for chaotic rules.',
   unresolved: 'Too many runs did not settle within a million steps to tell which group these belong to.',
-  random: {
-    class: `Each picture shows the first random start of the test, 201 cells wide, steps 0 to 159. The class is a vote over several starts, so one picture can look different from its class. ${PICTURE}`,
-    gliders: `Each picture shows 160 steps of a random start on 201 cells, and the red ring marks where a glider begins. ${PICTURE}`,
-  },
-  single: {
-    class: `Each picture shows steps 0 to 159 on a ring of 201 cells. ${PICTURE}`,
-    gliders: `Each picture shows 160 steps on a ring of 201 cells, and the red ring marks where a glider begins. ${PICTURE}`,
-  },
+  classPictures: `Each picture shows the first random start of the test, 201 cells wide, steps 0 to 159. The class is a vote over several starts, so one picture can look different from its class. ${PICTURE}`,
+  gliderPictures: `Each picture shows 160 steps of a random start on 201 cells, and the red ring marks where a glider begins. ${PICTURE}`,
 }
 
 const letter = (names: Record<string, string>, name: string) => {
@@ -60,21 +50,21 @@ const letter = (names: Record<string, string>, name: string) => {
 
 // Where the glider test finds the glider that moves farthest: start, row and cell.
 function gliderPlace(space: (typeof SPACES)[number], code: number): number[] {
-  const { states, cells, local, init } = space
+  const { states, cells, local } = space
   const parts = { stateCount: states, mode: local ? 'local' as const : 'totalistic' as const, code, localRule: local ? codeToLocalRule(code, states) : '', neighborhood: cells }
-  const { hasGliders, foundAt } = detectGliders(parts, { ...GLIDERS_DEFAULTS, init: init as AnalysisInitMode })
+  const { hasGliders, foundAt } = detectGliders(parts, { ...GLIDERS_DEFAULTS, init: 'random' })
   if (!hasGliders || !foundAt) throw Error(`${space.key} ${code}: the dataset has gliders, the test finds none`)
   return [foundAt.start, foundAt.row, foundAt.cell]
 }
 
 const columns = Object.fromEntries(SPACES.map((space) => {
-  const { key, name, same, file, init, states, cells, local } = space
+  const { key, name, same, file, states, cells, local } = space
   const [head, ...lines] = readFileSync(`data/rule-verdicts/${file}.csv`, 'utf8').trim().split(/\r?\n/)
   const names = head.split(',')
-  const rules = lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [names[i], v])) as Record<string, string>).filter((r) => r.init === init)
+  const rules = lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [names[i], v])) as Record<string, string>)
   if (rules.some((r, i) => Number(r.code) !== i)) throw Error(`${file}: codes are not in order`)
   return [key, {
-    name, same, init, states, cells, local,
+    name, same, states, cells, local,
     classes: rules.map((r) => letter(CLASSES, r.class)).join(''),
     gliders: Object.fromEntries(rules.flatMap((r, code) => (r.gliders === '1' ? [[code, representative(space, code) === code ? gliderPlace(space, code) : 0]] : []))),
     ...(names.includes('transient_group') ? { groups: rules.map((r) => (r.transient_group ? letter(GROUPS, r.transient_group) : '.')).join('') } : {}),
@@ -161,8 +151,8 @@ writeFileSync('public/dataset.html', `<!doctype html>
     <main>
       <header>
         <h1>${TITLE}</h1>
-        <p>A program ran every rule of three families of one-dimensional cellular automata, sorted it by what it does and
-          looked for gliders. Select a number to see all the rules behind it.</p>
+        <p>A program ran every rule of three families of one-dimensional cellular automata from random rows, sorted it by
+          what it does and looked for gliders. Select a number to see all the rules behind it.</p>
       </header>
       <div class="browser">
         <div class="counts">

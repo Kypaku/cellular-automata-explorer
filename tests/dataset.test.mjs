@@ -12,12 +12,12 @@ const FILES = ['elementary.csv', 'totalistic-3color.csv', 'totalistic-2color-5ce
 const counts = Object.fromEntries(FILES.map((f) => [f, countClasses(read(f))]))
 
 describe('rule-verdicts dataset', () => {
-  it('covers every rule of each space once per start', () => {
+  it('covers every rule of each space once, from a random start', () => {
     expect(counts['elementary.csv'].random.rules).toBe(256)
-    expect(counts['elementary.csv'].single.rules).toBe(256)
     expect(counts['totalistic-3color.csv'].random.rules).toBe(2187)
     expect(counts['totalistic-2color-5cell.csv'].random.rules).toBe(64)
     for (const f of FILES) {
+      expect(Object.keys(counts[f])).toEqual(['random'])
       const keys = read(f).trim().split(/\r?\n/).slice(1).map((l) => l.split(',').slice(0, 2).join('/'))
       expect(new Set(keys).size).toBe(keys.length)
     }
@@ -38,12 +38,12 @@ describe('rule-verdicts dataset', () => {
     const readme = read('README.md')
     const table = {
       'elementary, random': counts['elementary.csv'].random,
-      'elementary, single cell': counts['elementary.csv'].single,
       '3-colour totalistic, random': counts['totalistic-3color.csv'].random,
       '2-colour 5-cell totalistic, random': counts['totalistic-2color-5cell.csv'].random,
     }
     for (const [label, c] of Object.entries(table)) {
-      const cells = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex', 'Undefined'].map((k) => c[k] || 0)
+      const cells = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex'].map((k) => c[k] || 0)
+      expect(cells.reduce((a, b) => a + b)).toBe(c.rules)
       expect(readme).toContain(`| ${label} | ${[...cells, c.gliders].join(' | ')} |`)
     }
     expect(readme).toContain(`all ${counts['totalistic-3color.csv'].random.Complex} 3-colour rules classed \`Complex\``)

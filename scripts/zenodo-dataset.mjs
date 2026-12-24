@@ -48,7 +48,7 @@ export function countLong(csv) {
   return lines.filter((l) => l.split(',')[i] === 'long').length
 }
 
-const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex', 'Undefined']
+const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex']
 const SPACES = [
   ['elementary.csv', 'elementary (2 states, 3 cells)'],
   ['totalistic-3color.csv', '3-colour totalistic (3 cells)'],
@@ -64,9 +64,9 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
   }
   const description = [
     '<p>Automated verdicts of the CA2026 cellular automaton explorer for every rule of three complete rule spaces of',
-    ' one-dimensional cellular automata: the 256 elementary rules (random and single-cell start), the 2187 3-colour',
-    ' totalistic rules with 3 cells (Wolfram codes) and the 64 2-colour totalistic rules with 5 cells (random start).',
-    ' Each row gives the behaviour class (Dead, Fixed, Periodic, Stable, Chaotic, Complex, Undefined; loosely',
+    ' one-dimensional cellular automata: the 256 elementary rules, the 2187 3-colour',
+    ' totalistic rules with 3 cells (Wolfram codes) and the 64 2-colour totalistic rules with 5 cells.',
+    ' Each row gives the behaviour class (Dead, Fixed, Periodic, Stable, Chaotic, Complex; loosely',
     " following Wolfram's four classes), the statistics behind it, whether moving localized structures (gliders)",
     ' were found, and a link that opens the rule in the online explorer.</p>',
     `<table><tr><th>Space, start</th><th>Rules</th>${CLASSES.map((k) => `<th>${k}</th>`).join('')}<th>Gliders</th></tr>${rows.join('')}</table>`,
@@ -82,7 +82,7 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
     ' class 4; most of the others settle soon or are chaotic.</p>',
     '<p>Rules that are the same up to a mirror image or a swap of colours are tested once, by the smallest code among them,',
     ' and share the verdict (new in version 0.6.2; before, near a threshold two equal rules could get different verdicts).',
-    ' The columns tested_code and symmetry tell which rule was tested. Version 0.6.1 corrected the glider test of 0.6.0;',
+    ' The columns tested_code and symmetry tell which rule was tested. The elementary rules are no longer tested from a single cell. Version 0.6.1 corrected the glider test of 0.6.0;',
     ' version 0.5.0 corrected the classes of 0.4.0.</p>',
     '<p>Random starts are seeded by the rule, so every verdict is reproducible: <code>npm run dataset</code> in the',
     ` source repository at commit <a href="${repo}/tree/${commit}">${commit.slice(0, 7)}</a> (classifier of CA2026`,

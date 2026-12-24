@@ -179,7 +179,7 @@ documented at the top of each file in `src/utils/analysis/`.
 
 ### Dataset: verdicts for whole rule spaces
 [`data/rule-verdicts/`](data/rule-verdicts/) holds the class and glider verdicts for every
-elementary rule (random and single-cell start), every 3-colour totalistic rule (2187 codes) and
+elementary rule, every 3-colour totalistic rule (2187 codes) and
 every 2-colour 5-cell totalistic rule, one CSV per space with the statistics behind each verdict
 and a link to the rule in the explorer. For the 3-colour rules classed `Complex` it also tells how long they run
 before they repeat, which leaves 24 candidates for class 4 out of 179. `npm run dataset` rewrites the files byte for byte; its

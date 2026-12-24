@@ -2,13 +2,17 @@
 
 ## Unreleased
 
-Rules that are mirror images or colour swaps of each other are tested once and share the verdict.
+The dataset tests equal rules once, and no longer tests the elementary rules from a single cell.
 
 ### Changed
 
 - Dataset: one rule of each such family is tested, the others get its verdict (new columns `tested_code` and
   `symmetry`), which halves the time of `npm run dataset`. Before, two equal rules could get different verdicts
   near a threshold: 21 pairs of 3-colour rules had different classes. 31 classes changed.
+- Dataset and rule table: the elementary rules are no longer tested from a single cell. The classes describe what a rule
+  does from a random row; from a single cell 91 of 256 rules got another class, among them all 15 `Undefined` ones, and
+  128 more had "gliders". The class `Undefined` is empty now and has no row in the table. The simulator and its
+  analysis panels keep the single-cell start.
 - Class 4 candidates: 24 rules instead of 22, all in pairs. 173 and 1388, the twins of 629 and 622, are new.
 - Rule table: one picture for each family, with links to the rules that share it.
 - The vote on the class ends early only when the first five starts agree, not three.

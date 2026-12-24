@@ -7,12 +7,11 @@ import { turned } from '../scripts/dataset-page-client.js'
 import { createEvolver } from '../src/utils/analysis/evolve'
 
 const SPACES = [
-  { file: 'elementary', init: 'random', states: 2, cells: 3, local: true, count: 256, families: 88 },
-  { file: 'elementary', init: 'single', states: 2, cells: 3, local: true, count: 256, families: 160 },
-  { file: 'totalistic-3color', init: 'random', states: 3, cells: 3, local: false, count: 2187, families: 1107 },
-  { file: 'totalistic-2color-5cell', init: 'random', states: 2, cells: 5, local: false, count: 64, families: 36 },
+  { file: 'elementary', states: 2, cells: 3, local: true, count: 256, families: 88 },
+  { file: 'totalistic-3color', states: 3, cells: 3, local: false, count: 2187, families: 1107 },
+  { file: 'totalistic-2color-5cell', states: 2, cells: 5, local: false, count: 64, families: 36 },
 ]
-const [ELEMENTARY, SINGLE, TOTALISTIC3, TOTALISTIC5] = SPACES
+const [ELEMENTARY, TOTALISTIC3, TOTALISTIC5] = SPACES
 const codes = (space, code) => equivalents(space, code).map((e) => e.code)
 const all = (space) => Array.from({ length: space.count }, (_, code) => code)
 
@@ -33,12 +32,11 @@ describe('equivalent rules', () => {
       { code: 137, mirrored: false, swapped: true },
       { code: 193, mirrored: true, swapped: true },
     ])
-    expect(codes(SINGLE, 110)).toEqual([124])
     expect(equivalents(TOTALISTIC3, 1599)).toEqual([{ code: 1635, mirrored: false, swapped: true }])
     expect(codes(ELEMENTARY, 204)).toEqual([])
   })
 
-  it.each(SPACES)('$file, $init start: $families families, the same from each of their codes', (space) => {
+  it.each(SPACES)('$file: $families families, the same from each of their codes', (space) => {
     expect(all(space).filter((c) => representative(space, c) === c)).toHaveLength(space.families)
     for (const code of all(space)) {
       const family = [code, ...codes(space, code)].sort((a, b) => a - b)
@@ -46,7 +44,7 @@ describe('equivalent rules', () => {
     }
   })
 
-  it.each(SPACES)('$file, $init start: a twin runs as the turned picture', (space) => {
+  it.each(SPACES)('$file: a twin runs as the turned picture', (space) => {
     const evolver = createEvolver({ stateCount: space.states, mode: 'totalistic', code: 1, localRule: '', neighborhood: 3 }, { width: 41, init: 'random' })
     const row = Array.from(evolver.current)
     for (const code of all(space)) {
@@ -58,10 +56,10 @@ describe('equivalent rules', () => {
     }
   })
 
-  it.each(SPACES)('$file, $init start: the dataset gives a family one verdict', (space) => {
+  it.each(SPACES)('$file: the dataset gives a family one verdict', (space) => {
     const [head, ...lines] = readFileSync(new URL(`../data/rule-verdicts/${space.file}.csv`, import.meta.url), 'utf8').trim().split(/\r?\n/)
     const cols = head.split(',')
-    const rows = lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v]))).filter((r) => r.init === space.init)
+    const rows = lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v])))
     const own = ['code', 'table', 'tested_code', 'symmetry', 'background_shift', 'glider_speed', 'url']
     rows.forEach((row, code) => {
       const main = rows[representative(space, code)]

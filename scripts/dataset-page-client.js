@@ -4,7 +4,7 @@
 // dataset-page.ts, which also puts equivalents.mjs in place of the import below.
 import { equivalents, representative } from './equivalents.mjs'
 
-export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', S: 'Stable', C: 'Chaotic', X: 'Complex', U: 'Undefined' }
+export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', S: 'Stable', C: 'Chaotic', X: 'Complex' }
 export const GROUPS = { l: 'long', s: 'short', t: 'steep', u: 'unresolved' }
 export const WIDTH = 201
 export const HEIGHT = 160
@@ -63,19 +63,15 @@ function random(seed) {
 export function picture(column, code, gliders) {
   const [start, row0, cell] = gliders ? column.gliders[code] : [0, 0, 0]
   const from = Math.max(0, Math.min(row0 - ABOVE, GLIDERS_ROWS - HEIGHT))
-  const { states, cells, local, init } = column
-  let row = new Uint8Array(WIDTH)
-  if (init === 'single') row[WIDTH >> 1] = 1
-  else {
-    let seed = code
-    if (local) {
-      seed = 2166136261
-      for (let i = 0; i < 8; i++) seed = Math.imul(seed ^ (48 + ((code >> i) & 1)), 16777619)
-      seed >>>= 0
-    }
-    const rand = random(Math.imul(seed + 1, 2654435761) + Math.imul(start, 0x9e3779b9))
-    row = row.map(() => Math.floor(rand() * states))
+  const { states, cells, local } = column
+  let seed = code
+  if (local) {
+    seed = 2166136261
+    for (let i = 0; i < 8; i++) seed = Math.imul(seed ^ (48 + ((code >> i) & 1)), 16777619)
+    seed >>>= 0
   }
+  const rand = random(Math.imul(seed + 1, 2654435761) + Math.imul(start, 0x9e3779b9))
+  let row = new Uint8Array(WIDTH).map(() => Math.floor(rand() * states))
   const output = Array.from({ length: local ? 8 : cells * (states - 1) + 1 }, (_, i) => Math.floor(code / states ** i) % states)
   const radius = cells >> 1
   const rows = []
@@ -99,8 +95,8 @@ export function turned({ states }, row, turn) {
 }
 
 /** The simulator with this rule; with the first row of a picture it goes on from that row. */
-export function link({ states, cells, local, init }, code, seed) {
-  const start = seed ? `custom&seed=${seed.join('')}&w=${WIDTH}&h=300` : init
+export function link({ states, cells, local }, code, seed) {
+  const start = seed ? `custom&seed=${seed.join('')}&w=${WIDTH}&h=300` : 'random'
   return `./#v=1&s=${states}&m=${local ? 'local' : 'totalistic'}&r=${code}&n=${cells}&d=1&init=${start}`
 }
 
@@ -182,15 +178,13 @@ function start() {
         el('span', { textContent: notes.filter(Boolean).join(', ') }), ...twins(column, c))
     })
 
-    const text = row === 'Gliders' && column.init === 'single' ? about.GlidersSingle : about[row]
-    const pictures = column.init === 'single' ? about.single : about.random
     results.replaceChildren(
       el('h2', { textContent: `${column.name}: ${row === 'Gliders' ? 'with gliders' : row}` }),
-      el('p', { textContent: text }),
+      el('p', { textContent: about[row] }),
       ...(options.length ? [chips] : []),
       ...(about[filter] ? [el('p', { innerHTML: about[filter] })] : []),
       ...(drawn.length < codes.length ? [el('p', { textContent: `${codes.length.toLocaleString('en-US')} rules, ${drawn.length.toLocaleString('en-US')} pictures: rules that are the same up to ${column.same} share one.` })] : []),
-      el('p', { className: 'hint', textContent: row === 'Gliders' ? pictures.gliders : pictures.class }),
+      el('p', { className: 'hint', textContent: row === 'Gliders' ? about.gliderPictures : about.classPictures }),
       el('ul', { className: 'tiles' }, ...tiles),
     )
   }

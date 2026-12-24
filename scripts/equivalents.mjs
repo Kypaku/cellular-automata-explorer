@@ -19,15 +19,15 @@ function swap({ states: k, cells, local }, code) {
 
 /**
  * The other codes of the family, smallest first, with what turns `code` into them. `space` is
- * { states, cells, local, init }: local = elementary numbering, otherwise totalistic. A single cell
- * stays one under a mirror image but not under a swap, which turns the empty background into a full one.
+ * { states, cells, local }: local = elementary numbering, otherwise totalistic.
  */
 export function equivalents(space, code) {
   const mirrored = mirror(space, code)
-  const all = [{ code: mirrored, mirrored: true, swapped: false }]
-  if (space.init !== 'single') {
-    all.push({ code: swap(space, code), mirrored: false, swapped: true }, { code: swap(space, mirrored), mirrored: true, swapped: true })
-  }
+  const all = [
+    { code: mirrored, mirrored: true, swapped: false },
+    { code: swap(space, code), mirrored: false, swapped: true },
+    { code: swap(space, mirrored), mirrored: true, swapped: true },
+  ]
   // A rule can be its own mirror image; then the shorter way to the others is meant.
   const cost = (e) => Number(e.mirrored) + Number(e.swapped)
   const found = new Map()
