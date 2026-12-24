@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2 — 2026-12-24
 
 The dataset tests equal rules once, and no longer tests the elementary rules from a single cell. `Dead` and `Fixed` are
 checked on a longer row, and the glider test finds lone gliders that it missed.
@@ -14,8 +14,8 @@ Chosen patterns can be coloured on the diagram.
 
 ### Changed
 
-- Dataset: one rule of each such family is tested, the others get its verdict (new columns `tested_code` and
-  `symmetry`), which halves the time of `npm run dataset`. Before, two equal rules could get different verdicts
+- Dataset: rules that are the same up to a mirror image or a colour swap are tested once, by the smallest code, and
+  share the verdict (new columns `tested_code` and `symmetry`), which halves the time of `npm run dataset`. Before, two equal rules could get different verdicts
   near a threshold: 21 pairs of 3-colour rules had different classes. 31 classes changed.
 - Dataset and rule table: the elementary rules are no longer tested from a single cell. The classes describe what a rule
   does from a random row; from a single cell 91 of 256 rules got another class, among them all 15 `Undefined` ones, and

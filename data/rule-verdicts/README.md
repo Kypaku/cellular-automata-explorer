@@ -1,6 +1,6 @@
 # Rule verdicts: behaviour class and gliders for three complete 1D rule spaces
 
-Automated verdicts of the CA2026 cellular automaton explorer (version 0.6.1,
+Automated verdicts of the CA2026 cellular automaton explorer (version 0.6.2,
 [10.5281/zenodo.24893623](https://doi.org/10.5281/zenodo.24893623)) for every rule of three
 rule spaces of one-dimensional cellular automata:
 
@@ -300,7 +300,7 @@ Full description: the "For researchers" section of the
 
 The Zenodo record names the commit of the
 [source repository](https://github.com/Kypaku/cellular-automata-explorer) that wrote these files
-(classifier of CA2026 0.6.1). At that commit:
+(classifier of CA2026 0.6.2). At that commit:
 
 ```sh
 npm ci
@@ -320,5 +320,5 @@ node scripts/transients.mjs --exe ./transients
 
 The data is released under CC BY 4.0, the code under MIT. Please cite this dataset by its DOI
 and, for the method, the software:
-Kypaku, A. *CA2026: Cellular Automaton Explorer*, version 0.6.1.
+Kypaku, A. *CA2026: Cellular Automaton Explorer*, version 0.6.2.
 https://doi.org/10.5281/zenodo.24893623
