@@ -79,7 +79,8 @@ sample of them, or already-tagged rules) and tags the results:
 | Agent survival | `AgentSurvives` | An observer in the middle column remembers a few short sequences of its own cell and loses health on each unknown one; the tag marks rules it survives (a field that dies out or freezes ends the test without the tag). |
 | Evolutionary / tree search | `AgentHunted` / `AgentTracked` | Searches rule space (genetic population or a tree of mutants, each gene changing with a set probability) for rules the agent does not survive but that keep it alive as long as possible. |
 | Sub-analysis | `LargeStructures` | An extra pass with its own parameters (width/range/K/N%/R%/etc.) over selected rules, with the ability to apply a found rule back to the main automaton. |
-| View as patterns | — | Reduces the rendered diagram to an M×M block map with a color legend of unique patterns. |
+| Patterns: convert field | — | Reduces the rendered diagram to an M×M block map with a color legend of unique patterns. |
+| Patterns: highlight | — | Colors every place of the chosen W×H patterns on the diagram itself; the patterns are picked from those found on it or drawn by hand (with an "any" wildcard). |
 
 The batch analysis panels share one run-control component (`ca/AnalysisRunControls.vue`) with three
 rule sources (evolutionary and tree search have their own controls):
@@ -288,6 +289,7 @@ src/
     useAnalysisRunners.ts       — shared run bookkeeping ("undo found" and the like)
     useRuleTags.ts (+ .helpers.ts), useTagInteractions.ts — tags and saved rules, localStorage
     useRuleConservation.ts      — conservation check / "make it conserve" for the current rule
+    usePatternHighlight.ts      — chosen patterns coloured on the main diagram
     useCaShareLink.ts           — rule link in the URL hash (apply on load/hashchange, replaceState)
     useComplexConditions.ts, useTheme.ts, useStorageWarning.ts
   constants/ca.ts                — constants (palette, tags, analysis defaults)
@@ -305,7 +307,8 @@ src/
     analysis/                    — one file per test: classify, fields, gliders, customSearch,
                                    lines, chaos, chaos2, allStates, agentSurvival, evolution
                                    (genetic / tree search), subAnalysis, tagTest (all tests on
-                                   one rule); helpers evolve, patternMap, patches, shared
+                                   one rule); helpers evolve, patternMap, patternHighlight,
+                                   patches, shared
     ca03/                        — next version modules with their tests; not connected to the interface yet
 scripts/
   demo-gif.ts                    — npm run demo-gif: headless animated GIF of a rule

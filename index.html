@@ -263,7 +263,8 @@
 
               <div class="ca-row ca-late">
                 <div class="ca-analysis">
-                  <h3 class="ca-panel-title">View: convert field to patterns</h3>
+                  <h3 class="ca-panel-title">Patterns</h3>
+                  <h4 class="ca-panel-subtitle">Convert field to patterns</h4>
                   <div class="ca-control ca-control--wide">
                     <label class="ca-label">
                       The field is cut into square M×M chunks. Each chunk becomes one pixel:
@@ -280,6 +281,25 @@
                         <button type="button">grayscale</button>
                       </div>
                       <button type="button">▦ convert to patterns</button>
+                    </div>
+                  </div>
+                  <h4 class="ca-panel-subtitle">Highlight patterns</h4>
+                  <div class="ca-control ca-control--wide">
+                    <label class="ca-label">
+                      Colors every place where a chosen W×H pattern occurs on the diagram above. Pick
+                      patterns from the list of those found on the diagram, or draw your own.
+                    </label>
+                    <div class="ca-inline">
+                      <label class="ca-field">
+                        <span class="ca-field-cap">width W</span>
+                        <input class="ca-number" type="number" value="4" />
+                      </label>
+                      <label class="ca-field">
+                        <span class="ca-field-cap">height H</span>
+                        <input class="ca-number" type="number" value="4" />
+                      </label>
+                      <button type="button">find patterns</button>
+                      <button type="button">＋ draw a pattern</button>
                     </div>
                   </div>
                 </div>

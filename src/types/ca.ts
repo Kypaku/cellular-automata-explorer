@@ -578,6 +578,30 @@ export interface PatternMap {
   patterns: PatternEntry[]
 }
 
+/** A distinct pattern found by countPatterns: its cells (row-major) and in how many places it occurs. */
+export interface PatternCount {
+  cells: number[]
+  count: number
+}
+
+/** A pattern coloured on the main diagram; a cell is a state or {@link CUSTOM_ANY} (row-major). */
+export interface HighlightPattern {
+  id: number
+  width: number
+  height: number
+  cells: number[]
+  /** `#rrggbb` */
+  color: string
+}
+
+/** Result of matchPatterns. */
+export interface PatternMatches {
+  /** Per diagram cell (row-major): 1 + index of the pattern that colours it, 0 = none. */
+  owner: Uint16Array
+  /** Number of places of each pattern, in the order given. */
+  counts: number[]
+}
+
 /** A saved, tag-able rule record kept in the tag library. */
 export interface TaggedRule {
   id: string

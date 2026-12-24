@@ -3,6 +3,9 @@ export const CA_WIDTH = 401 // number of cells per row
 export const CA_PIXEL_SIZE = 3 // canvas pixels per cell
 export const CA_COLORS = ['#f4f7f8', '#7ba9c0', '#ca9077', '#8fbf7f', '#dba6e0'] // index 0 = dead, 1-4 = states
 
+// Colours offered for highlighted patterns, in the order they are given out.
+export const HIGHLIGHT_COLORS = ['#ff5a4f', '#ffc400', '#3ddc5b', '#ff6fd8', '#ff9330', '#a98bff', '#2fd6d6', '#c5e02b']
+
 /** Converts an HSL colour (h in degrees, s/l in 0..1) into a `#rrggbb` string. */
 function hslToHex(h: number, s: number, l: number): string {
   const a = s * Math.min(l, 1 - l)

@@ -53,6 +53,7 @@ import GollyExchangePanel from './ca/GollyExchangePanel.vue'
 import FamousRulesPanel from './ca/FamousRulesPanel.vue'
 import { famousRuleSnapshot } from '../utils/famousRules'
 import { useSeedDraw } from '../composables/useSeedDraw'
+import { usePatternHighlight } from '../composables/usePatternHighlight'
 import type { FamousRule } from '../types/ca'
 
 const ca = useCellularAutomaton()
@@ -140,6 +141,8 @@ const { shareUrl, linkWarning, start: startShareLink } = useCaShareLink({ shareS
 // Drawing the initial row with the pointer on the diagram (off unless switched on in Initial Conditions).
 const seedDraw = useSeedDraw({ canvasRef, grid, W, stateCount, palette: COL, seedInputValue, applySeed })
 const { drawMode, drawState } = seedDraw
+// Patterns coloured on the diagram (chosen in the Patterns panel).
+const patternHighlight = usePatternHighlight({ canvasRef, grid })
 
 const tagsApi = useRuleTags()
 const { tags, rules, activeTag, activeIndex, rulesForActiveTag, navStatusText, tagCounts, addTag, renameTag, deleteTag, closeBrowse, deleteRule, exportToFile } = tagsApi
@@ -540,6 +543,7 @@ const {
         :grid="grid"
         :states="stateCount"
         :colors="COL"
+        :highlight="patternHighlight"
       />
     </div>
 

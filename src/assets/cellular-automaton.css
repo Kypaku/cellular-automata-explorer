@@ -576,6 +576,32 @@ html.dark .ca-wrap {
   color: var(--ca-text-muted);
 }
 
+/* "Highlight patterns": the patterns found on the diagram (buttons) and the chosen ones. */
+.ca-wrap .ca-pattern-pick {
+  font: inherit;
+  cursor: pointer;
+}
+.ca-wrap .ca-pattern-pick--on {
+  outline: 3px solid var(--ca-pick-color);
+  outline-offset: -1px;
+}
+.ca-pattern-pick .ca-pattern-thumb {
+  width: auto;
+  height: auto;
+  min-width: 24px;
+  max-width: 64px;
+  max-height: 64px;
+}
+.ca-highlight-color {
+  width: 36px;
+  height: 26px;
+  padding: 1px;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 6px;
+  background: var(--ca-chip-bg);
+  cursor: pointer;
+}
+
 /* "Famous rules" gallery: a grid of clickable cards with a tiny preview each. */
 .ca-famous-filter {
   margin: 10px 0 12px;
@@ -789,6 +815,15 @@ html.dark .ca-wrap {
   font-size: 16px;
   font-weight: 700;
   color: var(--ca-chip-text);
+}
+.ca-panel-subtitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ca-chip-text);
+}
+.ca-control + .ca-panel-subtitle {
+  margin-top: 18px;
 }
 .ca-wrap .ca-panel-title--toggle {
   width: 100%;

@@ -92,7 +92,7 @@ function patternVarCount(cells: number[]): number {
  * variable must repeat that value — an equality constraint. `varAssign` is a
  * reusable scratch buffer that is reset here on each attempt.
  */
-function patternMatchesAt(
+export function patternMatchesAt(
   rows: Uint8Array[],
   x0: number,
   y0: number,

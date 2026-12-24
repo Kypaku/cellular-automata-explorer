@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
 import { buildPatternMap } from '../../utils/caAnalysis'
+import type { usePatternHighlight } from '../../composables/usePatternHighlight'
 import type { PatternMap, PatternPalette } from '../../types/ca'
+import PatternHighlightSection from './PatternHighlightSection.vue'
 
 const props = defineProps<{
   grid: Uint8Array[]
   states: number
   colors: string[]
+  highlight: ReturnType<typeof usePatternHighlight>
 }>()
 
 // Maximum number of legend entries rendered (a chaotic rule can produce
@@ -115,7 +118,8 @@ watch(palette, () => {
 
 <template>
   <div class="ca-analysis">
-    <h3 class="ca-panel-title">View: convert field to patterns</h3>
+    <h3 class="ca-panel-title">Patterns</h3>
+    <h4 class="ca-panel-subtitle">Convert field to patterns</h4>
     <div class="ca-control ca-control--wide">
       <label class="ca-label">
         The field is cut into square M×M chunks. Each chunk becomes one
@@ -162,5 +166,7 @@ watch(palette, () => {
         </div>
       </template>
     </div>
+
+    <PatternHighlightSection :grid="grid" :states="states" :colors="colors" :api="highlight" />
   </div>
 </template>

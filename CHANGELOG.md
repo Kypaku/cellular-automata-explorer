@@ -3,6 +3,13 @@
 ## Unreleased
 
 The dataset tests equal rules once, and no longer tests the elementary rules from a single cell.
+Chosen patterns can be coloured on the diagram.
+
+### Added
+
+- Panel "Patterns" (was "View: convert field to patterns"): "Highlight patterns" colours every place of the chosen
+  W×H patterns on the main diagram. Patterns are picked from the list of those found on it or drawn by hand, each with
+  its own colour.
 
 ### Changed
 
