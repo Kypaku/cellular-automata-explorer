@@ -66,8 +66,8 @@ const sideways = (v: number | undefined, mirrored: boolean) => (v && mirrored ? 
 const round = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1e4) / 1e4))
 
 const COLUMNS = [
-  'code', 'init', 'table', 'tested_code', 'symmetry', 'class', 'votes', 'starts', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
-  'background_period', 'background_shift', 'gliders', 'glider_votes', 'glider_starts', 'glider_speed', 'url',
+  'code', 'init', 'table', 'tested_code', 'symmetry', 'class', 'votes', 'starts', 'ring_cells', 'reason', 'period', 'flux', 'fill', 'residual', 'defect_coverage',
+  'background_period', 'background_shift', 'gliders', 'glider_test', 'glider_votes', 'glider_starts', 'glider_speed', 'url',
 ]
 // Only in the 3-colour table, before `url`; empty for the rules that are not Complex.
 const TRANSIENT_COLUMNS = ['transient_cells', 'transient', 'transient_growth', 'transient_group']
@@ -110,8 +110,8 @@ function rows(space: Space): { csv: string; counts: Record<string, number>; comp
     if (cls.tag === 'Complex') complex.push(code)
     lines.push([
       code, INIT, table(space, code), main, [mirrored && 'mirror', to?.swapped && 'swap'].filter(Boolean).join('+'),
-      cls.tag, s.votes ?? 1, s.starts ?? 1, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
-      round(s.defectCoverage), s.backgroundPeriod ?? '', sideways(s.backgroundShift, mirrored), gl.hasGliders ? 1 : 0,
+      cls.tag, s.votes ?? 1, s.starts ?? 1, s.recheckedOn ?? ANALYSIS_DEFAULTS.width, s.reason, s.period, round(s.flux), round(s.fill), round(s.residual),
+      round(s.defectCoverage), s.backgroundPeriod ?? '', sideways(s.backgroundShift, mirrored), gl.hasGliders ? 1 : 0, gl.hasGliders ? (gl.proof ? 'repeat' : 'track') : '',
       gl.votes, gl.starts, gl.hasGliders ? sideways(gl.speed, mirrored) : '',
       ...(withTransients ? (cls.tag === 'Complex' ? transientCells(main) : ['', '', '', '']) : []), link(space, code),
     ].join(','))

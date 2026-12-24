@@ -103,7 +103,9 @@ function onRun(config: AnalysisRunConfig): void {
         <label class="ca-label">
           Runs each rule (full range, random sample or by selected tags)
           and automatically applies a class tag
-          (currently analysing {{ modeLabel }} for {{ stateCount }} states)
+          (currently analysing {{ modeLabel }} for {{ stateCount }} states).
+          With several random starts, a rule that comes out Dead or Fixed is run again on
+          {{ ANALYSIS_DEFAULTS.recheckWidth }} cells for {{ ANALYSIS_DEFAULTS.recheckHeight }} steps, and stays Dead only if every start dies
         </label>
       </template>
 
@@ -121,7 +123,7 @@ function onRun(config: AnalysisRunConfig): void {
             <span class="ca-field-cap">window divider (H / N)</span>
             <input class="ca-number" type="number" min="1" max="20" step="1" v-model.number="windowFraction" :disabled="running" />
           </label>
-          <label class="ca-field" title="The most frequent class wins. Three starts that agree end the vote early.">
+          <label class="ca-field" title="The most frequent class wins. Five starts that agree end the vote early.">
             <span class="ca-field-cap">random starts, at most</span>
             <input class="ca-number" type="number" min="1" max="99" step="1" v-model.number="starts" :disabled="running" />
           </label>

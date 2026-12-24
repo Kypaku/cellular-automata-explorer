@@ -25,6 +25,12 @@
 // moment is luck. So a random start is repeated up to `starts` times and the rule has
 // gliders when at least `votes` starts show one (the vote stops as soon as the answer
 // is settled). From a single cell there is one start and one vote.
+//
+// Two kinds of real gliders lose that vote: those with an inner run of background longer than
+// `gap`, which cuts them in two (3-colour 42), and those that survive in few starts (5-cell 20).
+// Once everything else has died, a glider can be proved instead of followed: the row repeats
+// after some steps moved sideways, for ever. So when the vote finds none, up to `proofStarts`
+// starts are searched for such a row, and one is enough (see provenGlider).
 import type { AnalysisInitMode, GlidersOptions, GlidersResult, RuleParts } from '../../types/ca'
 import { getConfig } from '../caMath'
 import { createEvolver } from './evolve'
@@ -35,6 +41,12 @@ const MAX_BACKGROUND_PERIOD = 8
 // (share of cells): a lone glider on an empty ring is exactly a row moving sideways,
 // but it is the glider that moves, not the empty background.
 const STILL_PREFERENCE = 0.05
+
+// Longest period of a glider that provenGlider looks for.
+const MAX_PROOF_PERIOD = 64
+// provenGlider: with more than one structure per this many cells it is a pattern that shifts as a
+// whole, not gliders. Shifting patterns (elementary 2, 7, 130) have 13 or more on 201 cells.
+const LONE_SPACING = 32
 
 interface Track {
   /** Rows the cluster was followed for. */
@@ -195,8 +207,8 @@ function ringStep(x: number, y: number, width: number): number {
   return d
 }
 
-/** Runs one start and counts the tracks that qualify as gliders. */
-function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number, radius: number): StartResult {
+/** The rows of one start, and whether chance takes part in the steps. */
+function runStart(parts: RuleParts, options: GlidersOptions, startIndex: number): { rows: Uint8Array[]; width: number; stochastic: boolean; depth: number } {
   const width = Math.max(2, Math.floor(options.width))
   const height = Math.max(2, Math.floor(options.height))
   const init: AnalysisInitMode = options.init === 'single' ? 'single' : 'random'
@@ -206,6 +218,68 @@ function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number
     rows.push(evolver.current.slice())
     if (y < height - 1) evolver.step()
   }
+  return { rows, width, stochastic: evolver.stochastic, depth: evolver.depth }
+}
+
+/** True when row b is row a moved `shift` cells to the right on the ring. */
+function movedBy(a: Uint8Array, b: Uint8Array, shift: number, width: number): boolean {
+  for (let x = 0; x < width; x++) {
+    if (b[(((x + shift) % width) + width) % width] !== a[x]) return false
+  }
+  return true
+}
+
+/**
+ * A glider that is proved by the end of a run: the last rows repeat after `period` steps moved by
+ * `shift` ≠ 0 cells, and in every one of them long stretches of one colour are parted by
+ * structures no wider than `maxWidth`, at most one per {@link LONE_SPACING} cells. A structure is a group of places where the
+ * colour changes from cell to cell, so stretches that blink, or blink in turn on the two sides of
+ * a glider (3-colour 331), are plain, and stripes (elementary 142) are not. Null when there is none.
+ */
+export function provenGlider(
+  rows: Uint8Array[],
+  width: number,
+  radius: number,
+  gap: number,
+  maxWidth: number,
+  depth = 1
+): { period: number; shift: number; row: number; cell: number } | null {
+  const end = rows.length - 1
+  const structures = (row: Uint8Array) => rowClusters(row.map((v, x) => (v === row[(x + width - 1) % width] ? 0 : 1)), gap)
+  const lone = (row: Uint8Array) => {
+    const found = structures(row)
+    return found.length <= Math.max(1, width / LONE_SPACING) && found.every((c) => c.w <= maxWidth) && 2 * found.reduce((sum, c) => sum + c.w, 0) < width
+  }
+  if (!lone(rows[end])) return null
+  // With memory the next row depends on `depth` rows, so all of them have to repeat.
+  const repeats = (y: number, p: number, s: number) => {
+    for (let d = 0; d < depth; d++) if (!movedBy(rows[y - d - p], rows[y - d], s, width)) return false
+    return true
+  }
+  for (let p = 1; p <= MAX_PROOF_PERIOD && end - p - depth + 1 >= 0; p++) {
+    // A row that repeats in place holds nothing that moves.
+    if (repeats(end, p, 0)) return null
+    for (let i = 2; i <= 2 * p * radius + 1; i++) {
+      const s = i % 2 ? -(i >> 1) : i >> 1
+      if (Math.abs(s) > width / 2 || !repeats(end, p, s)) continue
+      for (let y = end - p; y < end; y++) if (!lone(rows[y])) return null
+      let row = end - p
+      while (row > 0 && movedBy(rows[row - 1], rows[row - 1 + p], s, width)) row--
+      // In a row that blinks the structure can be invisible for a step.
+      let found = structures(rows[row])
+      while (!found.length && row < end) found = structures(rows[++row])
+      if (!found.length) return null
+      const widest = found.reduce((a, b) => (b.w > a.w ? b : a))
+      return { period: p, shift: s, row, cell: Math.floor(widest.a + (widest.w - 1) / 2) % width }
+    }
+  }
+  return null
+}
+
+/** Runs one start and counts the tracks that qualify as gliders. */
+function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number, radius: number): StartResult {
+  const { rows, width } = runStart(parts, options, startIndex)
+  const height = rows.length
 
   const none: StartResult = { gliders: 0, left: false, right: false, speed: 0, row: 0, cell: 0, period: 0, shift: 0 }
   const window = Math.max(1, Math.min(height - 1, Math.floor(options.window)))
@@ -287,7 +361,8 @@ function scanStart(parts: RuleParts, options: GlidersOptions, startIndex: number
  * "Gliders" test (see the top of this file). `condition` decides what counts:
  * `'moving'` needs a structure that drifts relative to the background, `'all'` also
  * accepts structures that stay in place (oscillators), `'bidirectional'` needs
- * gliders moving left and right in the same start.
+ * gliders moving left and right in the same start. The search of {@link provenGlider} finds
+ * one direction only, so it is left out there.
  */
 export function detectGliders(parts: RuleParts, options: GlidersOptions): GlidersResult {
   const radius = ruleRadius(parts)
@@ -310,6 +385,25 @@ export function detectGliders(parts: RuleParts, options: GlidersOptions): Glider
       }
     }
     if (votes >= needed || votes + (starts - run) < needed) break
+  }
+  const proofStarts = single || options.condition === 'bidirectional' ? 0 : Math.floor(Number(options.proofStarts) || 0)
+  for (let i = 0; i < proofStarts && votes < needed; i++) {
+    const { rows, width, stochastic, depth } = runStart(parts, options, i)
+    if (stochastic) break
+    const gap = Math.max(0, Math.floor(options.gap)) * radius
+    const glider = provenGlider(rows, width, radius, gap, Math.max(1, Math.floor(options.maxWidth)), depth)
+    if (!glider) continue
+    return {
+      hasGliders: true,
+      proof: true,
+      votes: 1,
+      starts: i + 1,
+      gliders: 1,
+      speed: Math.round((glider.shift / glider.period) * 1000) / 1000,
+      foundAt: { start: i, row: glider.row, cell: glider.cell },
+      backgroundPeriod: 1,
+      backgroundShift: 0,
+    }
   }
   const stats = (shown ?? last) as StartResult
   return {

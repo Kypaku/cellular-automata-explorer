@@ -190,6 +190,8 @@ export const ANALYSIS_DEFAULTS = {
   sparseFill: 0.14, // share of cells off the main colour below which persistent activity is deemed localized/complex
   windowFraction: 3, // fallback-statistics window = height / windowFraction (min 8 rows)
   starts: 15, // up to how many random starts vote on the class (5 that agree are enough)
+  recheckWidth: 801, // a rule that comes out Dead or Fixed is looked at again on a row this long...
+  recheckHeight: 1600, // ...for this many steps: it is Dead only if every start dies there too
 }
 
 // Default parameters for the standalone "fields" test (run separately from the
@@ -224,6 +226,7 @@ export const GLIDERS_DEFAULTS = {
   maxWidth: 20, // widest a structure may get, in cells
   gap: 3, // background cells (per cell of radius) that still join two defects
   minDrift: 2, // cells a structure must move relative to the background, at least its own width
+  proofStarts: 15, // starts searched for a lone glider that circles the ring for ever, if the vote finds none
   // Which structures count: 'all' (also ones that stay in place), 'moving'
   // (they must drift), 'bidirectional' (gliders moving both left and right).
   condition: 'moving' as 'all' | 'moving' | 'bidirectional',

@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { GLIDERS_DEFAULTS } from '../constants/ca'
 import { detectGliders } from '../utils/caAnalysis'
 import { pickRandomCodes, pickRandomRuleStrings, ruleCodeExceedsSafeInteger } from '../utils/caMath'
 import { buildAnalysisParts, buildAnalysisSnapshot } from '../utils/analysis/shared'
@@ -150,6 +151,7 @@ export function useRuleGlidersAnalysis() {
           maxWidth: params.maxWidth,
           gap: params.gap,
           minDrift: params.minDrift,
+          proofStarts: GLIDERS_DEFAULTS.proofStarts,
           condition: params.condition,
           init,
         })

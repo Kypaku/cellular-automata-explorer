@@ -58,7 +58,9 @@ describe('dataset page', () => {
     expect(select(c, 'Complex', 'gliders')).toEqual(codes(complex.filter((r) => r.gliders === '1')))
     expect(select(c, 'Gliders', 'Chaotic')).toEqual(codes(DATA['3-color'].filter((r) => r.gliders === '1' && r.class === 'Chaotic')))
     expect(filters(c, 'Gliders').reduce((n, f) => n + f.count, 0)).toBe(select(c, 'Gliders').length)
-    expect(filters(c, 'Fixed')).toEqual([])
+    // A rule in which gliders survive is not Dead; two pairs that mostly freeze have some on the way.
+    expect(filters(c, 'Dead')).toEqual([])
+    expect(select(c, 'Fixed', 'gliders')).toEqual([705, 1665, 1865, 1977])
     for (const name of [...Object.values(CLASSES), 'Gliders', ...Object.values(GROUPS)]) expect(about[name]).toBeTruthy()
   })
 

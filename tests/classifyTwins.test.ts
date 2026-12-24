@@ -61,6 +61,35 @@ describe('colour-swapped twins', () => {
   })
 })
 
+describe('recheck of Dead and Fixed on a longer row', () => {
+  const once = { ...ANALYSIS_DEFAULTS, recheckWidth: undefined, recheckHeight: undefined }
+
+  it('3-colour 42 and 2-colour 5-cell 20 are not Dead: gliders survive in some starts', () => {
+    for (const parts of [tot3(42), { stateCount: 2, mode: 'totalistic' as const, code: 20, localRule: '', neighborhood: 5 }]) {
+      expect(classifyRule(parts, once).tag).toBe('Dead')
+      const { tag, stats } = classify(parts)
+      expect(tag).toBe('Periodic')
+      expect(stats).toMatchObject({ starts: 15, recheckedOn: 801 })
+      expect(stats.votes).toBeLessThan(15)
+    }
+  })
+
+  it('one survivor is enough, and a glider alone on the ring is Periodic', () => {
+    expect(classify(tot3(771))).toMatchObject({ tag: 'Periodic', stats: { votes: 1, starts: 15, reason: 'shifted-cycle' } })
+  })
+
+  it('Dead stays Dead when every start dies, Fixed stays Fixed', () => {
+    expect(classify(tot3(0))).toMatchObject({ tag: 'Dead', stats: { votes: 15, starts: 15, recheckedOn: 801 } })
+    expect(classify(eca(4))).toMatchObject({ tag: 'Fixed', stats: { votes: 15, starts: 15, recheckedOn: 801 } })
+  })
+
+  it('other classes and single runs are left alone', () => {
+    expect(classify(eca(110))).toEqual(classifyRule(eca(110), once))
+    expect(classify(eca(110)).stats.recheckedOn).toBeUndefined()
+    expect(classifyRule(tot3(0), { ...ANALYSIS_DEFAULTS, starts: 1 }).stats.recheckedOn).toBeUndefined()
+  })
+})
+
 describe('vote over random starts', () => {
   it('start 0 is the one evolveRows draws; others are different and reproducible', () => {
     const row = (start?: number) => Array.from(createEvolver(tot3(1599), { width: 201, init: 'random', start }).current)

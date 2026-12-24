@@ -27,18 +27,18 @@ const SPACES = [
 
 const PICTURE = 'Time runs down. Select a picture to run it in the simulator.'
 const ABOUT = {
-  Dead: 'The whole row ends up in one color.',
-  Fixed: 'The row stops changing.',
-  Periodic: 'The row repeats after some steps, possibly shifted sideways, or splits into parts that each repeat.',
+  Dead: 'The whole row ends up in one color, in each of 15 random starts on 801 cells.',
+  Fixed: 'The row stops changing. In some starts it may end up in one color.',
+  Periodic: 'The row repeats after some steps, possibly shifted sideways, or splits into parts that each repeat. This includes a few gliders left alone that circle for ever.',
   Stable: 'The row does not repeat within the test, but the number of cells of each color no longer changes.',
   Chaotic: 'Irregular activity fills nearly the whole row.',
   Complex: 'Activity goes on, but stays localized or sparse. Besides true class 4 candidates this holds rules that are only slow to settle and chaos shut in between walls.',
-  Gliders: 'A narrow structure, or the wall between two different areas, moves sideways for at least 20 steps and at least as far as it is wide. It had to show up in 3 of at most 5 random starts.',
+  Gliders: 'A narrow structure, or the wall between two different areas, moves sideways for at least 20 steps and at least as far as it is wide. It had to show up in 3 of at most 5 random starts or, left alone, circle the ring for ever in one of 15.',
   long: 'These take more than 1,000 steps on average to start repeating, and are the candidates for class 4. <a href="./class-4-candidates.html">See them in detail</a>.',
   short: 'These settle within 1,000 steps on average on a ring of 400 cells. The class test, which stops after 160, saw them before that.',
   steep: 'The time to settle shoots up with the size of the ring, as it does for chaotic rules.',
   unresolved: 'Too many runs did not settle within a million steps to tell which group these belong to.',
-  classPictures: `Each picture shows the first random start of the test, 201 cells wide, steps 0 to 159. The class is a vote over several starts, so one picture can look different from its class. ${PICTURE}`,
+  classPictures: `Each picture shows the first random start of the test, 201 cells wide, steps 0 to 159. The class is a vote over several starts, so one picture can look different from its class. Dead and Fixed are decided on longer rows of 801 cells. ${PICTURE}`,
   gliderPictures: `Each picture shows 160 steps of a random start on 201 cells, and the red ring marks where a glider begins. ${PICTURE}`,
 }
 

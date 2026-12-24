@@ -7,7 +7,9 @@
     "chaosFlux": 0.12,
     "sparseFill": 0.14,
     "windowFraction": 3,
-    "starts": 15
+    "starts": 15,
+    "recheckWidth": 801,
+    "recheckHeight": 1600
   },
   "gliders": {
     "width": 201,
@@ -20,6 +22,7 @@
     "maxWidth": 20,
     "gap": 3,
     "minDrift": 2,
+    "proofStarts": 15,
     "condition": "moving"
   }
 }

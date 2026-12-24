@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { GLIDERS_DEFAULTS } from '../src/constants/ca'
 import { codeToLocalRule } from '../src/utils/caMath'
-import { detectGliders, quietBackground, rowClusters, trackDrift } from '../src/utils/analysis/gliders'
+import { detectGliders, provenGlider, quietBackground, rowClusters, trackDrift } from '../src/utils/analysis/gliders'
 import type { GlidersOptions, RuleParts } from '../src/types/ca'
 
 const elementary = (code: number): RuleParts => ({
@@ -135,6 +135,40 @@ describe('analysis/gliders: helpers', () => {
     const first = Uint8Array.from({ length: 64 }, (_, x) => ((x * 7919) % 13) % 2)
     const dense = Array.from({ length: 10 }, (_, y) => Uint8Array.from({ length: 64 }, (_, x) => first[(x - y + 64) % 64]))
     expect(quietBackground(dense, 2, 64, 2, 1)).toEqual({ residual: 0, period: 1, shift: 1 })
+  })
+})
+
+describe('analysis/gliders: a glider proved by a row that repeats moved sideways', () => {
+  const tot = (code: number, stateCount = 3, neighborhood = 3): RuleParts => ({ stateCount, mode: 'totalistic', code, localRule: '', neighborhood })
+  // `length` rows of a ring of 64 cells, drawn by a function of the row and the cell.
+  const field = (cell: (y: number, x: number) => number, length = 40) =>
+    Array.from({ length }, (_, y) => Uint8Array.from({ length: 64 }, (_, x) => cell(y, x)))
+
+  it('finds the period, the shift, and where the motion begins', () => {
+    // Moves one cell right every second step, on a row that blinks; stands still until row 10.
+    const rows = field((y, x) => (y % 2) ^ (x === 20 + Math.max(0, (y - 10) >> 1) ? 1 : 0))
+    expect(provenGlider(rows, 64, 1, 3, 20)).toEqual({ period: 2, shift: 1, row: 10, cell: 20 })
+  })
+
+  it('a structure that stays, a uniform row, a shifting pattern and stripes are none', () => {
+    expect(provenGlider(field((_, x) => (x === 20 ? 1 : 0)), 64, 1, 3, 20)).toBeNull()
+    expect(provenGlider(field((y) => y % 2), 64, 1, 3, 20)).toBeNull()
+    expect(provenGlider(field((y, x) => ((x - y + 64) % 16 === 0 ? 1 : 0)), 64, 1, 3, 20)).toBeNull()
+    expect(provenGlider(field((y, x) => (((x - y + 64) >> 1) % 2)), 64, 1, 3, 20)).toBeNull()
+  })
+
+  // Pieces parted by more than `gap` cells (42), few starts with a survivor (20), stretches that blink in turn (331, 817).
+  it.each([[42, 3, 3], [331, 3, 3], [705, 3, 3], [727, 3, 3], [817, 3, 3], [958, 3, 3], [20, 2, 5]])('totalistic %i (%i colours, %i cells): the vote finds none, the proof does', (code, k, n) => {
+    const parts = tot(code, k, n)
+    expect(detectGliders(parts, random({ proofStarts: 0 })).hasGliders).toBe(false)
+    const result = detectGliders(parts, random())
+    expect(result).toMatchObject({ hasGliders: true, proof: true, votes: 1, gliders: 1 })
+    expect(result.starts).toBeLessThanOrEqual(15)
+    expect(Math.abs(result.speed)).toBeGreaterThan(0)
+  })
+
+  it.each([2, 3, 7, 10, 15, 130, 142, 170])('elementary %i, a pattern that shifts as a whole, still has none', (code) => {
+    expect(detectGliders(elementary(code), random()).hasGliders).toBe(false)
   })
 })
 

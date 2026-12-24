@@ -209,7 +209,7 @@ describe.each(cases)('$name analysis', ({ name, create, detector }) => {
       ? { ...common, memorySize: 5, sequenceLength: 3, health: 7, stagnantRepeats: 2 }
       : name === 'lines'
         ? { ...common, cutTop: 10, minBlock: 1, maxBlock: 3, blockStep: 2, lineCount: 2, ignoreBackground: true, maxPeriod: 4, maxDrift: 2 }
-        : { ...common, window: 10, starts: 4, votes: 2, minLength: 6, maxWidth: 8, gap: 1, minDrift: 3, condition: 'moving' }
+        : { ...common, window: 10, starts: 4, votes: 2, minLength: 6, maxWidth: 8, gap: 1, minDrift: 3, proofStarts: 15, condition: 'moving' }
     expect(analysis[detector]).toHaveBeenNthCalledWith(1, expect.any(Object), options)
   })
 

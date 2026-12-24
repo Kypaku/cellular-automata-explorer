@@ -28,8 +28,8 @@ carries its summary. It narrows the list down to 24 rules (12 up to colour swap)
 | Space, start | Dead | Fixed | Periodic | Stable | Chaotic | Complex | gliders |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | elementary, random | 24 | 43 | 81 | 64 | 26 | 18 | 22 |
-| 3-colour totalistic, random | 227 | 230 | 501 | 0 | 1050 | 179 | 142 |
-| 2-colour 5-cell totalistic, random | 14 | 8 | 8 | 0 | 30 | 4 | 2 |
+| 3-colour totalistic, random | 189 | 246 | 523 | 0 | 1050 | 179 | 154 |
+| 2-colour 5-cell totalistic, random | 12 | 7 | 11 | 0 | 30 | 4 | 4 |
 
 Each number as a list of rules with pictures: <https://kypaku.github.io/pages/ca2026/dataset.html>.
 
@@ -81,6 +81,19 @@ describe what a rule does from a random row; a single cell shows one picture, an
 
 The versions up to 0.6.1 on Zenodo keep those rows. The simulator still draws every rule from a single cell.
 
+**`Dead` and `Fixed` are checked on a longer row.** 3-colour 42 was called `Dead` although gliders survive in it: the
+class went to the most frequent outcome, and on 201 cells most starts die. The longer the row, the more often something
+survives, so a rule that comes out `Dead` or `Fixed` is now run again from 15 starts on 801 cells for 1600 steps. It is `Dead`
+only if all of them die; otherwise the starts that did not die vote. The new column `ring_cells` tells which row decided.
+
+- 38 `Dead` 3-colour rules are now `Fixed` (20) or `Periodic` (18, among them 42), and 4 `Fixed` ones `Periodic`. Of the 5-cell rules, 20 and 53 went from
+  `Dead` and 52 from `Fixed` to `Periodic`. No elementary rule changed.
+- `Complex` is the same, and so are the `long` rules.
+
+**The glider test also accepts a proof.** It missed gliders with a gap inside, which it cut in two, and gliders that survive in few starts.
+When the vote finds none, 15 starts are now searched for a structure that is left alone and circles the ring for ever; one is enough. This adds
+3-colour 42, 331, 705, 727, 817 and 958 and 5-cell 20, with their colour swaps. The new column `glider_test` tells `track` from `repeat`.
+
 **Equal rules are tested once.** Rules that are the same up to a mirror image or a swap of colours are now tested once, by the smallest code among them,
 and share the verdict. Before, each was tested on random starts of its own, so near a threshold two equal rules
 could get different verdicts: 21 pairs of 3-colour rules had different classes, and 9 differed in gliders.
@@ -89,7 +102,7 @@ could get different verdicts: 21 pairs of 3-colour rules had different classes, 
   rule was tested.
 - The vote on the class now stops early only when the first five starts agree, not three. 3-colour 173 had got
   `Chaotic` from three starts by chance: over 200 starts it reads as `Complex` in about 60 %.
-- 31 classes changed: 8 elementary, 21 3-colour and 2 2-colour 5-cell. In the gliders column
+- Before the check on the longer row, 31 classes changed by this: 8 elementary, 21 3-colour and 2 2-colour 5-cell. In the gliders column
   3 elementary rules changed (113, 125 and 212 have none now) and 9 3-colour ones.
 - `long` has two rules more, 173 and 1388, the twins of 629 and 622. `transients.csv` holds one rule of each pair.
 
@@ -147,7 +160,7 @@ find candidates and to compare rule spaces, then look at the rules.
   nearly a coin toss, and 5 of 5 is better, not certain.
 - How much depends on the starts shows when the other rule of each pair is tested on starts of its own, as the
   explorer does. In 17 of the 1080 pairs of 3-colour rules it then gets another class: 157/989, 181/1277, 544/1154,
-  622/1388, 627/1631, 676/1406, 724/974, 736/970, 786/1888, 832/1042, 856/1258, 861/1501, 894/1924, 1044/1966,
+  622/1388, 676/1406, 724/974, 736/970, 771/1591, 786/1888, 832/1042, 856/1258, 861/1501, 894/1924, 1044/1966,
   1572/1662, 1758/1884 and 1836/2118. In two of them, 157/989 and 1758/1884, both rules had 5 of 5.
 - The `Complex` list contains rules usually counted as class 4 (elementary 54 and 110; 3-colour 357, 1329, 1572, 1599, 1635, 1662, 1815, 2007 and 2049) and also class-3 activity
   confined between static walls, which the test cannot tell apart from localized structures (see the
@@ -155,13 +168,18 @@ find candidates and to compare rule spaces, then look at the rules.
 - Rules whose domains of different periods are still sorting themselves out at step 160 also read
   as `Complex` (elementary 62; the striped tiles with slanted borders in the contact sheet, e.g.
   3-colour 55, 391, 1403).
+- `Dead` and `Fixed` hold for rows of 801 cells and 15 starts. In 771/1591 one start of 15 kept a glider, and in the other rule of the pair, on
+  starts of its own, none did: a rarer survivor would be missed.
+- Wolfram gives 2-colour 5-cell 20 as a [class 4 rule](https://demonstrations.wolfram.com/SimpleInitialConditionsInCode20/) and names 20 and 52
+  [among the candidates for universality](https://wolframscience.com/nksonline/page-1117a/). Here they are
+  `Periodic`: when the start has settled, only a few gliders and pulsing structures are left. The class describes this end, not what happens on the way.
 - What counts as a glider: any narrow structure that keeps moving across the background. That includes a wall between
   two different areas (5-cell 11 and 52, 3-colour 1665) and a dislocation in stripes, like the jams of traffic rule 184;
   stricter definitions ask for the same background on both sides.
 - Rules with gliders. Elementary, 22 rules: 54, 110, 14, 25, 57, 62 and 184 with all their mirror images and
-  colour swaps. 3-colour, 142 rules: 14 of the 24 `long` ones (not 65/593, 173/629, 1153/1273, 1599/1635 and
-  2007/2043), 20 of the 52 `steep` ones (including 2049 from Wolfram's list), 60 of the 90 `short` ones,
-  4 `unresolved`, 36 `Periodic`, 2 `Dead` (1665/1977) and 6 `Chaotic` (157/989, 231/1547 and 250/968). 2-colour 5-cell: 11 and 52.
+  colour swaps. 3-colour, 154 rules: 14 of the 24 `long` ones (not 65/593, 173/629, 1153/1273, 1599/1635 and
+  2007/2043), 20 of the 52 `steep` ones (including 2049 from Wolfram's list), 62 of the 90 `short` ones,
+  4 `unresolved`, 44 `Periodic`, 4 `Fixed` (705/1865 and 1665/1977) and 6 `Chaotic` (157/989, 231/1547 and 250/968). 2-colour 5-cell: 11, 20, 52 and 53.
 - Elementary 106 and its equivalents 120, 169 and 225 have none by this test: their diagonal structures move at nearly the
   speed of the background, so that relative to it they do not get as far as they are wide.
 - The glider test misses 3-colour 57/1889, whose diagonal gliders chaos swallows early, so that only 2 of
@@ -207,6 +225,12 @@ wins. The vote ends early when the first five starts agree or the leader can no 
 overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Stable`, `Periodic`,
 `Fixed`, `Dead`.
 
+**Longer row**: a rule that the vote finds `Dead` or `Fixed` is run again from all 15 starts on 801 cells for 1600 steps. It is
+`Dead` if every start dies. Otherwise the starts that did not die vote, so `votes` can be a small part of `starts`. In this run a sparse row
+that repeats with a sideways shift (p ≤ 533) is `Periodic`, not `Complex`: a glider alone on the ring, whose way round takes longer than the run.
+The whole test is not done on the longer row because it gets worse there: of the 88 elementary rules that differ up to symmetry 80 to 86
+agree with the published list below at the row lengths and step numbers tried (401 and 801 cells, 160 to 1600 steps), and 87 as it is.
+
 **Gliders** (600 generations, rows 20–599 examined): the background is the period p ≤ 8 and
 shift s (|s| ≤ p·radius) with which row y equals row y − p shifted by s in the most cells; a
 background that moves is used only if it fits at least 5 % of the cells better than the best one
@@ -219,6 +243,9 @@ and moves, relative to the background, at least 2 cells and at least as far as i
 it moves is the smaller of two measures that agree for a steady motion: from its first row to its last, and twice the
 way between its average places in the first and the second half of the track. Up to 5 random starts are run,
 and a rule has gliders when 3 of them show one; the run stops as soon as the answer is settled.
+If they do not, the ends of up to 15 starts are searched for a proof: the row repeats after p ≤ 64 steps with a sideways shift, and in each of these
+steps long stretches of one colour are parted by structures at most 20 cells wide, no more than one per 32 cells (with more it is a pattern that shifts as a
+whole, as in elementary 2). One such start is enough.
 
 **Transient** (`scripts/transients.c`): uniform random starts on rings of 10, 15, 20, 25, 30, 35, 40, 50, 60,
 80, 100, 130, 160, 200, 250, 300 and 400 cells. At least 200 starts per ring, then in steps of 20 until the 95 %
@@ -242,6 +269,7 @@ Full description: the "For researchers" section of the
 | `symmetry` | what turns the tested rule into this one: `mirror`, `swap` or `mirror+swap`; empty for the tested rule itself |
 | `class` | `Dead`, `Fixed`, `Periodic`, `Stable`, `Chaotic` or `Complex` |
 | `votes`, `starts` | how many of the classified starts gave this class. The statistics below are those of the first such start |
+| `ring_cells` | cells of the row that decided the class: 201, or 801 for rules that the vote found `Dead` or `Fixed` |
 | `reason` | which branch gave the class: `extinct`, `uniform`, `cycle`, `local-cycles`, `shifted-cycle`, `window` |
 | `period` | period of the repeat, in rows (0 when there is none) |
 | `flux` | mean share of cells that change per step in the window |
@@ -250,7 +278,8 @@ Full description: the "For researchers" section of the
 | `defect_coverage` | share of window cells within 4 cells of such a cell (flux ≥ 0.12 only) |
 | `background_period`, `background_shift` | period p and sideways shift s of that background |
 | `gliders` | 1 when moving localized structures were found, else 0 |
-| `glider_votes`, `glider_starts` | how many of the glider test's starts showed a glider, and how many were run |
+| `glider_test` | how they were found: `track`, followed from row to row, or `repeat`, proved by a row that repeats with a shift |
+| `glider_votes`, `glider_starts` | how many of the glider test's starts showed a glider, and how many were run; for `repeat` 1 and the number of the start that proved it |
 | `glider_speed` | cells per step, relative to the background, of the glider that moved farthest in the first start that showed one (+ = to the right) |
 | `transient_cells` | only in `totalistic-3color.csv`, as the next three, and only for `Complex` rules: the largest ring on which at least 95 % of the starts repeated (400 is the largest tried) |
 | `transient` | mean transient on that ring, in steps |

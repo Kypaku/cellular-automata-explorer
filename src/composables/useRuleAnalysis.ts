@@ -1,4 +1,5 @@
 import { ref, reactive, computed } from 'vue'
+import { ANALYSIS_DEFAULTS } from '../constants/ca'
 import { classifyRule } from '../utils/caAnalysis'
 import { pickRandomCodes, pickRandomRuleStrings, ruleCodeExceedsSafeInteger } from '../utils/caMath'
 import { buildAnalysisParts, buildAnalysisSnapshot } from '../utils/analysis/shared'
@@ -95,7 +96,8 @@ export function useRuleAnalysis() {
     running.value = true
 
     let index = 0
-    // A vote runs most rules from 3 starts: fewer rules per frame keep the UI as responsive.
+    // A vote runs most rules from 5 starts: fewer rules per frame keep the UI as responsive.
+    const { recheckWidth, recheckHeight } = ANALYSIS_DEFAULTS
     const batchSize = init === 'random' && (starts || 1) > 1 ? 8 : 25
 
     const step = () => {
@@ -128,7 +130,7 @@ export function useRuleAnalysis() {
           parts = buildAnalysisParts(descriptor)
           snapshot = buildAnalysisSnapshot(descriptor, init, height)
         }
-        const { tag } = classifyRule(parts, { width, height, init, chaosFlux, sparseFill, windowFraction, starts })
+        const { tag } = classifyRule(parts, { width, height, init, chaosFlux, sparseFill, windowFraction, starts, recheckWidth, recheckHeight })
         counts[tag] = (counts[tag] || 0) + 1
         apply(tag, parts, snapshot)
         done.value += 1

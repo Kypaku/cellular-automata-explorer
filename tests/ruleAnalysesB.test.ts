@@ -339,7 +339,7 @@ describe.each(cases)('$name analysis', ({ name, create, detector, batch }) => {
       fields: { ...common, blockWidth: 3, blockHeight: 4, minPercent: 75 },
       customSearch: { ...common, negativePatterns: p.negativePatterns },
       allStates: { ...common, bottomPercent: 30 },
-      classification: { ...common, chaosFlux: 0.23, sparseFill: 0.14, windowFraction: 4 },
+      classification: { ...common, chaosFlux: 0.23, sparseFill: 0.14, windowFraction: 4, recheckWidth: 801, recheckHeight: 1600 },
     }[name]
     expect(analysis[detector]).toHaveBeenNthCalledWith(1, expect.any(Object), options)
     if (name === 'sub') expect(vi.mocked(analysis.subAnalyzeRule).mock.calls[0][1]).toBe(p.options)

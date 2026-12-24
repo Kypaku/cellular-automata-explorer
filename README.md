@@ -70,7 +70,7 @@ sample of them, or already-tagged rules) and tags the results:
 |---|---|---|
 | Classification | `Dead`/`Fixed`/`Periodic`/`Stable`/`Chaotic`/`Complex`/`Undefined` | The automaton's base behavior class (mutually exclusive tags). |
 | Fields | `Fields` | Tiles the diagram into blocks and looks for a repeating (possibly shifting) pattern: at least K% of the non-uniform blocks, and at least two matches (single-color blocks are not counted). |
-| Gliders | `Gliders` | Marks the cells that differ from the best repeating (possibly moving) background and follows each narrow group of them row by row; one that lasts and moves sideways is a glider. Up to 5 random starts vote. Finds the gliders of rules 54 and 110, which move over a patterned background; the `all` condition also accepts groups that stay in place. |
+| Gliders | `Gliders` | Marks the cells that differ from the best repeating (possibly moving) background and follows each narrow group of them row by row; one that lasts and moves sideways is a glider. Up to 5 random starts vote; if they find none, one start in which a lone structure circles the ring for ever is proof enough. Finds the gliders of rules 54 and 110, which move over a patterned background; the `all` condition also accepts groups that stay in place. |
 | Custom search | `customSearch` | The user draws one or more templates (specific states, an "any" wildcard, and equality variables); a rule passes when none of the templates ever occur. |
 | Absence of lines | `NoLines` | Checks for full-height vertical/diagonal (any slope) solid-pattern lines; the tag marks rules with fewer than N such lines in every direction (the **absence** of lines). |
 | Chaos | `NoChaos` | Reduces the diagram to a pattern map; chaos is judged by whether the dominant pattern fails to stand out from the distribution; the tag marks the **absence** of chaos. |
@@ -145,7 +145,9 @@ are heuristics with tunable thresholds, not proofs: between class 3 and class 4 
 
 Near a threshold one random start is a coin toss, so by default up to 15 seeded starts vote: five
 that agree from the beginning are enough, otherwise the most frequent class wins. `stats.votes` of
-`stats.starts` shows how sure the verdict is. No statistic treats a colour as special, so a rule and
+`stats.starts` shows how sure the verdict is. A rule that the vote finds `Dead` or `Fixed` is run again
+from all 15 starts on 801 cells for 1600 steps, because on a short row rare gliders often do not survive
+(3-colour 42): it is `Dead` only if every start dies, otherwise the others vote. No statistic treats a colour as special, so a rule and
 its colour-swapped twin (3-colour 1599 and 1635) are judged alike; they still draw different random
 rows, and 17 of the 1080 pairs of 3-colour totalistic twins end up in different classes. In the dataset below only one
 rule of each pair is tested, and its twin gets the same verdict. The other tests and their parameters are

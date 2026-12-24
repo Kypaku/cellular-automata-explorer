@@ -25,6 +25,11 @@
 // each colour it has, and the background is the most common colour, not 0. Such twins
 // still start from different random rows, and near a threshold one start is a coin toss
 // (3-colour 1599 and its twin 1635), so classifyRule can take a vote over several starts.
+//
+// Whether anything survives depends on the length of the row: 3-colour 42 dies out in most
+// starts on 201 cells and in few on 1601, because gliders are rare. So a rule that the vote
+// finds Dead or Fixed is looked at again on a longer row (see recheck). Doing the whole test
+// there would be worse: many calm rules then need longer than the run to settle.
 import { ANALYSIS_TAGS } from '../../constants/ca'
 import type { AnalysisInitMode, ClassifyOptions, ClassifyResult, ClassifyStats, RuleParts } from '../../types/ca'
 import { getConfig } from '../caMath'
@@ -228,13 +233,45 @@ export function classifyRule(parts: RuleParts, options: ClassifyOptions): Classi
     const [lead, second = 0] = [...votes.values()].sort((a, b) => b - a)
     if ((votes.size === 1 && run >= UNANIMOUS_STARTS) || lead - second > starts - run) break
   }
-  const tag = TIE_ORDER.reduce((best, t) => ((votes.get(t) || 0) > (votes.get(best) || 0) ? t : best))
+  const tag = winnerOf(votes)
+  if (tag === ANALYSIS_TAGS.DEAD || tag === ANALYSIS_TAGS.FIXED) {
+    const width = Math.floor(Number(options.recheckWidth))
+    const height = Math.floor(Number(options.recheckHeight))
+    if (width > 0 && height > 0) return recheck(parts, { ...options, width, height }, starts)
+  }
   const winner = first.get(tag) as ClassifyResult
   return makeResult(tag, { ...winner.stats, starts: run, votes: votes.get(tag) as number })
 }
 
-/** Classifies a rule from one of its reproducible starts (see {@link createEvolver}). */
-function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: number): ClassifyResult {
+/** The class with the most votes; a tie goes by {@link TIE_ORDER}. */
+function winnerOf(votes: Map<string, number>): string {
+  return TIE_ORDER.reduce((best, t) => ((votes.get(t) || 0) > (votes.get(best) || 0) ? t : best))
+}
+
+/**
+ * Second look at a calm rule on a longer row. All `starts` are run. The rule is Dead only if every
+ * one dies; otherwise the starts that did not die vote, so `votes` can be a small part of `starts`.
+ */
+function recheck(parts: RuleParts, options: ClassifyOptions, starts: number): ClassifyResult {
+  const first = new Map<string, ClassifyResult>()
+  const votes = new Map<string, number>()
+  for (let i = 0; i < starts; i++) {
+    const result = classifyStart(parts, options, i, true)
+    if (!first.has(result.tag)) first.set(result.tag, result)
+    votes.set(result.tag, (votes.get(result.tag) || 0) + 1)
+  }
+  if (votes.size > 1) votes.delete(ANALYSIS_TAGS.DEAD)
+  const tag = winnerOf(votes)
+  const winner = first.get(tag) as ClassifyResult
+  return makeResult(tag, { ...winner.stats, starts, votes: votes.get(tag) as number, recheckedOn: options.width })
+}
+
+/**
+ * Classifies a rule from one of its reproducible starts (see {@link createEvolver}). With `settled`
+ * a sparse row that repeats moved sideways is Periodic: a glider alone on the ring, whose round
+ * trip takes longer than the run. Without it such a row is Complex.
+ */
+function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: number, settled = false): ClassifyResult {
   const width = Math.max(8, Math.floor(options.width))
   const height = Math.max(8, Math.floor(options.height))
   const init: AnalysisInitMode = options.init === 'single' ? 'single' : 'random'
@@ -340,6 +377,7 @@ function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: n
   let period = 0
   let coverage: number | undefined
   let localCycles = false
+  const radius = parts.mode === 'descendants' ? 1 : (getConfig(evolver.states, parts.neighborhood, parts.depth).neighborhood - 1) / 2
   if (sameCounts) {
     tag = ANALYSIS_TAGS.STABLE
   } else if (avgFlux > 0 && locallyPeriodic(kept, kept.length - windowSize, width, windowSize)) {
@@ -353,7 +391,6 @@ function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: n
     // Many cells change every step. Chaos only if they also differ from the best
     // periodic (possibly shifting) background; otherwise the change is the background
     // itself flickering or moving, with at most sparse structures on top of it.
-    const radius = parts.mode === 'descendants' ? 1 : (getConfig(evolver.states, parts.neighborhood, parts.depth).neighborhood - 1) / 2
     const windowStart = kept.length - windowSize
     const cycle = shiftedPeriod(kept, windowStart, width, windowSize, radius)
     background = cycle ? { residual: 0, ...cycle } : backgroundResidual(kept, windowStart, width, MAX_BACKGROUND_PERIOD, radius)
@@ -370,7 +407,14 @@ function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: n
       tag = coverage >= CHAOS_COVERAGE || init === 'single' ? ANALYSIS_TAGS.CHAOTIC : ANALYSIS_TAGS.COMPLEX
     }
   } else if (fill <= sparseFill && avgFlux > 0) {
-    tag = ANALYSIS_TAGS.COMPLEX
+    const cycle = settled ? shiftedPeriod(kept, kept.length - windowSize, width, windowSize, radius) : null
+    if (cycle) {
+      tag = ANALYSIS_TAGS.PERIODIC
+      period = cycle.period
+      background = { residual: 0, ...cycle }
+    } else {
+      tag = ANALYSIS_TAGS.COMPLEX
+    }
   } else {
     tag = ANALYSIS_TAGS.UNDEFINED
   }

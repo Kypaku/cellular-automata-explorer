@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-The dataset tests equal rules once, and no longer tests the elementary rules from a single cell.
+The dataset tests equal rules once, and no longer tests the elementary rules from a single cell. `Dead` and `Fixed` are
+checked on a longer row, and the glider test finds lone gliders that it missed.
 Chosen patterns can be coloured on the diagram.
 
 ### Added
@@ -23,6 +24,16 @@ Chosen patterns can be coloured on the diagram.
 - Class 4 candidates: 24 rules instead of 22, all in pairs. 173 and 1388, the twins of 629 and 622, are new.
 - Rule table: one picture for each family, with links to the rules that share it.
 - The vote on the class ends early only when the first five starts agree, not three.
+- Dataset: new columns `ring_cells` and `glider_test`.
+
+### Fixed
+
+- Class test: a rule is `Dead` only if every start dies, on a row of 801 cells. Rules in which gliders survive now and then, such as
+  3-colour 42 and 2-colour 5-cell 20, were called `Dead` because most starts on 201 cells die. A rule that the vote finds
+  `Dead` or `Fixed` is run again on the longer row; 42 3-colour and 3 5-cell rules changed their class.
+- Glider test: gliders with a gap inside and gliders that survive in few starts are found by a proof, a row that repeats moved
+  sideways. New are 3-colour 42, 331, 705, 727, 817, 958 and 2-colour 5-cell 20, with their colour swaps.
+- Panel "Rule Analysis": the hint said that three agreeing starts end the vote; it is five.
 
 ## 0.6.1 — 2026-12-24
 

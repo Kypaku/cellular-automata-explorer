@@ -173,6 +173,8 @@ export interface ClassifyStats {
   /** Vote over several starts only: how many were classified, how many gave the class. */
   starts?: number
   votes?: number
+  /** Set when the class comes from the recheck on a longer row: how many cells it had. */
+  recheckedOn?: number
 }
 
 /** Result of classifying a single rule. */
@@ -191,6 +193,12 @@ export interface ClassifyOptions {
   sparseFill?: number
   /** Up to how many random starts vote on the class (default 1). */
   starts?: number
+  /**
+   * Row length and steps of the second look at rules that the vote finds Dead or Fixed.
+   * Without both, or without a vote, there is none.
+   */
+  recheckWidth?: number
+  recheckHeight?: number
 }
 
 /** Options for {@link evolveRows}. */
@@ -273,6 +281,11 @@ export interface GlidersOptions {
   gap: number
   /** Cells a structure must move relative to the background; never less than its own width. */
   minDrift: number
+  /**
+   * Random starts searched for a row that repeats moved sideways when the vote finds no gliders;
+   * one such start is enough. 0 or left out: no search.
+   */
+  proofStarts?: number
   condition: GliderCondition
   init: AnalysisInitMode
 }
@@ -280,10 +293,12 @@ export interface GlidersOptions {
 /** Result of {@link detectGliders}. */
 export interface GlidersResult {
   hasGliders: boolean
+  /** True when the vote found none and one start proved it by repeating moved sideways. */
+  proof?: boolean
   /** Starts that showed a glider, and starts run. */
   votes: number
   starts: number
-  /** Gliders followed in the first start that showed one (0 when none did). */
+  /** Gliders followed in the first start that showed one (0 when none did, 1 for a proof). */
   gliders: number
   /** Cells per step of the one that moved farthest, relative to the background (+ = right). */
   speed: number

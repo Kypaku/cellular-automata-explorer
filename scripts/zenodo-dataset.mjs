@@ -82,7 +82,7 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
     ' class 4; most of the others settle soon or are chaotic.</p>',
     '<p>Rules that are the same up to a mirror image or a swap of colours are tested once, by the smallest code among them,',
     ' and share the verdict (new in version 0.6.2; before, near a threshold two equal rules could get different verdicts).',
-    ' The columns tested_code and symmetry tell which rule was tested. The elementary rules are no longer tested from a single cell. Version 0.6.1 corrected the glider test of 0.6.0;',
+    ' The columns tested_code and symmetry tell which rule was tested. The elementary rules are no longer tested from a single cell. Also new in 0.6.2: rules that come out Dead or Fixed are run again on 801 cells, and lone gliders that the glider test missed are found (columns ring_cells and glider_test). Version 0.6.1 corrected the glider test of 0.6.0;',
     ' version 0.5.0 corrected the classes of 0.4.0.</p>',
     '<p>Random starts are seeded by the rule, so every verdict is reproducible: <code>npm run dataset</code> in the',
     ` source repository at commit <a href="${repo}/tree/${commit}">${commit.slice(0, 7)}</a> (classifier of CA2026`,

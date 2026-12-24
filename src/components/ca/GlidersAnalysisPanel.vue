@@ -128,7 +128,8 @@ function onUndoFound(): void {
           pulses in place is not. Chaos also leaves such groups, but they keep
           merging and splitting. Whether a glider is visible depends on the random start, so up to
           {{ starts }} starts are tried and the tag «{{ resolvedTargetTag }}» is applied when
-          {{ votes }} of them show a glider (a single-cell start is tried once). The tag is independent
+          {{ votes }} of them show a glider (a single-cell start is tried once). If they do not, {{ GLIDERS_DEFAULTS.proofStarts }} starts are
+          searched for a narrow structure that is alone on a plain row and circles the ring for ever; one is enough. The tag is independent
           and can coexist with any class (currently {{ modeLabel }} for {{ stateCount }} states).
         </label>
       </template>
