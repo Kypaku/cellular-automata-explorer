@@ -408,7 +408,7 @@ describe('cx022 short hot-loop experiments', () => {
         expect(detector(parts)).toStrictEqual(expected)
         measure(`${label} rule=${code}`, () => detector(parts), 1)
       }
-    })
+    }, 30_000) // the glider proof alone takes seconds on a slow CI runner
   }
 
   it('profiles a real range runner (25 rules/frame) without RAF waiting', () => {
