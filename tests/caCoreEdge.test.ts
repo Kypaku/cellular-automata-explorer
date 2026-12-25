@@ -221,9 +221,9 @@ describe('rule-code helpers', () => {
 })
 
 describe('classification: statistics branch', () => {
-  it('Stable: a drifting cell that cannot repeat within the height', () => {
+  it('Periodic: a drifting cell that is not back in place within the height', () => {
     const res = classifyRule(local(codeToLocalRule(2, 2)), { width: 64, height: 32, init: 'single' })
-    expect(res).toMatchObject({ tag: 'Stable', stats: { reason: 'window', generation: 32 } })
+    expect(res).toMatchObject({ tag: 'Periodic', stats: { reason: 'shifted-cycle', generation: 32, period: 1, backgroundShift: -1 } })
   })
 
   it('threshold options override the defaults', () => {
@@ -245,6 +245,6 @@ describe('classification: statistics branch', () => {
   it('clamps tiny sizes to at least 8 x 8', () => {
     const shift = local(codeToLocalRule(2, 2))
     expect(classifyRule(shift, { width: 1, height: 100, init: 'single' })).toMatchObject({ tag: 'Periodic', stats: { period: 8 } })
-    expect(classifyRule(shift, { width: 100, height: 1, init: 'single' })).toMatchObject({ tag: 'Stable', stats: { generation: 8 } })
+    expect(classifyRule(shift, { width: 100, height: 1, init: 'single' })).toMatchObject({ tag: 'Periodic', stats: { generation: 8, period: 1 } })
   })
 })

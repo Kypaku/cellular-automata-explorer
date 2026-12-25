@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+The class `Stable` is gone: its rules are `Periodic`.
+
+### Changed
+
+- Class test: a row that only moves sideways is `Periodic`. Before it was `Stable` when the number of cells of every colour stayed
+  constant, and `Periodic` otherwise. In the dataset this moves 64 elementary rules, among them 170 and 184. The class is
+  gone from the simulator, the dataset and the rule table; a tag `Stable` saved earlier is replaced when the rule is analysed again.
+
 ## 0.6.2 — 2026-12-24
 
 The dataset tests equal rules once, and no longer tests the elementary rules from a single cell. `Dead` and `Fixed` are

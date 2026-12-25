@@ -7,8 +7,8 @@
 // The classification loosely follows Wolfram's four classes:
 //   Dead     -> class 1 (homogeneous / extinction)
 //   Fixed    -> class 2 (frozen still life: two equal rows in a row)
-//   Periodic -> class 2 (repeating cycle of rows, or columns that each repeat on their own)
-//   Stable   -> class 2 (constant number of cells of every colour, pattern keeps drifting)
+//   Periodic -> class 2 (repeating cycle of rows, also one that moves sideways, or columns that each
+//               repeat on their own)
 //   Chaotic  -> class 3 (sustained high-flux, space-filling activity)
 //   Complex  -> class 4 (sparse localized persistent structures)
 //   Undefined-> nothing conclusive within H generations
@@ -59,7 +59,6 @@ const TIE_ORDER = [
   ANALYSIS_TAGS.COMPLEX,
   ANALYSIS_TAGS.CHAOTIC,
   ANALYSIS_TAGS.UNDEFINED,
-  ANALYSIS_TAGS.STABLE,
   ANALYSIS_TAGS.PERIODIC,
   ANALYSIS_TAGS.FIXED,
   ANALYSIS_TAGS.DEAD,
@@ -378,8 +377,15 @@ function classifyStart(parts: RuleParts, options: ClassifyOptions, startIndex: n
   let coverage: number | undefined
   let localCycles = false
   const radius = parts.mode === 'descendants' ? 1 : (getConfig(evolver.states, parts.neighborhood, parts.depth).neighborhood - 1) / 2
-  if (sameCounts) {
-    tag = ANALYSIS_TAGS.STABLE
+  // A row that only moves sideways (elementary 170) keeps its number of cells of every colour. It is
+  // back in place after a trip round the ring, which takes longer than the run. A run too short to
+  // have rows before the window is compared with its own first half.
+  const windowFrom = kept.length - windowSize
+  const drift = sameCounts ? shiftedPeriod(kept, windowFrom >= 1 ? windowFrom : kept.length >> 1, width, windowSize, radius) : null
+  if (drift) {
+    tag = ANALYSIS_TAGS.PERIODIC
+    period = drift.period
+    background = { residual: 0, ...drift }
   } else if (avgFlux > 0 && locallyPeriodic(kept, kept.length - windowSize, width, windowSize)) {
     tag = ANALYSIS_TAGS.PERIODIC
     localCycles = true

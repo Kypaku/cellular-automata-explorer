@@ -222,7 +222,7 @@ describe('classify: known classes and exact statistical boundaries', () => {
     expect(classifyRule(elementary(2), {
       width: 64, height: 16, init: 'single', windowFraction: 1,
     })).toEqual({
-      tag: 'Stable', stats: { reason: 'window', generation: 16, period: 0, density: 1, flux: 47 / 512, fill: 1 / 64 },
+      tag: 'Periodic', stats: { reason: 'shifted-cycle', generation: 16, period: 1, density: 1, flux: 47 / 512, fill: 1 / 64, residual: 0, backgroundPeriod: 1, backgroundShift: -1 },
     })
   })
 
@@ -234,7 +234,7 @@ describe('classify: known classes and exact statistical boundaries', () => {
     expect(classifyRule(elementary(2), {
       width: 64, height: 16, init: 'single', windowFraction: 0.5,
     })).toEqual({
-      tag: 'Stable', stats: { reason: 'window', generation: 16, period: 0, density: 1, flux: 47 / 512, fill: 1 / 64 },
+      tag: 'Periodic', stats: { reason: 'shifted-cycle', generation: 16, period: 1, density: 1, flux: 47 / 512, fill: 1 / 64, residual: 0, backgroundPeriod: 1, backgroundShift: -1 },
     })
   })
 })

@@ -48,7 +48,7 @@ export function countLong(csv) {
   return lines.filter((l) => l.split(',')[i] === 'long').length
 }
 
-const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex']
+const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Chaotic', 'Complex']
 const SPACES = [
   ['elementary.csv', 'elementary (2 states, 3 cells)'],
   ['totalistic-3color.csv', '3-colour totalistic (3 cells)'],
@@ -66,7 +66,7 @@ export function datasetMetadata({ version, commit, date, software, softwareVersi
     '<p>Automated verdicts of the CA2026 cellular automaton explorer for every rule of three complete rule spaces of',
     ' one-dimensional cellular automata: the 256 elementary rules, the 2187 3-colour',
     ' totalistic rules with 3 cells (Wolfram codes) and the 64 2-colour totalistic rules with 5 cells.',
-    ' Each row gives the behaviour class (Dead, Fixed, Periodic, Stable, Chaotic, Complex; loosely',
+    ' Each row gives the behaviour class (Dead, Fixed, Periodic, Chaotic, Complex; loosely',
     " following Wolfram's four classes), the statistics behind it, whether moving localized structures (gliders)",
     ' were found, and a link that opens the rule in the online explorer.</p>',
     `<table><tr><th>Space, start</th><th>Rules</th>${CLASSES.map((k) => `<th>${k}</th>`).join('')}<th>Gliders</th></tr>${rows.join('')}</table>`,

@@ -244,13 +244,20 @@ describe('useRuleTags: automatic and orthogonal tags', () => {
     expect(lib.rules).toEqual([])
   })
 
+  it('replaces the class Stable of libraries saved by older versions', () => {
+    const lib = createLibrary()
+    lib.applyOrthogonalTag('Stable', true, parts(), snapshot())
+    lib.applyAnalysisTag('Periodic', parts(), snapshot())
+    expect(lib.tagsForRule(parts())).toEqual(['Periodic'])
+  })
+
   it('allows orthogonal tags to coexist, trims custom names and removes only the requested tag', () => {
     const lib = createLibrary()
-    lib.applyAnalysisTag('Stable', parts(), snapshot())
+    lib.applyAnalysisTag('Periodic', parts(), snapshot())
     for (const tag of ['Fields', 'Gliders', 'customSearch', 'NoLines', 'NoChaos', ' custom ']) {
       lib.applyOrthogonalTag(tag, true, parts(), snapshot())
     }
-    const expected = ['Stable', 'Fields', 'Gliders', 'customSearch', 'NoLines', 'NoChaos', 'custom']
+    const expected = ['Periodic', 'Fields', 'Gliders', 'customSearch', 'NoLines', 'NoChaos', 'custom']
     expect(lib.tags).toEqual(expected)
     expect(lib.tagsForRule(parts())).toEqual(expected)
     lib.applyOrthogonalTag(' Fields ', true, parts(), snapshot({ height: 200 }))

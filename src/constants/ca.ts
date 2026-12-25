@@ -47,7 +47,6 @@ export const ANALYSIS_TAGS = {
   DEAD: 'Dead',
   FIXED: 'Fixed',
   PERIODIC: 'Periodic',
-  STABLE: 'Stable',
   CHAOTIC: 'Chaotic',
   COMPLEX: 'Complex',
   UNDEFINED: 'Undefined',
@@ -163,8 +162,7 @@ export interface AnalysisClass {
 export const ANALYSIS_CLASSES: AnalysisClass[] = [
   { tag: ANALYSIS_TAGS.DEAD, description: 'everything dies out or turns into a uniform background' },
   { tag: ANALYSIS_TAGS.FIXED, description: 'freezes into a still image (the last depth rows repeat with period 1)' },
-  { tag: ANALYSIS_TAGS.PERIODIC, description: 'settles into a repeating cycle of rows' },
-  { tag: ANALYSIS_TAGS.STABLE, description: 'the number of cells of every colour stays constant (the pattern may still change)' },
+  { tag: ANALYSIS_TAGS.PERIODIC, description: 'settles into a repeating cycle of rows, possibly moving sideways' },
   { tag: ANALYSIS_TAGS.CHAOTIC, description: 'violent, unpredictable activity with no repeats' },
   { tag: ANALYSIS_TAGS.COMPLEX, description: 'sparse but active: few live cells that keep changing (a hint at localized structures)' },
   { tag: ANALYSIS_TAGS.UNDEFINED, description: 'the class did not settle within the allotted H rows' },

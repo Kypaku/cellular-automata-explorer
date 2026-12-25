@@ -42,7 +42,7 @@ describe('rule-verdicts dataset', () => {
       '2-colour 5-cell totalistic, random': counts['totalistic-2color-5cell.csv'].random,
     }
     for (const [label, c] of Object.entries(table)) {
-      const cells = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex'].map((k) => c[k] || 0)
+      const cells = ['Dead', 'Fixed', 'Periodic', 'Chaotic', 'Complex'].map((k) => c[k] || 0)
       expect(cells.reduce((a, b) => a + b)).toBe(c.rules)
       expect(readme).toContain(`| ${label} | ${[...cells, c.gliders].join(' | ')} |`)
     }

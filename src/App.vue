@@ -128,7 +128,7 @@ const { theme, toggleTheme } = useTheme()
             rules, and attaches a tag to every match:
           </p>
           <ul>
-            <li><strong>Classification</strong> — dead, fixed, periodic, stable, chaotic, complex.</li>
+            <li><strong>Classification</strong> — dead, fixed, periodic, chaotic, complex.</li>
             <li>
               <strong>Fields</strong> — a repeating, possibly drifting pattern covering most of the
               diagram.

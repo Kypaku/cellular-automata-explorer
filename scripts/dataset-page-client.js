@@ -4,7 +4,7 @@
 // dataset-page.ts, which also puts equivalents.mjs in place of the import below.
 import { equivalents, representative } from './equivalents.mjs'
 
-export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', S: 'Stable', C: 'Chaotic', X: 'Complex' }
+export const CLASSES = { D: 'Dead', F: 'Fixed', P: 'Periodic', C: 'Chaotic', X: 'Complex' }
 export const GROUPS = { l: 'long', s: 'short', t: 'steep', u: 'unresolved' }
 export const WIDTH = 201
 export const HEIGHT = 160

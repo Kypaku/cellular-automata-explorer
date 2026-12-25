@@ -25,7 +25,7 @@ import { parseTransients, summarize } from './transients.mjs'
 import type { AnalysisInitMode, RuleParts } from '../src/types/ca'
 
 const SITE = 'https://kypaku.github.io/pages/ca2026/'
-const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Stable', 'Chaotic', 'Complex', 'Undefined']
+const CLASSES = ['Dead', 'Fixed', 'Periodic', 'Chaotic', 'Complex', 'Undefined']
 
 // The classes describe what a rule does from a random row; a single cell shows one picture of its own.
 const INIT: AnalysisInitMode = 'random'

@@ -30,7 +30,6 @@ const ABOUT = {
   Dead: 'The whole row ends up in one color, in each of 15 random starts on 801 cells.',
   Fixed: 'The row stops changing. In some starts it may end up in one color.',
   Periodic: 'The row repeats after some steps, possibly shifted sideways, or splits into parts that each repeat. This includes a few gliders left alone that circle for ever.',
-  Stable: 'The row does not repeat within the test, but the number of cells of each color no longer changes.',
   Chaotic: 'Irregular activity fills nearly the whole row.',
   Complex: 'Activity goes on, but stays localized or sparse. Besides true class 4 candidates this holds rules that are only slow to settle and chaos shut in between walls.',
   Gliders: 'A narrow structure, or the wall between two different areas, moves sideways for at least 20 steps and at least as far as it is wide. It had to show up in 3 of at most 5 random starts or, left alone, circle the ring for ever in one of 15.',

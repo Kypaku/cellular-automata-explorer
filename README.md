@@ -68,7 +68,7 @@ sample of them, or already-tagged rules) and tags the results:
 
 | Analysis | Tag | What it does |
 |---|---|---|
-| Classification | `Dead`/`Fixed`/`Periodic`/`Stable`/`Chaotic`/`Complex`/`Undefined` | The automaton's base behavior class (mutually exclusive tags). |
+| Classification | `Dead`/`Fixed`/`Periodic`/`Chaotic`/`Complex`/`Undefined` | The automaton's base behavior class (mutually exclusive tags). |
 | Fields | `Fields` | Tiles the diagram into blocks and looks for a repeating (possibly shifting) pattern: at least K% of the non-uniform blocks, and at least two matches (single-color blocks are not counted). |
 | Gliders | `Gliders` | Marks the cells that differ from the best repeating (possibly moving) background and follows each narrow group of them row by row; one that lasts and moves sideways is a glider. Up to 5 random starts vote; if they find none, one start in which a lone structure circles the ring for ever is proof enough. Finds the gliders of rules 54 and 110, which move over a patterned background; the `all` condition also accepts groups that stay in place. |
 | Custom search | `customSearch` | The user draws one or more templates (specific states, an "any" wildcard, and equality variables); a rule passes when none of the templates ever occur. |
@@ -131,7 +131,7 @@ What the code actually computes, so results can be stated and reproduced exactly
 `classify.ts` loosely follows Wolfram's four classes. It evolves `W × H` cells (defaults
 `W = 201`, `H = 160`, random start) and stops at the first exact repeat of the last `d` rows:
 period 1 → `Fixed`, longer → `Periodic`; `d` empty or uniform rows in a row → `Dead`. Without a
-repeat it looks at the last `H/3` rows: constant number of cells of every colour → `Stable`; every
+repeat it looks at the last `H/3` rows: a row that repeats moved sideways with a constant number of cells of every colour (e.g. Rule 170) → `Periodic`; every
 column repeating with a period of its own (≤ `H/3`, e.g. regions between walls) → `Periodic`; at
 most 14 % of cells off the most common colour, with little change → `Complex`. When the mean share of cells changed per step is ≥ 0.12, the window is
 compared with its best periodic background, possibly moving sideways (row `y` against row `y − p`

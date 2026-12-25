@@ -35,9 +35,22 @@ describe('class test: what worked before still works', () => {
   })
 
   it.each([
-    [0, 'Dead'], [254, 'Dead'], [232, 'Fixed'], [4, 'Fixed'], [73, 'Periodic'], [184, 'Stable'],
+    [0, 'Dead'], [254, 'Dead'], [232, 'Fixed'], [4, 'Fixed'], [73, 'Periodic'],
   ])('elementary %i keeps %s', (code, tag) => {
     expect(classify(eca(code as number)).tag).toBe(tag)
+  })
+})
+
+describe('class test: rows that move sideways', () => {
+  // The number of cells of every colour is constant: up to version 0.6.2 these had a class of their own, Stable.
+  it.each([2, 14, 57, 142, 170, 184])('elementary %i is Periodic from every start', (code) => {
+    const r = classify(eca(code))
+    expect(r).toMatchObject({ tag: 'Periodic', stats: { reason: 'shifted-cycle', residual: 0 } })
+    expect(r.stats.backgroundShift).not.toBe(0)
+  })
+
+  it.each([2, 170, 184])('the lone moving cell of elementary %i is Periodic, not Complex', (code) => {
+    expect(classify(eca(code), 'single').tag).toBe('Periodic')
   })
 })
 

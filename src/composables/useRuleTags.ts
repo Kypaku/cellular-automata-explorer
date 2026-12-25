@@ -21,6 +21,8 @@ import {
 
 // Tag names owned by the automatic analysis; a rule keeps at most one of them.
 const ANALYSIS_TAG_SET = new Set<string>(Object.values(ANALYSIS_TAGS))
+// Classes a new verdict replaces. Up to version 0.6.2 there was also `Stable`, which saved libraries may hold.
+const REPLACED_TAG_SET = new Set<string>([...ANALYSIS_TAG_SET, 'Stable'])
 
 export function useRuleTags() {
   const tags = reactive<string[]>((loadJSON(TAGS_STORAGE_KEY, []) as unknown[]).filter((t): t is string => typeof t === 'string'))
@@ -156,7 +158,7 @@ export function useRuleTags() {
         }
       } else {
         // An analysis class is exclusive, as in applyAnalysisTag: a manual toggle replaces the previous class.
-        if (ANALYSIS_TAG_SET.has(tagName)) existing.tags = existing.tags.filter((t) => !ANALYSIS_TAG_SET.has(t))
+        if (ANALYSIS_TAG_SET.has(tagName)) existing.tags = existing.tags.filter((t) => !REPLACED_TAG_SET.has(t))
         existing.tags.push(tagName)
         existing.snapshot = snapshot
       }
@@ -227,7 +229,7 @@ export function useRuleTags() {
     const existing = rules.find((rule) => rule.signature === sig)
     if (existing) {
       existing.snapshot = snapshot
-      existing.tags = existing.tags.filter((t) => !ANALYSIS_TAG_SET.has(t))
+      existing.tags = existing.tags.filter((t) => !REPLACED_TAG_SET.has(t))
       existing.tags.push(tagName)
       clampActiveIndex()
       return

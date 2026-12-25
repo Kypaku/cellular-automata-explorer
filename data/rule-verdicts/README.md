@@ -25,11 +25,11 @@ carries its summary. It narrows the list down to 24 rules (12 up to colour swap)
 
 ## Counts
 
-| Space, start | Dead | Fixed | Periodic | Stable | Chaotic | Complex | gliders |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| elementary, random | 24 | 43 | 81 | 64 | 26 | 18 | 22 |
-| 3-colour totalistic, random | 189 | 246 | 523 | 0 | 1050 | 179 | 154 |
-| 2-colour 5-cell totalistic, random | 12 | 7 | 11 | 0 | 30 | 4 | 4 |
+| Space, start | Dead | Fixed | Periodic | Chaotic | Complex | gliders |
+|---|---:|---:|---:|---:|---:|---:|
+| elementary, random | 24 | 43 | 145 | 26 | 18 | 22 |
+| 3-colour totalistic, random | 189 | 246 | 523 | 1050 | 179 | 154 |
+| 2-colour 5-cell totalistic, random | 12 | 7 | 11 | 30 | 4 | 4 |
 
 Each number as a list of rules with pictures: <https://kypaku.github.io/pages/ca2026/dataset.html>.
 
@@ -67,6 +67,18 @@ mirror image and colour swap, for comparison with Table 1 of the paper. The 27 r
 growth of at most 0.02 here and the 38 logarithmic ones 0.14 to 0.42; all of them are `short`. Of the 9 linear ones 8
 are `short`, and the ninth, rule 110, is the only elementary rule in `long`. The remaining 14 (exponential,
 affine and fractal) are `steep` or `unresolved`.
+
+## Changes in version 0.6.3
+
+**The class `Stable` is gone.** It held 64 elementary rules, among them 170 and 184, and no rule of the other two spaces. All 64 are now `Periodic`.
+
+- `Stable` meant that no row repeats within 160 steps while the number of cells of every colour stays constant. In all 64
+  the whole row moves sideways and repeats after 1 or 2 steps, only shifted, so it is back in place after 201 steps on 201
+  cells. 52 other elementary rules that repeat with a shift were called `Periodic` all along, e.g. 15 next to 170.
+- The other two spaces could not have such rules: a totalistic rule treats left and right alike, so it cannot move a whole random row to one side.
+- `Stable` and `Periodic` are both class 2 of Wolfram. No other class changed, and neither did the gliders.
+- 14 other elementary rules were `Periodic` already, but some of their starts gave `Stable`. Their votes are now 5 of 5, and
+  their statistics may come from another start.
 
 ## Changes in version 0.6.2
 
@@ -210,7 +222,7 @@ is reproducible. Parameters are in
 **Class** (160 generations per start): the first exact repeat of a row gives `Fixed` (period 1) or
 `Periodic`; a uniform row gives `Dead`. Without a repeat the last 53 rows are examined:
 
-1. constant number of cells of every colour → `Stable`;
+1. the number of cells of every colour is constant and the rows repeat with a sideways shift (p ≤ 53) → `Periodic` (`shifted-cycle`);
 2. every column repeats with a period of its own → `Periodic` (`local-cycles`);
 3. the mean share of cells changed per step (flux) is ≥ 0.12: the window is compared with its best
    periodic background, possibly moving sideways (row y against row y − p shifted by s cells,
@@ -222,7 +234,7 @@ is reproducible. Parameters are in
 
 **Vote**: up to 15 starts are classified this way and the most frequent class
 wins. The vote ends early when the first five starts agree or the leader can no longer be
-overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Stable`, `Periodic`,
+overtaken. A tie goes to the first of `Complex`, `Chaotic`, `Undefined`, `Periodic`,
 `Fixed`, `Dead`.
 
 **Longer row**: a rule that the vote finds `Dead` or `Fixed` is run again from all 15 starts on 801 cells for 1600 steps. It is
@@ -267,7 +279,7 @@ Full description: the "For researchers" section of the
 | `table` | the code in base k, highest entry first: neighbourhoods 111…000 (elementary) or sums 6…0 (totalistic). Rule 110 = `01101110`, 3-colour 1599 = `2012020` |
 | `tested_code` | the code that was tested for this rule and its equivalents: the smallest of them |
 | `symmetry` | what turns the tested rule into this one: `mirror`, `swap` or `mirror+swap`; empty for the tested rule itself |
-| `class` | `Dead`, `Fixed`, `Periodic`, `Stable`, `Chaotic` or `Complex` |
+| `class` | `Dead`, `Fixed`, `Periodic`, `Chaotic` or `Complex` (up to version 0.6.2 also `Stable`) |
 | `votes`, `starts` | how many of the classified starts gave this class. The statistics below are those of the first such start |
 | `ring_cells` | cells of the row that decided the class: 201, or 801 for rules that the vote found `Dead` or `Fixed` |
 | `reason` | which branch gave the class: `extinct`, `uniform`, `cycle`, `local-cycles`, `shifted-cycle`, `window` |
