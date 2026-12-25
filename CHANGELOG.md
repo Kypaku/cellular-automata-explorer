@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3 — 2026-12-25
 
 The class `Stable` is gone: its rules are `Periodic`.
 

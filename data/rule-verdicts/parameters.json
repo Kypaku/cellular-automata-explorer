@@ -1,5 +1,5 @@
 {
-  "generator": "CA2026 0.6.2, scripts/export-dataset.ts",
+  "generator": "CA2026 0.6.3, scripts/export-dataset.ts",
   "analysis": {
     "width": 201,
     "height": 160,
