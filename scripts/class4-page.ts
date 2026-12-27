@@ -218,7 +218,9 @@ ${sections.join('\n')}
           That is too short to tell a rule that stays complex from one that is merely slow to settle. So each of the 179 was
           run from many random starts until the whole row began to repeat, on rings of 10 to ${WIDTH} cells.
           How this time grows with the ring separates the kinds of behavior, as
-          <a href="https://arxiv.org/abs/2108.01573">Hudcová and Mikolov</a> showed for elementary rules.</p>
+          <a href="https://arxiv.org/abs/2108.01573">Hudcová and Mikolov</a> showed for elementary rules. They also
+          tried it on the 3-color rules that Wolfram lists (see below): for most of them the time grows only like the
+          logarithm of the ring size, but for some, such as code 1635, in proportion to the ring.</p>
         <p>The ${rules.size} rules on this page need more than 1,000 steps on average at ${WIDTH} cells, and the time does not
           shoot up with the size of the ring the way it does for chaotic rules. The table beside each picture gives that average.
           Of the 88 distinct elementary rules, the same test picks only one: rule 110.</p>
