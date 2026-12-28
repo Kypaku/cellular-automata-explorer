@@ -326,3 +326,36 @@ export const QUESTIONS: Question[] = [
     ],
   },
 ]
+
+export interface Journal {
+  id: string
+  /** As in the `where` of its papers: the page lists those under the journal. */
+  title: string
+  text: string
+  links: { label: string; href: string }[]
+}
+
+/** Facts from the journals’ own pages, checked on 2026-12-28. */
+export const JOURNALS: Journal[] = [
+  {
+    id: 'complex-systems',
+    title: 'Complex Systems',
+    text: `Founded by Stephen Wolfram in 1987 and published four times a year. It covers systems with simple parts and complex behavior:
+      cellular automata, networks, chaos and models of society. Every article is free to read, and authors pay nothing.`,
+    links: [
+      { label: 'Current issue', href: 'https://www.complex-systems.com/current/' },
+      { label: 'All issues', href: 'https://www.complex-systems.com/archives/' },
+      { label: 'For authors', href: 'https://www.complex-systems.com/contribute/' },
+    ],
+  },
+  {
+    id: 'journal-of-cellular-automata',
+    title: 'Journal of Cellular Automata',
+    text: `Devoted to cellular automata alone since 2006: their theory, and their use as models in physics, biology, traffic or cryptography.
+      The editor-in-chief is Andrew Adamatzky. Abstracts are open to everyone; the full texts need a subscription, so look for a free copy by the authors.`,
+    links: [
+      { label: 'Journal page', href: 'https://www.oldcitypublishing.com/journals/jca-home/' },
+      { label: 'All issues', href: 'https://www.oldcitypublishing.com/journals/jca-home/jca-issue-contents/' },
+    ],
+  },
+]

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { QUESTIONS } from '../scripts/papers-data'
+import { JOURNALS, QUESTIONS } from '../scripts/papers-data'
 import { codeToLocalRule, totalisticTable } from '../src/utils/caMath'
 import { parseShareLink } from '../src/utils/caShareLink'
 
@@ -94,6 +94,21 @@ describe('papers page', () => {
         if (paper.doi) expect(body).toContain(`https://doi.org/${encodeURIComponent(paper.doi)}`)
       }
     }
+  })
+
+  it('describes the journals and lists their papers from this page', () => {
+    expect(html).toContain('<a href="#journals">Journals</a>')
+    const listed = Object.fromEntries(JOURNALS.map((journal) => {
+      const body = article(journal.id)
+      expect(body).toContain(`<h3>${journal.title}</h3>`)
+      expect(body).toContain(journal.text.replace(/\n\s+/g, '\n            '))
+      for (const { label, href } of journal.links) expect(body).toContain(`<a href="${href}">${label}</a>`)
+      return [journal.id, [...body.matchAll(/href="#([^"]+)"/g)].map((match) => match[1])]
+    }))
+    expect(listed).toEqual({
+      'complex-systems': ['culik-yu-1988', 'li-packard-1990', 'martinez-2012', 'lei-2016', 'lindgren-nordahl-1990', 'cook-2004'],
+      'journal-of-cellular-automata': ['martinez-2013'],
+    })
   })
 
   it('every run opens the stated rule, neighborhood and deterministic first row', () => {

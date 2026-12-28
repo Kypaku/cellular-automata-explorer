@@ -10,7 +10,7 @@ import { codeToLocalRule, stateDigitFromCharCode, totalisticTable } from '../src
 import { mulberry32 } from '../src/utils/analysis/shared'
 import { encodeShareLink, type ShareLinkState } from '../src/utils/caShareLink'
 import { indexedPng, png } from './png'
-import { QUESTIONS, type FirstRow, type Run } from './papers-data'
+import { JOURNALS, QUESTIONS, type FirstRow, type Run } from './papers-data'
 
 const WIDTH = 400
 const HEIGHT = 200
@@ -149,10 +149,22 @@ ${papers.join('\n')}
       </section>`
 })
 
+const journals = JOURNALS.map((journal) => {
+  const papers = QUESTIONS.flatMap((question) => question.papers).filter((paper) => new RegExp(`^${journal.title} \\d`).test(paper.where))
+  const links = journal.links.map(({ label, href }) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)
+  const listed = papers.map((paper) => `<a href="#${paper.id}">${escapeHtml(paper.title)}</a> (${paper.year})`)
+  return `        <article id="${journal.id}">
+          <h3>${escapeHtml(journal.title)}</h3>
+          <p>${journal.text.replace(/\n\s+/g, '\n            ')}</p>
+          <p class="links">${links.join('\n            ')}</p>
+${listed.length ? `          <p class="citation">On this page: ${listed.join(';\n            ')}.</p>` : ''}
+        </article>`
+}).join('\n')
+
 if (!previewRows) throw new Error('lei-2016 did not supply the preview')
 writeFileSync('public/papers/preview.png', preview(previewRows))
 
-const questions = QUESTIONS.map((question) => `<a href="#${question.id}">${escapeHtml(question.title)}</a>`).join('\n          ')
+const questions = QUESTIONS.map((question) => `<a href="#${question.id}">${escapeHtml(question.title)}</a>`).concat('<a href="#journals">Journals</a>').join('\n          ')
 writeFileSync('public/papers.html', `<!doctype html>
 <!-- Written by scripts/papers-page.ts: edit that file, not this one. -->
 <html lang="en">
@@ -217,6 +229,11 @@ writeFileSync('public/papers.html', `<!doctype html>
         </p>
       </header>
 ${sections.join('\n')}
+      <section id="journals">
+        <h2>Journals</h2>
+        <p class="question-intro">Two journals that regularly publish work on cellular automata.</p>
+${journals}
+      </section>
       <section class="notes">
         <h2>Something missing?</h2>
         <p>Know a paper that belongs here? Please <a href="https://github.com/kypaku/cellular-automata-explorer/issues">open an issue</a>.</p>
