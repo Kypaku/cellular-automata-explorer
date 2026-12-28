@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CHECKED, OURS, PROGRAMS } from '../scripts/software-data'
 
-const html = readFileSync(new URL('../public/software.html', import.meta.url), 'utf8')
+const html = readFileSync(new URL('../public/software.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const sourceText = (source) => {
   const url = new URL(source)

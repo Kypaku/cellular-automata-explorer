@@ -8,7 +8,7 @@ import { codeToLocalRule, totalisticTable } from '../src/utils/caMath'
 import { parseShareLink } from '../src/utils/caShareLink'
 
 const read = (file, encoding = 'utf8') => readFileSync(new URL(`../${file}`, import.meta.url), encoding)
-const html = read('public/papers.html')
+const html = read('public/papers.html').replaceAll('\r\n', '\n')
 const WIDTH = 400
 const HEIGHT = 200
 const papers = QUESTIONS.flatMap((question) => question.papers)
