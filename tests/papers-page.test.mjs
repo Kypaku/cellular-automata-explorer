@@ -1,0 +1,143 @@
+// public/papers.html and its PNGs are generated from scripts/papers-data.ts. This test
+// recomputes first rows and diagrams without using the generator or evolution module.
+import { readFileSync } from 'node:fs'
+import { inflateSync } from 'node:zlib'
+import { describe, expect, it } from 'vitest'
+import { QUESTIONS } from '../scripts/papers-data'
+import { codeToLocalRule, totalisticTable } from '../src/utils/caMath'
+import { parseShareLink } from '../src/utils/caShareLink'
+
+const read = (file, encoding = 'utf8') => readFileSync(new URL(`../${file}`, import.meta.url), encoding)
+const html = read('public/papers.html')
+const WIDTH = 400
+const HEIGHT = 200
+const papers = QUESTIONS.flatMap((question) => question.papers)
+
+function article(id) {
+  const match = html.match(new RegExp(`<article id="${id}"([\\s\\S]*?)<\\/article>`))
+  if (!match) throw new Error(`missing article ${id}`)
+  return match[1]
+}
+
+function randomRow(seed, states) {
+  let a = seed >>> 0
+  return Array.from({ length: WIDTH }, () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let value = Math.imul(a ^ (a >>> 15), 1 | a)
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value
+    return String(Math.floor((((value ^ (value >>> 14)) >>> 0) / 4294967296) * states))
+  }).join('')
+}
+
+function expectedRow(run) {
+  if ('random' in run.row) return randomRow(run.row.random, run.states)
+  const row = run.row.background.repeat(Math.ceil(WIDTH / run.row.background.length)).slice(0, WIDTH).split('')
+  const start = Math.floor((WIDTH - run.row.core.length) / (2 * run.row.background.length)) * run.row.background.length
+  row.splice(start, run.row.core.length, ...run.row.core)
+  return row.join('')
+}
+
+function state(href) {
+  const parsed = parseShareLink(new URL(href.replaceAll('&amp;', '&'), 'https://x/').hash)
+  expect(parsed.kind).toBe('ok')
+  return parsed.state
+}
+
+function pixels(file) {
+  const buffer = read(file, null)
+  expect([buffer.readUInt32BE(16), buffer.readUInt32BE(20)]).toEqual([WIDTH, HEIGHT])
+  const at = buffer.indexOf('IDAT')
+  const raw = inflateSync(buffer.subarray(at + 4, at + 4 + buffer.readUInt32BE(at - 4)))
+  const stride = Math.ceil(WIDTH / 4) + 1
+  return Array.from({ length: HEIGHT }, (_, y) =>
+    Array.from({ length: WIDTH }, (_, x) => (raw[y * stride + 1 + (x >> 2)] >> (6 - 2 * (x & 3))) & 3).join(''))
+}
+
+function evolve(linkState) {
+  const rows = [linkState.seed]
+  const sumTable = linkState.mode === 'totalistic'
+    ? totalisticTable(linkState.code, linkState.stateCount, linkState.neighborhood, linkState.depth, linkState.totalisticRule)
+    : null
+  const radius = (linkState.neighborhood - 1) / 2
+  while (rows.length < HEIGHT) {
+    const previous = rows.at(-1)
+    let next = ''
+    for (let x = 0; x < WIDTH; x++) {
+      const cells = Array.from({ length: linkState.neighborhood }, (_, i) => +previous[(x - radius + i + WIDTH) % WIDTH])
+      next += sumTable
+        ? sumTable[cells.reduce((sum, cell) => sum + cell, 0)]
+        : linkState.localRule[parseInt(cells.join(''), linkState.stateCount)]
+    }
+    rows.push(next)
+  }
+  return rows
+}
+
+describe('papers page', () => {
+  it('contains every question and paper once, with unique ids and source text', () => {
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1])
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(html).toContain(`These ${papers.length} papers`)
+    for (const question of QUESTIONS) {
+      expect(html).toContain(`<section id="${question.id}">`)
+      expect(html).toContain(`<h2>${question.title}</h2>`)
+      expect(article(question.papers[0].id)).toBeTruthy()
+      for (const paper of question.papers) {
+        const body = article(paper.id)
+        expect(body).toContain(`<h3>${paper.title}</h3>`)
+        expect(body).toContain(paper.authors)
+        expect(body).toContain(String(paper.year))
+        expect(body).toContain(paper.where)
+        expect(body).toContain(paper.text.replace(/\n\s+/g, '\n              '))
+        if (paper.free) expect(body).toContain(`href="${paper.free}"`)
+        if (paper.doi) expect(body).toContain(`https://doi.org/${encodeURIComponent(paper.doi)}`)
+      }
+    }
+  })
+
+  it('every run opens the stated rule, neighborhood and deterministic first row', () => {
+    for (const paper of papers) {
+      const body = article(paper.id)
+      for (const run of paper.runs ?? []) {
+        const link = body.match(new RegExp(`<a href="([^"]+)">${run.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<\\/a>`))
+        expect(link, `${paper.id}: ${run.label}`).not.toBeNull()
+        const parsed = state(link[1])
+        expect(parsed).toMatchObject({
+          stateCount: run.states,
+          mode: run.mode,
+          neighborhood: run.neighborhood ?? 3,
+          depth: 1,
+          init: 'custom',
+          width: WIDTH,
+          height: HEIGHT,
+          seed: expectedRow(run),
+          noise: 0,
+        })
+        if (run.mode === 'local') {
+          const expected = typeof run.rule === 'number'
+            ? codeToLocalRule(run.rule, run.states, run.neighborhood)
+            : run.rule.padEnd(run.states ** (run.neighborhood ?? 3), '0')
+          expect(parsed.localRule).toBe(expected)
+        } else {
+          expect(parsed.code).toBe(run.rule)
+        }
+      }
+    }
+  })
+
+  it('every picture is exactly the evolution opened by its link', () => {
+    const shown = [...html.matchAll(/<a href="([^"]+)"><img src="(papers\/[^"]+\.png)"[^>]*alt="([^"]+)">/g)]
+    const pictures = papers.filter((paper) => paper.runs?.some((run) => run.picture))
+    expect(shown).toHaveLength(pictures.length)
+    for (const [, href, file, alt] of shown) {
+      const parsed = state(href)
+      const run = papers.flatMap((paper) => paper.runs ?? []).find((candidate) => candidate.picture && candidate.alt === alt)
+      expect(run).toBeTruthy()
+      expect(file).toMatch(/^papers\/[^/]+\.png$/)
+      expect(pixels(`public/${file}`)).toEqual(evolve(parsed))
+    }
+    const preview = read('public/papers/preview.png', null)
+    expect([preview.readUInt32BE(16), preview.readUInt32BE(20)]).toEqual([1200, 630])
+  })
+})

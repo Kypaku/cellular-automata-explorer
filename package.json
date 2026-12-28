@@ -15,6 +15,8 @@
     "dataset": "vite-node scripts/export-dataset.ts",
     "class4-page": "vite-node scripts/class4-page.ts",
     "dataset-page": "vite-node scripts/dataset-page.ts",
+    "papers-page": "vite-node scripts/papers-page.ts",
+    "software-page": "vite-node scripts/software-page.ts",
     "zenodo-dataset": "node scripts/zenodo-dataset.mjs"
   },
   "dependencies": {

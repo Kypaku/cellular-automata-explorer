@@ -19,6 +19,8 @@ const EXAMPLES = new URL('examples.html', PAGE)
 const examplesHtml = read('public/examples.html')
 const CLASS4 = new URL('class-4-candidates.html', PAGE)
 const DATASET = new URL('dataset.html', PAGE)
+const PAPERS = new URL('papers.html', PAGE)
+const SOFTWARE = new URL('software.html', PAGE)
 
 /** content="..." of the first <meta> with the given property/name. */
 function meta(key) {
@@ -46,10 +48,12 @@ describe('page URL', () => {
     expect(meta('og:url')).toBe(PAGE)
     expect(jsonLd().url).toBe(PAGE)
     const locs = [...read('public/sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual([PAGE, EXAMPLES.href, CLASS4.href, DATASET.href])
+    expect(locs).toEqual([PAGE, EXAMPLES.href, CLASS4.href, DATASET.href, PAPERS.href, SOFTWARE.href])
     expect(examplesHtml).toContain(`<link rel="canonical" href="${EXAMPLES.href}">`)
     expect(read('public/class-4-candidates.html')).toContain(`<link rel="canonical" href="${CLASS4.href}">`)
     expect(read('public/dataset.html')).toContain(`<link rel="canonical" href="${DATASET.href}">`)
+    expect(read('public/papers.html')).toContain(`<link rel="canonical" href="${PAPERS.href}">`)
+    expect(read('public/software.html')).toContain(`<link rel="canonical" href="${SOFTWARE.href}">`)
   })
 })
 
@@ -117,6 +121,27 @@ describe('content without JavaScript', () => {
       expect(source).toContain('<a href="./examples.html">Rule examples</a>')
       expect(source).toContain('<a href="./class-4-candidates.html">Class 4 candidates</a>')
       expect(source).toContain('<a href="./dataset.html">Rule table</a>')
+      expect(source).toContain('<a href="./papers.html">Papers</a>')
+      expect(source).toContain('<a href="./software.html">Other programs</a>')
+    }
+  })
+
+  it('static page navigation includes every other page but not itself', () => {
+    const pages = [
+      ['examples.html', 'Rule examples'],
+      ['class-4-candidates.html', 'Class 4 candidates'],
+      ['dataset.html', 'Rule table'],
+      ['papers.html', 'Papers'],
+      ['software.html', 'Other programs'],
+    ]
+    for (const [file, selfLabel] of pages) {
+      const source = read(`public/${file}`)
+      const nav = source.match(/<nav aria-label="Site">([\s\S]*?)<\/nav>/)[1]
+      expect(nav).toContain('<a href="./">CA2026 simulator</a>')
+      for (const [other, label] of pages) {
+        if (other === file) expect(nav).not.toContain(`>${label}</a>`)
+        else expect(nav).toContain(`<a href="./${other}">${label}</a>`)
+      }
     }
   })
 

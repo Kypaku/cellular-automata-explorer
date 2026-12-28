@@ -146,7 +146,7 @@ writeFileSync('public/dataset.html', `<!doctype html>
     </style>
   </head>
   <body>
-    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./class-4-candidates.html">Class 4 candidates</a></nav>
+    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./class-4-candidates.html">Class 4 candidates</a><a href="./papers.html">Papers</a><a href="./software.html">Other programs</a></nav>
     <main>
       <header>
         <h1>${TITLE}</h1>

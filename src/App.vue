@@ -16,10 +16,12 @@ const { theme, toggleTheme } = useTheme()
     </div>
     <div class="app-topbar">
       <h1>CA2026 — Cellular Automaton Simulator</h1>
-      <div class="app-topbar-actions">
+      <div class="app-topbar-actions" style="flex-wrap: wrap">
         <a href="./examples.html">Rule examples</a>
         <a href="./class-4-candidates.html">Class 4 candidates</a>
         <a href="./dataset.html">Rule table</a>
+        <a href="./papers.html">Papers</a>
+        <a href="./software.html">Other programs</a>
         <button
           type="button"
           class="icon-btn"
@@ -217,6 +219,7 @@ const { theme, toggleTheme } = useTheme()
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 .app-topbar-actions a:not(.icon-btn) {
   margin-right: 8px;

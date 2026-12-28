@@ -190,7 +190,7 @@ writeFileSync('public/class-4-candidates.html', `<!doctype html>
     </style>
   </head>
   <body>
-    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./dataset.html">Rule table</a></nav>
+    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./dataset.html">Rule table</a><a href="./papers.html">Papers</a><a href="./software.html">Other programs</a></nav>
     <main>
       <header>
         <h1>${TITLE.replace('3-color', '<span>3-color</span>')}</h1>
