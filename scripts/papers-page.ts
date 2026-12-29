@@ -156,8 +156,8 @@ const sections = QUESTIONS.map((question) => {
             <figcaption>${escapeHtml(illustrated.run.caption!)}</figcaption>
           </figure>`
       : ''
-    const classes = [picture ? 'with-picture' : '', picture && SUMMARIES[paper.id] ? 'with-summary' : ''].filter(Boolean).join(' ')
-    return `        <article id="${paper.id}"${classes ? ` class="${classes}"` : ''}>
+    const classes = picture ? ' class="with-picture"' : ''
+    return `        <article id="${paper.id}"${classes}>
           <div>
             <h3>${escapeHtml(paper.title)}</h3>
             <p class="citation">${escapeHtml(paper.authors)} · ${paper.year} · <cite>${escapeHtml(paper.where)}</cite></p>
@@ -291,7 +291,7 @@ writeFileSync('public/papers.html', `<!doctype html>
           white-space: nowrap;
         }
         .contents-toggle-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-        .contents-toggle-action { flex: none; }
+        .contents-toggle-action { flex: none; margin-left: auto; }
         .contents-toggle-action::after { content: " ▼"; font-size: .75em; }
         .contents-toggle[aria-expanded="true"] .contents-toggle-action::after { content: " ▲"; }
         .contents-toggle:focus-visible { outline: 2px solid; outline-offset: -3px; }
@@ -315,8 +315,6 @@ writeFileSync('public/papers.html', `<!doctype html>
       @media (max-width: 48rem) {
         article.with-picture { grid-template-columns: minmax(0, 1fr); }
         article figure { max-width: 400px; }
-        article.with-summary figure { grid-row: 1; }
-        article.with-summary > div { grid-row: 2; }
       }
       @media print {
         body { max-width: none; padding: 0; }
@@ -379,6 +377,7 @@ ${journals}
         let active = ''
         let queued = false
         let pinned = ''
+        let pinnedY = null
         document.documentElement.classList.add('js')
 
         const linkFor = (id) => links.find((link) => link.hash === '#' + id)
@@ -428,12 +427,31 @@ ${journals}
           reveal(linkFor(target.id) ?? linkFor(group.id))
         }
 
+        function jumpY(target) {
+          const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+          return Math.max(0, Math.min(
+            document.documentElement.scrollHeight - innerHeight,
+            target.getBoundingClientRect().top + scrollY - margin,
+          ))
+        }
+
+        function pin(target, y = scrollY) {
+          pinned = target.id
+          pinnedY = y
+          mark(target, true)
+        }
+
         function update() {
           queued = false
           if (pinned) {
             const target = document.getElementById(pinned)
-            if (target) mark(target, true)
-            return
+            if (target && (pinnedY === null || Math.abs(scrollY - pinnedY) <= 40)) {
+              mark(target, true)
+              return
+            }
+            pinned = ''
+            pinnedY = null
+            active = ''
           }
           const line = narrow.matches ? 80 : Math.min(180, innerHeight * .25)
           let target = groups[0].targets[0]
@@ -463,19 +481,13 @@ ${journals}
           const link = event.target.closest('a')
           if (!link) return
           const target = document.querySelector(link.hash)
-          if (target) {
-            pinned = target.id
-            mark(target, true)
-          }
+          if (target) pin(target, jumpY(target))
           if (narrow.matches) close()
         })
         for (const summary of document.querySelectorAll('.paper-summary summary')) {
           summary.addEventListener('click', () => {
             const article = summary.closest('article')
-            if (article) {
-              pinned = article.id
-              mark(article, true)
-            }
+            if (article) pin(article)
           })
         }
         document.addEventListener('click', (event) => {
@@ -490,24 +502,10 @@ ${journals}
             requestAnimationFrame(update)
           }
         }, { passive: true })
-        function releasePinned() {
-          pinned = ''
-        }
-        addEventListener('wheel', releasePinned, { passive: true })
-        addEventListener('touchmove', releasePinned, { passive: true })
-        addEventListener('pointerdown', (event) => {
-          if (event.target === document.documentElement) releasePinned()
-        }, { passive: true })
-        addEventListener('keydown', (event) => {
-          if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) releasePinned()
-        })
         addEventListener('resize', update)
         addEventListener('hashchange', () => {
           const target = document.getElementById(location.hash.slice(1))
-          if (target) {
-            pinned = target.id
-            mark(target, true)
-          }
+          if (target) pin(target)
         })
         narrow.addEventListener('change', () => {
           close()
@@ -515,10 +513,8 @@ ${journals}
         })
         syncInert()
         const initial = document.getElementById(location.hash.slice(1))
-        if (initial) {
-          pinned = initial.id
-          mark(initial, true)
-        } else update()
+        if (initial) pin(initial, jumpY(initial))
+        else update()
         addEventListener('load', update, { once: true })
       })()
     </script>
