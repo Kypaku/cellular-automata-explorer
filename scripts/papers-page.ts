@@ -11,6 +11,7 @@ import { mulberry32 } from '../src/utils/analysis/shared'
 import { encodeShareLink, type ShareLinkState } from '../src/utils/caShareLink'
 import { indexedPng, png } from './png'
 import { JOURNALS, QUESTIONS, type FirstRow, type Run } from './papers-data'
+import { siteNav } from './site-nav'
 
 const WIDTH = 400
 const HEIGHT = 200
@@ -219,7 +220,7 @@ writeFileSync('public/papers.html', `<!doctype html>
     </style>
   </head>
   <body>
-    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./class-4-candidates.html">Class 4 candidates</a><a href="./dataset.html">Rule table</a><a href="./software.html">Other programs</a></nav>
+    ${siteNav('papers.html')}
     <main>
       <header>
         <h1>${TITLE}</h1>

@@ -5,6 +5,7 @@
 // tests/software-page.test.mjs checks the page against the data.
 import { writeFileSync } from 'node:fs'
 import { CHECKED, OURS, PROGRAMS, type Program } from './software-data'
+import { siteNav } from './site-nav'
 
 const PAGE = 'https://kypaku.github.io/pages/ca2026/'
 const URL_ = `${PAGE}software.html`
@@ -101,7 +102,7 @@ writeFileSync('public/software.html', `<!doctype html>
     </style>
   </head>
   <body>
-    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./class-4-candidates.html">Class 4 candidates</a><a href="./dataset.html">Rule table</a><a href="./papers.html">Papers</a></nav>
+    ${siteNav('software.html')}
     <main>
       <header>
         <h1>${TITLE}</h1>

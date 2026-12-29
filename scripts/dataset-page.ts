@@ -12,6 +12,7 @@ import { detectGliders } from '../src/utils/analysis/gliders'
 import { codeToLocalRule } from '../src/utils/caMath'
 import { CLASSES, GROUPS, select } from './dataset-page-client.js'
 import { representative } from './equivalents.mjs'
+import { siteNav } from './site-nav'
 
 const PAGE = 'https://kypaku.github.io/pages/ca2026/'
 const URL_ = `${PAGE}dataset.html`
@@ -146,7 +147,7 @@ writeFileSync('public/dataset.html', `<!doctype html>
     </style>
   </head>
   <body>
-    <nav aria-label="Site"><a href="./">CA2026 simulator</a><a href="./examples.html">Rule examples</a><a href="./class-4-candidates.html">Class 4 candidates</a><a href="./papers.html">Papers</a><a href="./software.html">Other programs</a></nav>
+    ${siteNav('dataset.html')}
     <main>
       <header>
         <h1>${TITLE}</h1>

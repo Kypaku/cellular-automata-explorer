@@ -17,11 +17,7 @@ const { theme, toggleTheme } = useTheme()
     <div class="app-topbar">
       <h1>CA2026 — Cellular Automaton Simulator</h1>
       <div class="app-topbar-actions" style="flex-wrap: wrap">
-        <a href="./examples.html">Rule examples</a>
-        <a href="./class-4-candidates.html">Class 4 candidates</a>
-        <a href="./dataset.html">Rule table</a>
-        <a href="./papers.html">Papers</a>
-        <a href="./software.html">Other programs</a>
+        <a href="./library.html">Library</a>
         <button
           type="button"
           class="icon-btn"

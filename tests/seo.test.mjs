@@ -17,6 +17,7 @@ const pkg = JSON.parse(read('package.json'))
 const PAGE = 'https://kypaku.github.io/pages/ca2026/'
 const EXAMPLES = new URL('examples.html', PAGE)
 const examplesHtml = read('public/examples.html')
+const LIBRARY = new URL('library.html', PAGE)
 const CLASS4 = new URL('class-4-candidates.html', PAGE)
 const DATASET = new URL('dataset.html', PAGE)
 const PAPERS = new URL('papers.html', PAGE)
@@ -48,8 +49,9 @@ describe('page URL', () => {
     expect(meta('og:url')).toBe(PAGE)
     expect(jsonLd().url).toBe(PAGE)
     const locs = [...read('public/sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual([PAGE, EXAMPLES.href, CLASS4.href, DATASET.href, PAPERS.href, SOFTWARE.href])
+    expect(locs).toEqual([PAGE, LIBRARY.href, EXAMPLES.href, CLASS4.href, DATASET.href, PAPERS.href, SOFTWARE.href])
     expect(examplesHtml).toContain(`<link rel="canonical" href="${EXAMPLES.href}">`)
+    expect(read('public/library.html')).toContain(`<link rel="canonical" href="${LIBRARY.href}">`)
     expect(read('public/class-4-candidates.html')).toContain(`<link rel="canonical" href="${CLASS4.href}">`)
     expect(read('public/dataset.html')).toContain(`<link rel="canonical" href="${DATASET.href}">`)
     expect(read('public/papers.html')).toContain(`<link rel="canonical" href="${PAPERS.href}">`)
@@ -116,17 +118,13 @@ describe('content without JavaScript', () => {
     expect(html).toContain('<noscript>')
   })
 
-  it('links to the other pages before and after the simulator mounts', () => {
+  it('links to the library before and after the simulator mounts', () => {
     for (const source of [html, read('src/App.vue')]) {
-      expect(source).toContain('<a href="./examples.html">Rule examples</a>')
-      expect(source).toContain('<a href="./class-4-candidates.html">Class 4 candidates</a>')
-      expect(source).toContain('<a href="./dataset.html">Rule table</a>')
-      expect(source).toContain('<a href="./papers.html">Papers</a>')
-      expect(source).toContain('<a href="./software.html">Other programs</a>')
+      expect(source).toContain('<a href="./library.html">Library</a>')
     }
   })
 
-  it('static page navigation includes every other page but not itself', () => {
+  it('the library lists every page, and each page links to the library and the other pages but not to itself', () => {
     const pages = [
       ['examples.html', 'Rule examples'],
       ['class-4-candidates.html', 'Class 4 candidates'],
@@ -134,10 +132,13 @@ describe('content without JavaScript', () => {
       ['papers.html', 'Papers'],
       ['software.html', 'Other programs'],
     ]
+    const library = read('public/library.html')
+    const listed = [...library.matchAll(/<h3><a href="\.\/([^"]+)">([^<]+)<\/a><\/h3>/g)].map((m) => [m[1], m[2]])
+    expect(listed).toEqual(pages)
     for (const [file, selfLabel] of pages) {
       const source = read(`public/${file}`)
       const nav = source.match(/<nav aria-label="Site">([\s\S]*?)<\/nav>/)[1]
-      expect(nav).toContain('<a href="./">CA2026 simulator</a>')
+      expect(nav).toContain('<a href="./">CA2026 simulator</a><a href="./library.html">Library</a>')
       for (const [other, label] of pages) {
         if (other === file) expect(nav).not.toContain(`>${label}</a>`)
         else expect(nav).toContain(`<a href="./${other}">${label}</a>`)

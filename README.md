@@ -20,6 +20,7 @@ headless from the same evolution core the analyses use: `npm run demo-gif` (see
 
 Try the same single-cell start with two states. [Rule 30][demo-30] grows an irregular pattern,
 while [Rule 90][demo-90] draws the repeating triangles of the Sierpiński triangle.
+The [library](https://kypaku.github.io/pages/ca2026/library.html) lists all pages next to the simulator.
 The [illustrated examples](https://kypaku.github.io/pages/ca2026/examples.html) show the three
 diagrams together with their starting conditions and links to the corresponding Wolfram Atlas entries.
 [Class 4 candidates](https://kypaku.github.io/pages/ca2026/class-4-candidates.html) shows the 24 of all
@@ -321,6 +322,8 @@ scripts/
   export-dataset.ts              — npm run dataset: write data/rule-verdicts/
   equivalents.mjs                — mirror images and colour swaps of a rule, tested once in the dataset
   transients.c, transients.mjs   — how long the Complex rules run before they repeat (transients.csv)
+  site-nav.ts                    — the pages of the library and the navigation line shared by them
+  library-page.ts                — npm run library-page: write public/library.html
   class4-page.ts                 — npm run class4-page: write public/class-4-candidates.html and its pictures
   dataset-page.ts, dataset-page-client.js — npm run dataset-page: write public/dataset.html
   papers-page.ts                 — npm run papers-page: write public/papers.html and its pictures

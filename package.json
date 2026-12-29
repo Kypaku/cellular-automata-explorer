@@ -13,6 +13,7 @@
     "zenodo": "node scripts/zenodo.mjs",
     "demo-gif": "vite-node scripts/demo-gif.ts",
     "dataset": "vite-node scripts/export-dataset.ts",
+    "library-page": "vite-node scripts/library-page.ts",
     "class4-page": "vite-node scripts/class4-page.ts",
     "dataset-page": "vite-node scripts/dataset-page.ts",
     "papers-page": "vite-node scripts/papers-page.ts",
