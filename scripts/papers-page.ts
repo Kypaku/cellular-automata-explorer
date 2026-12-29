@@ -9,6 +9,7 @@ import { CA_COLORS } from '../src/constants/ca'
 import { codeToLocalRule, stateDigitFromCharCode, totalisticTable } from '../src/utils/caMath'
 import { mulberry32 } from '../src/utils/analysis/shared'
 import { encodeShareLink, type ShareLinkState } from '../src/utils/caShareLink'
+import { SUMMARIES } from './paper-summaries'
 import { indexedPng, png } from './png'
 import { JOURNALS, QUESTIONS, type FirstRow, type Run } from './papers-data'
 import { siteNav } from './site-nav'
@@ -120,6 +121,10 @@ function preview(rows: Uint8Array[]): Buffer {
 mkdirSync('public/papers', { recursive: true })
 
 const paperCount = QUESTIONS.reduce((count, question) => count + question.papers.length, 0)
+const paperIds = new Set(QUESTIONS.flatMap((question) => question.papers.map((paper) => paper.id)))
+for (const id of Object.keys(SUMMARIES)) {
+  if (!paperIds.has(id)) throw new Error(`summary ${id}: no paper with that id`)
+}
 let previewRows: Uint8Array[] | undefined
 const sections = QUESTIONS.map((question) => {
   const papers = question.papers.map((paper) => {
@@ -135,17 +140,29 @@ const sections = QUESTIONS.map((question) => {
       paper.doi ? `<a href="https://doi.org/${encodeURIComponent(paper.doi)}">Journal page</a>` : '',
     ].filter(Boolean)
     const runLinks = runs.map(({ run, state }) => `<a href="${runLink(state)}">${escapeHtml(run.label)}</a>`)
+    const summary = SUMMARIES[paper.id]
+      ? `            <details class="paper-summary">
+              <summary>Summary</summary>
+              <p><strong>Question.</strong> ${escapeHtml(SUMMARIES[paper.id].question)}</p>
+              <p><strong>Method.</strong> ${escapeHtml(SUMMARIES[paper.id].method)}</p>
+              <p><strong>Result.</strong> ${escapeHtml(SUMMARIES[paper.id].result)}</p>
+              <p><strong>Not settled.</strong> ${escapeHtml(SUMMARIES[paper.id].open)}</p>
+              <p class="summary-note">Our summary, not the authors’ text.</p>
+            </details>`
+      : ''
     const picture = illustrated
       ? `          <figure>
             <a href="${runLink(illustrated.state)}"><img src="papers/${paper.id}.png" width="${WIDTH}" height="${HEIGHT}" loading="lazy" alt="${escapeHtml(illustrated.run.alt!)}"></a>
             <figcaption>${escapeHtml(illustrated.run.caption!)}</figcaption>
           </figure>`
       : ''
-    return `        <article id="${paper.id}"${picture ? ' class="with-picture"' : ''}>
+    const classes = [picture ? 'with-picture' : '', picture && SUMMARIES[paper.id] ? 'with-summary' : ''].filter(Boolean).join(' ')
+    return `        <article id="${paper.id}"${classes ? ` class="${classes}"` : ''}>
           <div>
             <h3>${escapeHtml(paper.title)}</h3>
             <p class="citation">${escapeHtml(paper.authors)} · ${paper.year} · <cite>${escapeHtml(paper.where)}</cite></p>
             <p>${paper.text.replace(/\n\s+/g, '\n              ')}</p>
+${summary}
 ${citations.length ? `            <p class="links">${citations.join('\n              ')}</p>` : ''}
 ${runLinks.length ? `            <p class="run">${runLinks.join('\n              ')}</p>` : ''}
           </div>
@@ -223,7 +240,12 @@ writeFileSync('public/papers.html', `<!doctype html>
       .contents-panel a[aria-current] { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 700; }
       .contents-panel a:focus-visible { outline: 2px solid; outline-offset: 1px; }
       .contents-toggle { display: none; }
-      main { min-width: 0; }
+      .contents-panel > ol > li > a { font-weight: 600; }
+      .contents-panel ul { padding-left: 1rem; list-style: none; }
+      .contents-panel ul > li { list-style: none; }
+      .contents-panel a { text-decoration: none; }
+      .contents-panel a:hover, .contents-panel a:focus-visible { text-decoration: underline; }
+      main { min-width: 0; max-width: 70rem; }
       section { padding-top: 2.25rem; scroll-margin-top: 1rem; }
       section > h2 { padding-top: 1rem; border-top: 1px solid var(--line); }
       .question-intro { margin-bottom: 1.5rem; }
@@ -237,6 +259,11 @@ writeFileSync('public/papers.html', `<!doctype html>
       .citation { margin-top: .35rem; }
       .links, .run { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
       .run { font-weight: 600; }
+      .paper-summary { margin: .85rem 0 1rem; max-width: 72ch; }
+      .paper-summary summary { width: fit-content; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+      .paper-summary summary:focus-visible { outline: 2px solid; outline-offset: 2px; }
+      .paper-summary p { margin: .65rem 0; }
+      .summary-note { font-size: .875rem; }
       .notes { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1.5rem; }
       .notes h2 { margin: 0 0 .4rem; padding: 0; border: 0; font-size: 1.35rem; }
       footer { margin-top: 2rem; }
@@ -247,7 +274,9 @@ writeFileSync('public/papers.html', `<!doctype html>
         .js .contents { position: fixed; z-index: 10; inset: 0 0 auto; margin: 0; }
         .contents-toggle { display: none; }
         .js .contents-toggle {
-          display: block;
+          display: flex;
+          align-items: center;
+          gap: .75rem;
           width: 100%;
           min-height: 2.75rem;
           padding: .45rem clamp(1rem, 4vw, 3rem);
@@ -260,8 +289,11 @@ writeFileSync('public/papers.html', `<!doctype html>
           font: inherit;
           text-align: left;
           white-space: nowrap;
-          text-overflow: ellipsis;
         }
+        .contents-toggle-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .contents-toggle-action { flex: none; }
+        .contents-toggle-action::after { content: " ▼"; font-size: .75em; }
+        .contents-toggle[aria-expanded="true"] .contents-toggle-action::after { content: " ▲"; }
         .contents-toggle:focus-visible { outline: 2px solid; outline-offset: -3px; }
         .contents-panel { margin-top: 1.5rem; padding: 0 0 1rem; max-height: none; overflow: visible; border-right: 0; }
         .contents-panel h2 { font-size: 1.2rem; }
@@ -269,9 +301,10 @@ writeFileSync('public/papers.html', `<!doctype html>
           position: fixed;
           inset: 2.75rem 0 auto;
           margin: 0;
-          max-height: calc(100vh - 5rem);
+          max-height: calc(100dvh - 5rem);
           padding: 1rem clamp(1rem, 4vw, 3rem);
           overflow-y: auto;
+          overscroll-behavior: contain;
           border-bottom: 1px solid var(--line);
           background: Canvas;
         }
@@ -282,6 +315,8 @@ writeFileSync('public/papers.html', `<!doctype html>
       @media (max-width: 48rem) {
         article.with-picture { grid-template-columns: minmax(0, 1fr); }
         article figure { max-width: 400px; }
+        article.with-summary figure { grid-row: 1; }
+        article.with-summary > div { grid-row: 2; }
       }
       @media print {
         body { max-width: none; padding: 0; }
@@ -296,7 +331,7 @@ writeFileSync('public/papers.html', `<!doctype html>
     ${siteNav('papers.html')}
     <div class="page-layout">
       <aside class="contents" id="contents">
-        <button class="contents-toggle" type="button" aria-expanded="false" aria-controls="contents-list" aria-label="Open contents: What are the classes?">What are the classes?</button>
+        <button class="contents-toggle" type="button" aria-expanded="false" aria-controls="contents-list" aria-label="Open contents: What are the classes?"><span class="contents-toggle-name">What are the classes?</span><span class="contents-toggle-action">Contents</span></button>
         <nav class="contents-panel" id="contents-list" aria-label="Contents">
           <h2>Contents</h2>
           <ol>
@@ -343,10 +378,17 @@ ${journals}
         }))
         let active = ''
         let queued = false
+        let pinned = ''
         document.documentElement.classList.add('js')
 
         const linkFor = (id) => links.find((link) => link.hash === '#' + id)
         const groupFor = (target) => groups.find((group) => group.targets.includes(target))
+        const isOpen = () => contents.hasAttribute('data-open')
+
+        function labelToggle(groupTitle) {
+          const verb = isOpen() ? 'Close' : 'Open'
+          toggle.setAttribute('aria-label', verb + ' contents: ' + groupTitle)
+        }
 
         function syncInert() {
           if (narrow.matches && !contents.hasAttribute('data-open')) panel.inert = true
@@ -356,7 +398,7 @@ ${journals}
         function close(returnFocus = false) {
           contents.removeAttribute('data-open')
           toggle.setAttribute('aria-expanded', 'false')
-          toggle.setAttribute('aria-label', 'Open contents: ' + toggle.textContent)
+          labelToggle(toggle.querySelector('.contents-toggle-name').textContent)
           syncInert()
           if (returnFocus) toggle.focus()
         }
@@ -364,26 +406,35 @@ ${journals}
         function reveal(link) {
           const panelBox = panel.getBoundingClientRect()
           const linkBox = link.getBoundingClientRect()
-          if (linkBox.top < panelBox.top) panel.scrollTop -= panelBox.top - linkBox.top
-          else if (linkBox.bottom > panelBox.bottom) panel.scrollTop += linkBox.bottom - panelBox.bottom
+          const breathingRoom = linkBox.height * 2.5
+          if (linkBox.top < panelBox.top + breathingRoom) {
+            panel.scrollTop += linkBox.top - panelBox.top - breathingRoom
+          } else if (linkBox.bottom > panelBox.bottom - breathingRoom) {
+            panel.scrollTop += linkBox.bottom - panelBox.bottom + breathingRoom
+          }
         }
 
-        function mark(target) {
+        function mark(target, exact = false) {
           const group = groupFor(target)
           if (!group) return
-          const ids = target === group.targets[0] ? [group.id] : [group.id, target.id]
+          const ids = exact || target === group.targets[0] ? [target.id] : [group.id, target.id]
           active = target.id
           for (const link of links) {
             if (ids.includes(link.hash.slice(1))) link.setAttribute('aria-current', 'location')
             else link.removeAttribute('aria-current')
           }
-          toggle.textContent = group.title
-          toggle.setAttribute('aria-label', 'Open contents: ' + group.title)
+          toggle.querySelector('.contents-toggle-name').textContent = group.title
+          labelToggle(group.title)
           reveal(linkFor(target.id) ?? linkFor(group.id))
         }
 
         function update() {
           queued = false
+          if (pinned) {
+            const target = document.getElementById(pinned)
+            if (target) mark(target, true)
+            return
+          }
           const line = narrow.matches ? 80 : Math.min(180, innerHeight * .25)
           let target = groups[0].targets[0]
           if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
@@ -399,22 +450,34 @@ ${journals}
         }
 
         toggle.addEventListener('click', () => {
-          if (contents.hasAttribute('data-open')) close()
+          if (isOpen()) close()
           else {
             contents.setAttribute('data-open', '')
             toggle.setAttribute('aria-expanded', 'true')
-            toggle.setAttribute('aria-label', 'Close contents: ' + toggle.textContent)
+            labelToggle(toggle.querySelector('.contents-toggle-name').textContent)
             syncInert()
             reveal(linkFor(active) ?? links[0])
           }
         })
         panel.addEventListener('click', (event) => {
           const link = event.target.closest('a')
-          if (!link || !narrow.matches) return
+          if (!link) return
           const target = document.querySelector(link.hash)
-          if (target) mark(target)
-          close()
+          if (target) {
+            pinned = target.id
+            mark(target, true)
+          }
+          if (narrow.matches) close()
         })
+        for (const summary of document.querySelectorAll('.paper-summary summary')) {
+          summary.addEventListener('click', () => {
+            const article = summary.closest('article')
+            if (article) {
+              pinned = article.id
+              mark(article, true)
+            }
+          })
+        }
         document.addEventListener('click', (event) => {
           if (contents.hasAttribute('data-open') && !contents.contains(event.target)) close()
         })
@@ -427,17 +490,35 @@ ${journals}
             requestAnimationFrame(update)
           }
         }, { passive: true })
-        addEventListener('resize', () => {
-          close()
-          update()
+        function releasePinned() {
+          pinned = ''
+        }
+        addEventListener('wheel', releasePinned, { passive: true })
+        addEventListener('touchmove', releasePinned, { passive: true })
+        addEventListener('pointerdown', (event) => {
+          if (event.target === document.documentElement) releasePinned()
+        }, { passive: true })
+        addEventListener('keydown', (event) => {
+          if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) releasePinned()
         })
-        addEventListener('hashchange', update)
+        addEventListener('resize', update)
+        addEventListener('hashchange', () => {
+          const target = document.getElementById(location.hash.slice(1))
+          if (target) {
+            pinned = target.id
+            mark(target, true)
+          }
+        })
         narrow.addEventListener('change', () => {
           close()
           update()
         })
         syncInert()
-        update()
+        const initial = document.getElementById(location.hash.slice(1))
+        if (initial) {
+          pinned = initial.id
+          mark(initial, true)
+        } else update()
         addEventListener('load', update, { once: true })
       })()
     </script>

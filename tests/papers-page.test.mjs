@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { JOURNALS, QUESTIONS } from '../scripts/papers-data'
+import { SUMMARIES } from '../scripts/paper-summaries'
 import { codeToLocalRule, totalisticTable } from '../src/utils/caMath'
 import { parseShareLink } from '../src/utils/caShareLink'
 
@@ -133,6 +134,25 @@ describe('papers page', () => {
     expect(new Set(entries.map(({ label }) => label)).size).toBe(entries.length)
     expect(new Set(entries.map(({ id }) => id)).size).toBe(entries.length)
     for (const { id } of entries) expect(html).toContain(` id="${id}"`)
+  })
+
+  it('puts the checked summaries in closed blocks in the right papers', () => {
+    const withSummaries = papers
+      .filter(({ id }) => article(id).includes('<details class="paper-summary">'))
+      .map(({ id }) => id)
+    expect([...withSummaries].sort()).toEqual(Object.keys(SUMMARIES).sort())
+    for (const [id, summary] of Object.entries(SUMMARIES)) {
+      const body = article(id)
+      expect(body).toContain('<details class="paper-summary">')
+      expect(body).not.toContain('<details open')
+      expect(body).toContain('<summary>Summary</summary>')
+      expect(body).toContain(`<strong>Question.</strong> ${summary.question}`)
+      expect(body).toContain(`<strong>Method.</strong> ${summary.method}`)
+      expect(body).toContain(`<strong>Result.</strong> ${summary.result}`)
+      expect(body).toContain(`<strong>Not settled.</strong> ${summary.open}`)
+      expect(body).toContain('Our summary, not the authors’ text.')
+    }
+    expect(html.match(/<details class="paper-summary">/g)).toHaveLength(Object.keys(SUMMARIES).length)
   })
 
   it('describes the journals and lists their papers from this page', () => {

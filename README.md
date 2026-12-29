@@ -326,7 +326,7 @@ scripts/
   library-page.ts                — npm run library-page: write public/library.html
   class4-page.ts                 — npm run class4-page: write public/class-4-candidates.html and its pictures
   dataset-page.ts, dataset-page-client.js — npm run dataset-page: write public/dataset.html
-  papers-page.ts                 — npm run papers-page: write public/papers.html and its pictures
+  papers-page.ts, paper-summaries.ts — npm run papers-page: write public/papers.html and its pictures
   software-page.ts               — npm run software-page: write public/software.html
   zenodo-dataset.mjs             — npm run zenodo-dataset: upload data/rule-verdicts/ to Zenodo
   scan-rules.ts, compare-scans.mjs — verdicts of whole rule spaces before/after a detector change
