@@ -96,6 +96,45 @@ describe('papers page', () => {
     }
   })
 
+  it('has one contents entry for every question, paper and journal in page order', () => {
+    const contents = html.match(/<nav class="contents-panel"[\s\S]*?<\/nav>/)?.[0]
+    expect(contents).toBeTruthy()
+    const entries = [...contents.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)]
+      .map(([, id, label]) => ({ id, label: label.replaceAll('&amp;', '&') }))
+    const expected = QUESTIONS.flatMap((question) => [
+      { id: question.id, label: question.title },
+      ...question.papers.map(({ id }) => ({ id, label: {
+        'wolfram-1984': 'Wolfram 1984',
+        'culik-yu-1988': 'Culik & Yu 1988',
+        'li-packard-1990': 'Li & Packard 1990',
+        'martinez-2013': 'Martínez 2013',
+        'vispoel-2022': 'Vispoel et al. 2022',
+        'wuensche-1999': 'Wuensche 1999',
+        'zenil-2013': 'Zenil 2013',
+        'vispoel-2023': 'Vispoel et al. 2023',
+        'rollier-2025': 'Rollier et al. 2025',
+        'boccara-1991': 'Boccara et al. 1991',
+        'hanson-crutchfield-1997': 'Hanson & Crutchfield 1997',
+        'martinez-2012': 'Martínez et al. 2012',
+        'sabrie-torma-2026': 'Sabrié & Törmä 2026',
+        'langton-1990': 'Langton 1990',
+        'hudcova-mikolov-2021': 'Hudcová & Mikolov 2021',
+        'lei-2016': 'Lei 2016',
+        'lindgren-nordahl-1990': 'Lindgren & Nordahl 1990',
+        'cook-2004': 'Cook 2004',
+        'neary-woods-2006': 'Neary & Woods 2006',
+        'ollinger-richard-2009': 'Ollinger & Richard 2009',
+      }[id] })),
+    ]).concat(
+      { id: 'journals', label: 'Journals' },
+      ...JOURNALS.map(({ id, title }) => ({ id, label: title })),
+    )
+    expect(entries).toEqual(expected)
+    expect(new Set(entries.map(({ label }) => label)).size).toBe(entries.length)
+    expect(new Set(entries.map(({ id }) => id)).size).toBe(entries.length)
+    for (const { id } of entries) expect(html).toContain(` id="${id}"`)
+  })
+
   it('describes the journals and lists their papers from this page', () => {
     expect(html).toContain('<a href="#journals">Journals</a>')
     const listed = Object.fromEntries(JOURNALS.map((journal) => {

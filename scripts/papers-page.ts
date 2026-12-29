@@ -23,6 +23,15 @@ const DESCRIPTION = 'Twenty papers on one-dimensional cellular automata, grouped
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+function paperLabel({ authors, year }: { authors: string; year: number }): string {
+  const surnames = authors.split(', ').map((author) => {
+    const words = author.split(' ')
+    return /^(II|III|IV|V|Jr|Sr)\.?$/.test(words.at(-1) ?? '') ? words.at(-2)! : words.at(-1)!
+  })
+  const by = surnames.length > 2 ? `${surnames[0]} et al.` : surnames.join(' & ')
+  return `${by} ${year}`
+}
+
 function firstRow(row: FirstRow, states: number): string {
   let seed: string
   if ('random' in row) {
@@ -165,7 +174,13 @@ ${listed.length ? `          <p class="citation">On this page: ${listed.join(';\
 if (!previewRows) throw new Error('lei-2016 did not supply the preview')
 writeFileSync('public/papers/preview.png', preview(previewRows))
 
-const questions = QUESTIONS.map((question) => `<a href="#${question.id}">${escapeHtml(question.title)}</a>`).concat('<a href="#journals">Journals</a>').join('\n          ')
+const contents = QUESTIONS.map((question) => `            <li>
+              <a href="#${question.id}">${escapeHtml(question.title)}</a>
+              <ul>
+${question.papers.map((paper) => `                <li><a href="#${paper.id}">${escapeHtml(paperLabel(paper))}</a></li>`).join('\n')}
+              </ul>
+            </li>`).join('\n')
+const journalContents = JOURNALS.map((journal) => `                <li><a href="#${journal.id}">${escapeHtml(journal.title)}</a></li>`).join('\n')
 writeFileSync('public/papers.html', `<!doctype html>
 <!-- Written by scripts/papers-page.ts: edit that file, not this one. -->
 <html lang="en">
@@ -187,17 +202,29 @@ writeFileSync('public/papers.html', `<!doctype html>
     <meta name="twitter:card" content="summary_large_image">
     <style>
       :root { color-scheme: light dark; font: 100%/1.55 system-ui, sans-serif; --line: color-mix(in srgb, currentColor 20%, transparent); }
-      body { max-width: 76rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
+      body { max-width: 100rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
       a { text-underline-offset: .2em; overflow-wrap: anywhere; }
       nav { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; }
       h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
       h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 1.5rem 0 .6rem; }
-      h2 { font-size: 1.55rem; margin: 0; scroll-margin-top: 1rem; }
+      h2 { font-size: 1.55rem; margin: 0; }
       h3 { font-size: 1.2rem; margin: 0; }
       p { max-width: 72ch; margin: .6rem 0; }
       header p { max-width: 82ch; }
-      .questions { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin-top: 1rem; }
-      section { padding-top: 2.25rem; }
+      .page-layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+      .contents { position: sticky; top: 1rem; margin-top: 1.5rem; min-width: 0; }
+      .contents-panel { box-sizing: border-box; display: block; max-height: calc(100vh - 2rem); overflow-y: auto; padding: 0 .35rem 0 0; border-right: 1px solid var(--line); scrollbar-gutter: stable; }
+      .contents-panel h2 { margin: 0 0 .7rem; font-size: 1rem; }
+      .contents-panel ol, .contents-panel ul { margin: 0; padding-left: 1.15rem; }
+      .contents-panel ol { padding-left: 0; list-style: none; }
+      .contents-panel li + li { margin-top: .35rem; }
+      .contents-panel ul { margin-top: .3rem; }
+      .contents-panel a { display: block; padding: .08rem .25rem; }
+      .contents-panel a[aria-current] { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 700; }
+      .contents-panel a:focus-visible { outline: 2px solid; outline-offset: 1px; }
+      .contents-toggle { display: none; }
+      main { min-width: 0; }
+      section { padding-top: 2.25rem; scroll-margin-top: 1rem; }
       section > h2 { padding-top: 1rem; border-top: 1px solid var(--line); }
       .question-intro { margin-bottom: 1.5rem; }
       article { padding: 1.75rem 0; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
@@ -213,35 +240,207 @@ writeFileSync('public/papers.html', `<!doctype html>
       .notes { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1.5rem; }
       .notes h2 { margin: 0 0 .4rem; padding: 0; border: 0; font-size: 1.35rem; }
       footer { margin-top: 2rem; }
+      @media (max-width: 68.749rem) {
+        body { padding-top: 1rem; }
+        .js body { padding-top: 3.75rem; }
+        .page-layout { display: block; }
+        .js .contents { position: fixed; z-index: 10; inset: 0 0 auto; margin: 0; }
+        .contents-toggle { display: none; }
+        .js .contents-toggle {
+          display: block;
+          width: 100%;
+          min-height: 2.75rem;
+          padding: .45rem clamp(1rem, 4vw, 3rem);
+          overflow: hidden;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          border-radius: 0;
+          color: inherit;
+          background: Canvas;
+          font: inherit;
+          text-align: left;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        .contents-toggle:focus-visible { outline: 2px solid; outline-offset: -3px; }
+        .contents-panel { margin-top: 1.5rem; padding: 0 0 1rem; max-height: none; overflow: visible; border-right: 0; }
+        .contents-panel h2 { font-size: 1.2rem; }
+        .js .contents-panel {
+          position: fixed;
+          inset: 2.75rem 0 auto;
+          margin: 0;
+          max-height: calc(100vh - 5rem);
+          padding: 1rem clamp(1rem, 4vw, 3rem);
+          overflow-y: auto;
+          border-bottom: 1px solid var(--line);
+          background: Canvas;
+        }
+        .js .contents:not([data-open]) .contents-panel { display: none; }
+        .js main, .js body > footer { scroll-margin-top: 3.25rem; }
+        .js section, .js article { scroll-margin-top: 3.25rem; }
+      }
       @media (max-width: 48rem) {
         article.with-picture { grid-template-columns: minmax(0, 1fr); }
         article figure { max-width: 400px; }
+      }
+      @media print {
+        body { max-width: none; padding: 0; }
+        .page-layout { display: block; }
+        .js .contents, .contents { position: static; margin: 0 0 1.5rem; }
+        .js .contents-toggle, .contents-toggle { display: none; }
+        .js .contents-panel, .contents-panel { position: static; display: block !important; max-height: none; overflow: visible; border: 0; background: transparent; }
       }
     </style>
   </head>
   <body>
     ${siteNav('papers.html')}
-    <main>
-      <header>
-        <h1>${TITLE}</h1>
-        <p>These ${paperCount} papers are grouped by question. Each description says what the paper shows. Where a paper studies a rule that the simulator can run, a link opens it; free full texts are linked where we found one.</p>
-        <p class="questions">
-          ${questions}
-        </p>
-      </header>
+    <div class="page-layout">
+      <aside class="contents" id="contents">
+        <button class="contents-toggle" type="button" aria-expanded="false" aria-controls="contents-list" aria-label="Open contents: What are the classes?">What are the classes?</button>
+        <nav class="contents-panel" id="contents-list" aria-label="Contents">
+          <h2>Contents</h2>
+          <ol>
+${contents}
+            <li>
+              <a href="#journals">Journals</a>
+              <ul>
+${journalContents}
+              </ul>
+            </li>
+          </ol>
+        </nav>
+      </aside>
+      <main>
+        <header>
+          <h1>${TITLE}</h1>
+          <p>These ${paperCount} papers are grouped by question. Each description says what the paper shows. Where a paper studies a rule that the simulator can run, a link opens it; free full texts are linked where we found one.</p>
+        </header>
 ${sections.join('\n')}
-      <section id="journals">
-        <h2>Journals</h2>
-        <p class="question-intro">Two journals that regularly publish work on cellular automata.</p>
+        <section id="journals">
+          <h2>Journals</h2>
+          <p class="question-intro">Two journals that regularly publish work on cellular automata.</p>
 ${journals}
-      </section>
-      <section class="notes">
-        <h2>Something missing?</h2>
-        <p>Know a paper that belongs here? Please <a href="https://github.com/kypaku/cellular-automata-explorer/issues">open an issue</a>.</p>
-        <p>See also the <a href="./examples.html">rule examples</a>, <a href="./class-4-candidates.html">class 4 candidates</a>, <a href="./dataset.html">rule table</a> and <a href="./software.html">other programs</a>.</p>
-      </section>
-    </main>
+        </section>
+        <section class="notes">
+          <h2>Something missing?</h2>
+          <p>Know a paper that belongs here? Please <a href="https://github.com/kypaku/cellular-automata-explorer/issues">open an issue</a>.</p>
+          <p>See also the <a href="./examples.html">rule examples</a>, <a href="./class-4-candidates.html">class 4 candidates</a>, <a href="./dataset.html">rule table</a> and <a href="./software.html">other programs</a>.</p>
+        </section>
+      </main>
+    </div>
     <footer><a href="./CITATION.cff" download>Cite CA2026 (CITATION.cff)</a></footer>
+    <script>
+      (() => {
+        const contents = document.querySelector('#contents')
+        const panel = document.querySelector('#contents-list')
+        const toggle = document.querySelector('.contents-toggle')
+        const links = [...panel.querySelectorAll('a')]
+        const narrow = matchMedia('(max-width: 68.749rem)')
+        const groups = [...document.querySelectorAll('main > section[id]')].map((section) => ({
+          id: section.id,
+          title: section.querySelector('h2').textContent,
+          targets: [section, ...section.querySelectorAll('article[id]')],
+        }))
+        let active = ''
+        let queued = false
+        document.documentElement.classList.add('js')
+
+        const linkFor = (id) => links.find((link) => link.hash === '#' + id)
+        const groupFor = (target) => groups.find((group) => group.targets.includes(target))
+
+        function syncInert() {
+          if (narrow.matches && !contents.hasAttribute('data-open')) panel.inert = true
+          else panel.inert = false
+        }
+
+        function close(returnFocus = false) {
+          contents.removeAttribute('data-open')
+          toggle.setAttribute('aria-expanded', 'false')
+          toggle.setAttribute('aria-label', 'Open contents: ' + toggle.textContent)
+          syncInert()
+          if (returnFocus) toggle.focus()
+        }
+
+        function reveal(link) {
+          const panelBox = panel.getBoundingClientRect()
+          const linkBox = link.getBoundingClientRect()
+          if (linkBox.top < panelBox.top) panel.scrollTop -= panelBox.top - linkBox.top
+          else if (linkBox.bottom > panelBox.bottom) panel.scrollTop += linkBox.bottom - panelBox.bottom
+        }
+
+        function mark(target) {
+          const group = groupFor(target)
+          if (!group) return
+          const ids = target === group.targets[0] ? [group.id] : [group.id, target.id]
+          active = target.id
+          for (const link of links) {
+            if (ids.includes(link.hash.slice(1))) link.setAttribute('aria-current', 'location')
+            else link.removeAttribute('aria-current')
+          }
+          toggle.textContent = group.title
+          toggle.setAttribute('aria-label', 'Open contents: ' + group.title)
+          reveal(linkFor(target.id) ?? linkFor(group.id))
+        }
+
+        function update() {
+          queued = false
+          const line = narrow.matches ? 80 : Math.min(180, innerHeight * .25)
+          let target = groups[0].targets[0]
+          if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+            target = groups.at(-1).targets.at(-1)
+          } else {
+            for (const group of groups) {
+              for (const candidate of group.targets) {
+                if (candidate.getBoundingClientRect().top <= line) target = candidate
+              }
+            }
+          }
+          if (target.id !== active) mark(target)
+        }
+
+        toggle.addEventListener('click', () => {
+          if (contents.hasAttribute('data-open')) close()
+          else {
+            contents.setAttribute('data-open', '')
+            toggle.setAttribute('aria-expanded', 'true')
+            toggle.setAttribute('aria-label', 'Close contents: ' + toggle.textContent)
+            syncInert()
+            reveal(linkFor(active) ?? links[0])
+          }
+        })
+        panel.addEventListener('click', (event) => {
+          const link = event.target.closest('a')
+          if (!link || !narrow.matches) return
+          const target = document.querySelector(link.hash)
+          if (target) mark(target)
+          close()
+        })
+        document.addEventListener('click', (event) => {
+          if (contents.hasAttribute('data-open') && !contents.contains(event.target)) close()
+        })
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && contents.hasAttribute('data-open')) close(true)
+        })
+        addEventListener('scroll', () => {
+          if (!queued) {
+            queued = true
+            requestAnimationFrame(update)
+          }
+        }, { passive: true })
+        addEventListener('resize', () => {
+          close()
+          update()
+        })
+        addEventListener('hashchange', update)
+        narrow.addEventListener('change', () => {
+          close()
+          update()
+        })
+        syncInert()
+        update()
+        addEventListener('load', update, { once: true })
+      })()
+    </script>
   </body>
 </html>
 `)
