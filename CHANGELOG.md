@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.5 — 2027-01-02
+
+Repeating patterns are typed in the initial row, without extra controls. The dataset stays at version 0.6.3.
 
 ### Changed
 
