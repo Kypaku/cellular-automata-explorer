@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Repeating patterns in the initial row: with *custom field* chosen, "Repeat pattern" adds a pattern (e.g. `01` × 10) to the
+  end of the row or fills the whole row with it. Different patterns can be added one after another. A note says when the
+  row width is not a multiple of the pattern, so the pattern breaks where the ends of the row meet.
+
 ## 0.6.3 — 2026-12-25
 
 The class `Stable` is gone: its rules are `Periodic`.

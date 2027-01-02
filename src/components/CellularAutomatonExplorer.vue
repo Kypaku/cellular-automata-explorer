@@ -364,6 +364,7 @@ const initControlsProps = computed(() => ({
 const initControlsHandlers = {
   setInit,
   seedInput: onSeedInput,
+  setSeed: applySeed,
   toggleDraw: seedDraw.toggleDrawMode,
   setDrawState: seedDraw.setDrawState,
   clearSeed: seedDraw.clearSeed,

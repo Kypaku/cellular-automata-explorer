@@ -50,7 +50,7 @@ one-dimensional cellular automaton software with CA2026.
     children are merged by sum, at random or into a fixed state.
 - Totalistic and local rules can read 3, 5 or 7 cells per row and up to 8 previous rows.
 - Configurable diagram width/height, initial state (single center cell, a random
-  row with every state equally likely, or a custom seed), random rule generation, manual code/seed entry.
+  row with every state equally likely, or a custom seed, which a repeating pattern such as `0011` can fill or extend), random rule generation, manual code/seed entry.
 - Link to a rule: the URL hash holds the rule and initial conditions, kept up to date as you
   edit (no reload, no new history entries); **copy link** next to the rule buttons copies it.
   Opening the link restores the same rule and settings (a random initial row is drawn anew), e.g. elementary rule 110:

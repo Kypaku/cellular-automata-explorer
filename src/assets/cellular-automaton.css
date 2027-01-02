@@ -535,6 +535,34 @@ html.dark .ca-wrap {
   gap: 8px;
   margin-top: 8px;
 }
+.ca-seed-pattern {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ca-seed-pattern .ca-seed-pattern-cells {
+  flex: 0 1 110px;
+  width: 110px;
+  min-width: 80px;
+  padding: 6px 9px;
+}
+.ca-seed-pattern .ca-number.ca-number--sm {
+  width: 64px;
+  min-width: 0;
+}
+.ca-seed-pattern button:not(.ca-link-btn) {
+  padding: 6px 11px;
+  font-size: 13px;
+  border: 0.5px solid var(--ca-border);
+  border-radius: 10px;
+  background: var(--ca-chip-bg);
+  color: var(--ca-chip-text);
+}
+.ca-seed-pattern button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .ca-draw-swatch.on {
   box-shadow: 0 0 0 2px var(--ca-chip-text);
 }
