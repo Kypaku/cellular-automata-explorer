@@ -1,6 +1,7 @@
 import { ref, type Ref } from 'vue'
 import { stateColor } from '../constants/ca'
 import { sanitizeStateString, stateChar, stateDigitAt, toBaseN, totalisticTable } from '../utils/caMath'
+import { expandSeed, normalizeSeed } from '../utils/caSeedPattern'
 import type { CaConfig, LegendItem, RuleMode } from '../types/ca'
 
 /** Upper bound on legend squares drawn, so a huge multi-row local rule can't freeze the DOM. */
@@ -62,14 +63,14 @@ export function useCaStatusText(deps: CaStatusTextDeps) {
 
   function updateSeedStatus(): void {
     const config = activeConfig()
-    const clean = sanitizeStateString(seedInputValue.value, W.value, stateCount.value)
+    const clean = normalizeSeed(seedInputValue.value, W.value, stateCount.value)
     if (seedInputValue.value !== clean) {
       seedInputValue.value = clean
     }
     seedValues[stateCount.value] = clean
-    seedLabelText.value = `Initial row: digits 0-${stateChar(config.maxDigit)}, the row is centered`
+    seedLabelText.value = `Initial row: digits 0-${stateChar(config.maxDigit)}; (01) repeats 01 to fill the row, (01*5) repeats it 5 times`
     seedStatusText.value = clean.length
-      ? `${clean.length}/${W.value} cells, the row will be centered`
+      ? `${expandSeed(clean, W.value, stateCount.value).length}/${W.value} cells, the row will be centered`
       : 'if left empty, "custom field" mode will use a single central cell'
   }
 

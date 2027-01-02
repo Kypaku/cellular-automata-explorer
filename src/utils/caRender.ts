@@ -1,7 +1,8 @@
 // Pure canvas rendering + evolution for the explorer's space-time diagram.
 // Kept framework-agnostic so useCellularAutomaton only wires reactive state to it.
 import { CA_PIXEL_SIZE, statePalette } from '../constants/ca'
-import { sanitizeStateString, stateDigitAt, stateDigitFromCharCode } from './caMath'
+import { stateDigitAt, stateDigitFromCharCode } from './caMath'
+import { expandSeed } from './caSeedPattern'
 import type { StochasticTable } from './caRuleJson'
 import type { CaConfig, CollisionMode, InitMode, RuleMode } from '../types/ca'
 
@@ -19,7 +20,7 @@ export function buildInitialRow(
     return row
   }
   if (init === 'custom') {
-    const seed = sanitizeStateString(seedInput, width, stateCount)
+    const seed = expandSeed(seedInput, width, stateCount)
     if (!seed.length) {
       row[Math.floor(width / 2)] = 1
       return row

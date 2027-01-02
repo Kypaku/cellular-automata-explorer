@@ -17,7 +17,7 @@
 //   e      descendants: emission rule string
 //   c, f   descendants: collision mode (sum | random | fixed) and the fixed state
 //   energy descendants: initial energy per live cell; present = energy mode on
-//   init   single | random | custom; seed = the custom initial row (custom only)
+//   init   single | random | custom; seed = the custom initial row (custom only), digits or repeats: (01), (01*10)
 //   w, h   diagram width (cells) and height (rows)
 //   noise  probability (0..1) that a cell ignores the rule on each step; omitted when 0
 //
@@ -45,6 +45,7 @@ import {
   DEFAULT_COLLISION_FIXED,
   DEFAULT_COLLISION_MODE,
 } from './caMath'
+import { normalizeSeed } from './caSeedPattern'
 import type { CollisionMode, InitMode, RuleMode } from '../types/ca'
 
 /** Current share-link format version (`v=` key). */
@@ -278,6 +279,17 @@ function parseStateString(text: string, states: number, maxLen: number, key: str
   return text.toLowerCase()
 }
 
+/** The custom initial row: state digits, or the bracket notation of caSeedPattern. */
+function parseSeedText(text: string, states: number, width: number): string {
+  if (!text.includes('(')) {
+    return parseStateString(text, states, width, 'seed')
+  }
+  if (normalizeSeed(text, width, states) !== text.toLowerCase()) {
+    fail('"seed" is not a row of state digits and repeats such as (01) or (01*10)')
+  }
+  return text.toLowerCase()
+}
+
 function parseStochastic(raw: string, states: number, localDigits: number): Record<string, string> | null {
   const options: Record<string, string> = {}
   for (const entry of raw.split(',')) {
@@ -417,7 +429,7 @@ function parseParams(params: Map<string, string>): ShareLinkState {
   let seed = ''
   if (init === 'custom') {
     const rawSeed = params.get('seed')
-    seed = rawSeed === undefined || rawSeed === '' ? '' : parseStateString(rawSeed, stateCount, width, 'seed')
+    seed = rawSeed === undefined || rawSeed === '' ? '' : parseSeedText(rawSeed, stateCount, width)
   }
   const noise = parseNoise(params.get('noise'))
 

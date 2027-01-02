@@ -2,7 +2,8 @@
 // pointer position -> cell, a stroke applied to a row, and the row written
 // back as the "custom field" seed string (the same `seed` the text field and
 // the share link use). No Vue, no DOM.
-import { sanitizeStateString, stateChar, stateDigitAt } from './caMath'
+import { stateChar, stateDigitAt } from './caMath'
+import { expandSeed } from './caSeedPattern'
 
 /** The part of DOMRect these helpers read (the canvas box in client coordinates). */
 export interface CanvasBox {
@@ -93,7 +94,7 @@ export function rowToSeed(row: ArrayLike<number>): string {
 /** The row a seed string stands for: centered, background around it (all background for an empty seed). */
 export function seedToRow(seed: string, width: number, stateCount: number): Uint8Array {
   const row = new Uint8Array(Math.max(0, width))
-  const clean = sanitizeStateString(seed, width, stateCount)
+  const clean = expandSeed(seed, width, stateCount)
   const offset = Math.max(0, Math.floor((width - clean.length) / 2))
   for (let i = 0; i < clean.length; i++) {
     row[offset + i] = stateDigitAt(clean, i)

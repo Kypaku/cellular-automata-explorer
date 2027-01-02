@@ -34,6 +34,7 @@ import {
   DEFAULT_COLLISION_FIXED,
 } from '../utils/caMath'
 import type { CaConfig, InitMode, RuleMode, RuleSnapshot, StochasticRule } from '../types/ca'
+import { normalizeSeed } from '../utils/caSeedPattern'
 import { stochasticTable, type StochasticTable } from '../utils/caRuleJson'
 import type { ShareLinkState } from '../utils/caShareLink'
 import { useCaDescendantsRule } from './useCaDescendantsRule'
@@ -281,7 +282,7 @@ export function useCellularAutomaton() {
   }
 
   function storeCurrentSeed(): void {
-    seedValues[stateCount.value] = sanitizeStateString(seedInputValue.value, W.value, stateCount.value)
+    seedValues[stateCount.value] = normalizeSeed(seedInputValue.value, W.value, stateCount.value)
   }
 
   // Derived label/status text for the rule editor, seed editor and legend.
@@ -606,7 +607,7 @@ export function useCellularAutomaton() {
       collisionMode: collisionMode.value,
       collisionFixed: currentCollisionFixed(),
       init: init.value,
-      seed: sanitizeStateString(seedInputValue.value, W.value, stateCount.value),
+      seed: normalizeSeed(seedInputValue.value, W.value, stateCount.value),
       height: H.value,
       width: W.value,
       noise: noise.value,
@@ -691,7 +692,7 @@ export function useCellularAutomaton() {
       collisionFixed: currentCollisionFixed(),
       energy: isDescendants && energyEnabled.value ? initialEnergy.value : null,
       init: init.value,
-      seed: init.value === 'custom' ? sanitizeStateString(seedInputValue.value, W.value, states) : '',
+      seed: init.value === 'custom' ? normalizeSeed(seedInputValue.value, W.value, states) : '',
       width: W.value,
       height: H.value,
       noise: noise.value,
@@ -715,7 +716,7 @@ export function useCellularAutomaton() {
     init.value = state.init
     if (state.init === 'custom') {
       // applyRuleSnapshot copies seedValues[states] into the seed input.
-      seedValues[states] = sanitizeStateString(state.seed, state.width, states)
+      seedValues[states] = normalizeSeed(state.seed, state.width, states)
     }
     W.value = state.width
     H.value = state.height

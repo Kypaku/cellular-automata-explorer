@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Repeating patterns are written in the initial row itself: `(01)` repeats 01 to fill the row, `(01*10)` repeats it 10 times,
+  and both mix with plain cells, e.g. `(01)110(01)` puts 110 on a background of 01. A fill follows the row width, and the
+  link keeps the short form. The separate "Repeat pattern" controls of 0.6.4 are gone.
+
 ## 0.6.4 — 2027-01-02
 
 The initial row can be filled with a repeating pattern, and the site has new pages about papers and other programs.

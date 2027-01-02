@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { sanitizeStateString } from '../../utils/caMath'
-import { appendPattern, fillWithPattern } from '../../utils/caSeedPattern'
-
-const props = defineProps<{
+defineProps<{
   init: string
   seedLabelText: string
   seedInputValue: string
@@ -26,7 +22,6 @@ const props = defineProps<{
 const emit = defineEmits([
   'set-init',
   'seed-input',
-  'set-seed',
   'toggle-draw',
   'set-draw-state',
   'clear-seed',
@@ -41,35 +36,6 @@ const emit = defineEmits([
   'noise-number-change',
   'noise-preset',
 ])
-
-// The repeating pattern is only a tool for writing the row, so it lives here and not in the link.
-const patternText = ref('01')
-const patternTimes = ref(10)
-
-/** The pattern in the states of the current automaton. */
-const pattern = computed(() => sanitizeStateString(patternText.value, props.width, props.colors.length))
-const appended = computed(() => appendPattern(props.seedInputValue, pattern.value, patternTimes.value, props.width))
-
-const patternStatusText = computed(() => {
-  const size = pattern.value.length
-  if (!size) {
-    return 'enter the cells to repeat, e.g. 01 or 0011'
-  }
-  const rest = props.width % size
-  return rest
-    ? `${props.width} cells is not a multiple of ${size}: a filled row has a break in the pattern where its ends meet`
-    : `the pattern fits the row exactly ${props.width / size} times`
-})
-
-function onPatternInput(event: Event): void {
-  const input = event.target as HTMLInputElement
-  patternText.value = sanitizeStateString(input.value, props.width, props.colors.length)
-  input.value = patternText.value
-}
-
-function onPatternTimesInput(event: Event): void {
-  patternTimes.value = Math.floor(Number((event.target as HTMLInputElement).value)) || 0
-}
 </script>
 
 <template>
@@ -119,60 +85,15 @@ function onPatternTimesInput(event: Event): void {
         <input
           class="ca-input"
           type="text"
-          inputmode="numeric"
-          :maxlength="width"
           spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
           :placeholder="seedPlaceholder"
           :aria-label="seedLabelText"
           :value="seedInputValue"
           @input="emit('seed-input', $event)"
         />
         <div class="ca-meter">{{ seedStatusText }}</div>
-        <div class="ca-seed-pattern" role="group" aria-label="Repeating pattern">
-          <span class="ca-label">Repeat pattern</span>
-          <input
-            class="ca-input ca-seed-pattern-cells"
-            type="text"
-            spellcheck="false"
-            autocomplete="off"
-            placeholder="01"
-            aria-label="Pattern to repeat"
-            :maxlength="width"
-            :value="pattern"
-            @input="onPatternInput"
-          />
-          <span class="ca-label" aria-hidden="true">×</span>
-          <input
-            class="ca-number ca-number--sm"
-            type="number"
-            min="1"
-            step="1"
-            aria-label="How many times to repeat the pattern"
-            :max="width"
-            :value="patternTimes || ''"
-            @input="onPatternTimesInput"
-          />
-          <button
-            type="button"
-            title="append the repeated pattern to the end of the row"
-            :disabled="appended === seedInputValue"
-            @click="emit('set-seed', appended)"
-          >add</button>
-          <button
-            type="button"
-            title="replace the row with the pattern repeated over its whole width"
-            :disabled="!pattern"
-            @click="emit('set-seed', fillWithPattern(pattern, width))"
-          >fill the row</button>
-          <button
-            v-if="!drawMode && seedInputValue"
-            type="button"
-            class="ca-link-btn"
-            aria-label="Clear the initial row"
-            @click="emit('clear-seed')"
-          >clear</button>
-        </div>
-        <div class="ca-meter">{{ patternStatusText }}</div>
       </div>
 
       <div class="ca-control">

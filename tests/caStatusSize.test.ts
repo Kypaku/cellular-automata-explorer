@@ -74,7 +74,7 @@ describe('useCaStatusText: rule and seed status', () => {
     expect(s.deps.seedValues).toEqual({ 2: '10', 3: '21' })
     expect(s.ruleLabelText.value).toBe('Local rule: 27 digits from 0 to 2 in order 000..222')
     expect(s.ruleStatusText.value).toBe('3/27 positions, the rest are treated as 0')
-    expect(s.seedLabelText.value).toBe('Initial row: digits 0-2, the row is centered')
+    expect(s.seedLabelText.value).toBe('Initial row: digits 0-2; (01) repeats 01 to fill the row, (01*5) repeats it 5 times')
   })
 
   it('normalizes uppercase state digits for rules and seeds above base ten', () => {
@@ -101,7 +101,7 @@ describe('useCaStatusText: rule and seed status', () => {
     s.updateSeedStatus()
     expect(s.deps.seedInputValue.value).toBe('')
     expect(s.deps.seedValues[2]).toBe('')
-    expect(s.seedLabelText.value).toBe('Initial row: digits 0-1, the row is centered')
+    expect(s.seedLabelText.value).toBe('Initial row: digits 0-1; (01) repeats 01 to fill the row, (01*5) repeats it 5 times')
     expect(s.seedStatusText.value).toBe('if left empty, "custom field" mode will use a single central cell')
   })
 
@@ -375,6 +375,6 @@ describe('useCaStatusText: digit alphabet past 9', () => {
     const s = makeStatus()
     s.deps.stateCount.value = 12
     s.updateSeedStatus()
-    expect(s.seedLabelText.value).toBe('Initial row: digits 0-b, the row is centered')
+    expect(s.seedLabelText.value).toBe('Initial row: digits 0-b; (01) repeats 01 to fill the row, (01*5) repeats it 5 times')
   })
 })
