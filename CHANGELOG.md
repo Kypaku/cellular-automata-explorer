@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.6.4 — 2027-01-02
+
+The initial row can be filled with a repeating pattern, and the site has new pages about papers and other programs.
+The class test and the glider test are unchanged, so the dataset stays at version 0.6.3.
 
 ### Added
 
 - Repeating patterns in the initial row: with *custom field* chosen, "Repeat pattern" adds a pattern (e.g. `01` × 10) to the
   end of the row or fills the whole row with it. Different patterns can be added one after another. A note says when the
   row width is not a multiple of the pattern, so the pattern breaks where the ends of the row meet.
+- Site: a [papers page](https://kypaku.github.io/pages/ca2026/papers.html) that groups research on one-dimensional
+  cellular automata by question, with summaries, and a [programs page](https://kypaku.github.io/pages/ca2026/software.html)
+  that compares other programs.
+- Site: a [library page](https://kypaku.github.io/pages/ca2026/library.html) that lists all pages next to the simulator;
+  the header of the simulator links to it.
 
 ## 0.6.3 — 2026-12-25
 
